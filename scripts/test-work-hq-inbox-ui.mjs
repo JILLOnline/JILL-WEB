@@ -46,6 +46,8 @@ assert.equal(customerStatusLabel('unknown'),'Unknown status');
 assert.equal(dateLabel('2026-10-30'),'Oct 30, 2026');
 assert.equal(dateLabel('2026-10-13T21:13:57.364Z',{includeTime:true}),
   'Oct 13, 2026, 9:13 PM UTC');
+assert.equal(dateLabel('2026-01-01T00:30:00+14:00'),'Dec 31, 2025');
+assert.equal(dateLabel('2025-12-31T23:30:00-03:00'),'Jan 1, 2026');
 assert.equal(dateLabel(''),'Not supplied');
 assert.equal(dateLabel('bad-date'),'Not supplied');
 assert.equal(INBOX_FILTERS[0][0],'all');
@@ -122,6 +124,7 @@ assert.match(route,/onClick=\{toggleDetails\}/);
 assert.match(route,/<div className="jill-inbox__columns"/);
 assert.match(route,/<div className="jill-inbox__row"/);
 assert.match(route,/<time dateTime=\{item\.submitted_at\}/);
+assert.match(route,/dateLabel\(item\.submitted_at\)/);
 assert.match(executableRoute,/<WorkRequestQuickActions record=\{item\} enabled=\{controlsEnabled\}\s+direct editorHost=\{editorHost\}\/>/);
 assert.doesNotMatch(route,/<WorkRequestQuickActions record=\{item\} enabled=\{controlsEnabled\} compact\/>/);
 assert.match(quickActions,/: compact\s*\? <div className="jill-actions__quick-menu">/);
@@ -141,6 +144,16 @@ assert.match(quickActions,/aria-expanded=\{panel==="status"\}/);
 assert.match(quickActions,/aria-expanded=\{panel==="message"\}/);
 assert.match(quickActions,/action:"\/app\/requests\/command"/);
 assert.match(actionStyle,/\.jill-actions__direct-buttons/);
+const directButtonStyle=actionStyle.match(
+  /\.jill-actions__direct-buttons button\{([^}]+)\}/,
+)?.[1];
+assert.ok(directButtonStyle,'Direct request actions need a dedicated button rule');
+assert.match(directButtonStyle,/font-size:12px/);
+assert.match(directButtonStyle,/min-height:40px/);
+assert.match(directButtonStyle,/padding:8px 10px/);
+assert.match(directButtonStyle,/white-space:nowrap/);
+assert.match(actionStyle,/\.jill-actions button:focus-visible/);
+assert.match(actionStyle,/@media\(pointer:coarse\)\{\s*\.jill-actions__direct-buttons button\{min-height:44px\}/);
 assert.match(style,/\.jill-inbox__row-trigger\{/);
 assert.match(style,/\.jill-inbox__order-details\[hidden\]/);
 assert.match(actionStyle,/\.jill-actions__quick-menu summary\{/);
