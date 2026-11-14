@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "scripts/check-theme-settings.mjs"
+  ],
+  "exit": 0,
+  "seconds": 0.04,
+  "stdout": "JILL Theme settings guard passed: 16 active design settings seeded and synchronized.\n",
+  "stderr": ""
+}

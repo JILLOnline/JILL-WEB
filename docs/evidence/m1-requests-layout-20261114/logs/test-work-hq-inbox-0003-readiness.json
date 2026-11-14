@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "scripts/test-work-hq-inbox-0003-readiness.mjs"
+  ],
+  "exit": 1,
+  "seconds": 0.04,
+  "stdout": "",
+  "stderr": "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Do not allow any other migration to ride along with 0003\n+ actual - expected\n\n  [\n    '0001_staff_authority.sql',\n    '0002_shopify_sessions.sql',\n    '0003_work_verified_inbox_index.sql',\n+   '0004_work_contact_tickets_source_only.sql',\n+   '0005_work_contact_customer_replies_source_only.sql'\n  ]\n\n    at file:///workspaces/JILL-WEB/.worktrees/m1-requests-layout/scripts/test-work-hq-inbox-0003-readiness.mjs:10:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: [\n    '0001_staff_authority.sql',\n    '0002_shopify_sessions.sql',\n    '0003_work_verified_inbox_index.sql',\n    '0004_work_contact_tickets_source_only.sql',\n    '0005_work_contact_customer_replies_source_only.sql'\n  ],\n  expected: [\n    '0001_staff_authority.sql',\n    '0002_shopify_sessions.sql',\n    '0003_work_verified_inbox_index.sql'\n  ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.22.2\n"
+}

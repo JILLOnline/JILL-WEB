@@ -1,0 +1,249 @@
+[
+  {
+    "label": "test-work-hq-inbox-ui",
+    "command": [
+      "node",
+      "scripts/test-work-hq-inbox-ui.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.07,
+    "log": "logs/test-work-hq-inbox-ui.json"
+  },
+  {
+    "label": "test-work-hq-row-disclosure",
+    "command": [
+      "node",
+      "scripts/test-work-hq-row-disclosure.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.05,
+    "log": "logs/test-work-hq-row-disclosure.json"
+  },
+  {
+    "label": "test-work-hq-home-priorities",
+    "command": [
+      "node",
+      "scripts/test-work-hq-home-priorities.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.08,
+    "log": "logs/test-work-hq-home-priorities.json"
+  },
+  {
+    "label": "test-work-hq-navigation-recovery",
+    "command": [
+      "node",
+      "scripts/test-work-hq-navigation-recovery.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.86,
+    "log": "logs/test-work-hq-navigation-recovery.json"
+  },
+  {
+    "label": "test-work-hq-request-auth-stages",
+    "command": [
+      "node",
+      "scripts/test-work-hq-request-auth-stages.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.12,
+    "log": "logs/test-work-hq-request-auth-stages.json"
+  },
+  {
+    "label": "test-work-merchant-inbox",
+    "command": [
+      "node",
+      "scripts/test-work-merchant-inbox.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.08,
+    "log": "logs/test-work-merchant-inbox.json"
+  },
+  {
+    "label": "test-work-message-inboxes",
+    "command": [
+      "node",
+      "scripts/test-work-message-inboxes.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.06,
+    "log": "logs/test-work-message-inboxes.json"
+  },
+  {
+    "label": "test-jill-merchant-auth",
+    "command": [
+      "node",
+      "scripts/test-jill-merchant-auth.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.05,
+    "log": "logs/test-jill-merchant-auth.json"
+  },
+  {
+    "label": "test-custom-order-ownership",
+    "command": [
+      "node",
+      "scripts/test-custom-order-ownership.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.08,
+    "log": "logs/test-custom-order-ownership.json"
+  },
+  {
+    "label": "test-custom-order-account-session",
+    "command": [
+      "node",
+      "scripts/test-custom-order-account-session.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.04,
+    "log": "logs/test-custom-order-account-session.json"
+  },
+  {
+    "label": "test-custom-order-account-read",
+    "command": [
+      "node",
+      "scripts/test-custom-order-account-read.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.1,
+    "log": "logs/test-custom-order-account-read.json"
+  },
+  {
+    "label": "check-account-hub-architecture",
+    "command": [
+      "node",
+      "scripts/check-account-hub-architecture.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.04,
+    "log": "logs/check-account-hub-architecture.json"
+  },
+  {
+    "label": "test-my-jill-presentation",
+    "command": [
+      "node",
+      "scripts/test-my-jill-presentation.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.06,
+    "log": "logs/test-my-jill-presentation.json"
+  },
+  {
+    "label": "check-theme-core",
+    "command": [
+      "node",
+      "scripts/check-theme-core.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.21,
+    "log": "logs/check-theme-core.json"
+  },
+  {
+    "label": "check-theme-settings",
+    "command": [
+      "node",
+      "scripts/check-theme-settings.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.04,
+    "log": "logs/check-theme-settings.json"
+  },
+  {
+    "label": "check-custom-order-contract",
+    "command": [
+      "node",
+      "scripts/check-custom-order-contract.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.04,
+    "log": "logs/check-custom-order-contract.json"
+  },
+  {
+    "label": "check-custom-order-ingress",
+    "command": [
+      "node",
+      "scripts/check-custom-order-ingress.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.04,
+    "log": "logs/check-custom-order-ingress.json"
+  },
+  {
+    "label": "test-work-hq-shopify-catalog-browser",
+    "command": [
+      "node",
+      "scripts/test-work-hq-shopify-catalog-browser.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.1,
+    "log": "logs/test-work-hq-shopify-catalog-browser.json"
+  },
+  {
+    "label": "test-work-hq-inbox-0003-readiness",
+    "command": [
+      "node",
+      "scripts/test-work-hq-inbox-0003-readiness.mjs"
+    ],
+    "exit": 1,
+    "seconds": 0.04,
+    "log": "logs/test-work-hq-inbox-0003-readiness.json"
+  },
+  {
+    "label": "test-work-hq-inbox-0003-release",
+    "command": [
+      "node",
+      "scripts/test-work-hq-inbox-0003-release.mjs"
+    ],
+    "exit": 1,
+    "seconds": 0.06,
+    "log": "logs/test-work-hq-inbox-0003-release.json"
+  },
+  {
+    "label": "test-work-hq-0003-recovery-readiness",
+    "command": [
+      "node",
+      "scripts/test-work-hq-0003-recovery-readiness.mjs"
+    ],
+    "exit": 0,
+    "seconds": 0.04,
+    "log": "logs/test-work-hq-0003-recovery-readiness.json"
+  },
+  {
+    "label": "typecheck",
+    "command": [
+      "npm",
+      "run",
+      "typecheck",
+      "--prefix",
+      "services/jill-order-desk/app-home"
+    ],
+    "exit": 0,
+    "seconds": 9.82,
+    "log": "logs/typecheck.json"
+  },
+  {
+    "label": "build",
+    "command": [
+      "npm",
+      "run",
+      "build",
+      "--prefix",
+      "services/jill-order-desk/app-home"
+    ],
+    "exit": 0,
+    "seconds": 9.57,
+    "log": "logs/build.json"
+  },
+  {
+    "label": "diff-check",
+    "command": [
+      "git",
+      "diff",
+      "--check"
+    ],
+    "exit": 0,
+    "seconds": 0.01,
+    "log": "logs/diff-check.json"
+  }
+]

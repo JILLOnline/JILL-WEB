@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "scripts/test-jill-merchant-auth.mjs"
+  ],
+  "exit": 0,
+  "seconds": 0.05,
+  "stdout": "JILL WORK merchant online identity, protected owner bootstrap, roles, revocation, cross-shop denial and D1 contract tests passed.\n",
+  "stderr": ""
+}

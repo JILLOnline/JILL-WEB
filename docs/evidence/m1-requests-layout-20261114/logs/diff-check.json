@@ -1,0 +1,11 @@
+{
+  "command": [
+    "git",
+    "diff",
+    "--check"
+  ],
+  "exit": 0,
+  "seconds": 0.01,
+  "stdout": "",
+  "stderr": ""
+}

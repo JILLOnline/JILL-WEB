@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "scripts/test-work-merchant-inbox.mjs"
+  ],
+  "exit": 0,
+  "seconds": 0.08,
+  "stdout": "PASS WORK Owner-only inbox boundary: authenticated, read-only, isolated source, no invented counts, whitelisted records, and fail-closed unauthorized staff.\n",
+  "stderr": ""
+}

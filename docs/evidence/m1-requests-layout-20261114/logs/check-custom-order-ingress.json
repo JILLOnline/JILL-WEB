@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "scripts/check-custom-order-ingress.mjs"
+  ],
+  "exit": 0,
+  "seconds": 0.04,
+  "stdout": "Custom Order verified gateway cutover guards passed (not deployed).\n",
+  "stderr": ""
+}

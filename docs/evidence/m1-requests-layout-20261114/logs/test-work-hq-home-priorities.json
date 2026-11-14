@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "scripts/test-work-hq-home-priorities.mjs"
+  ],
+  "exit": 0,
+  "seconds": 0.08,
+  "stdout": "PASS authenticated Home priorities: bounded source projection, zero PII and no fabricated message/payment state.\n",
+  "stderr": ""
+}

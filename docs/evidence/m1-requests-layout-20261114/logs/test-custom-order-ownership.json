@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "scripts/test-custom-order-ownership.mjs"
+  ],
+  "exit": 0,
+  "seconds": 0.08,
+  "stdout": "WORK Google canonical owner ledger guest replay prevention, HMAC-only scoped list, customer A/B denial and private projection tests passed.\n",
+  "stderr": ""
+}

@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "scripts/check-theme-core.mjs"
+  ],
+  "exit": 0,
+  "seconds": 0.21,
+  "stdout": "JILL Theme Core guard passed: 80 files, 665 selectors, 19 design tokens, 0 keyframe sets, product capability contract v1, canonical quantity stepper, universal form engine, capability resolver, Product Options, personalization, paid commerce planning and transport, product commerce, capability-driven Custom Order, native cart and discovery owners present.\n",
+  "stderr": ""
+}

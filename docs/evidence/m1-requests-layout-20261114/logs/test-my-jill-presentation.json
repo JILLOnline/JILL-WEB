@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "scripts/test-my-jill-presentation.mjs"
+  ],
+  "exit": 0,
+  "seconds": 0.06,
+  "stdout": "My JILL WORK polish: public status labels, dates, privacy boundary, honest pending pages, and Shopify-native layout verified.\n",
+  "stderr": ""
+}

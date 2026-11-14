@@ -1,0 +1,89 @@
+{
+  "viewports": [
+    {
+      "width": 390,
+      "coarse": false,
+      "collapsed_png_identical": true,
+      "before_message_group": 272.203125,
+      "after_message_group": 290.984375,
+      "before_action_cell": 330.984375,
+      "after_action_cell": 330.984375
+    },
+    {
+      "width": 768,
+      "coarse": false,
+      "collapsed_png_identical": true,
+      "before_message_group": 272.203125,
+      "after_message_group": 215,
+      "before_action_cell": 215,
+      "after_action_cell": 215
+    },
+    {
+      "width": 1440,
+      "coarse": false,
+      "collapsed_png_identical": true,
+      "before_message_group": 272.203125,
+      "after_message_group": 268.46875,
+      "before_action_cell": 268.46875,
+      "after_action_cell": 268.46875
+    },
+    {
+      "width": 390,
+      "coarse": true,
+      "collapsed_png_identical": true,
+      "before_message_group": 272.203125,
+      "after_message_group": 290.984375,
+      "before_action_cell": 330.984375,
+      "after_action_cell": 330.984375
+    },
+    {
+      "width": 768,
+      "coarse": true,
+      "collapsed_png_identical": true,
+      "before_message_group": 272.203125,
+      "after_message_group": 215,
+      "before_action_cell": 215,
+      "after_action_cell": 215
+    }
+  ],
+  "same_fixtures": true,
+  "before_violations": [
+    {
+      "width": 768,
+      "coarse": false,
+      "state": "message",
+      "button": "Message customer",
+      "problem": "stage_action_overlap",
+      "widthPx": 48.203125,
+      "heightPx": 19.1875
+    },
+    {
+      "width": 768,
+      "coarse": false,
+      "state": "status",
+      "button": "Message customer",
+      "problem": "stage_action_overlap",
+      "widthPx": 48.203125,
+      "heightPx": 19.1875
+    },
+    {
+      "width": 768,
+      "coarse": true,
+      "state": "message",
+      "button": "Message customer",
+      "problem": "stage_action_overlap",
+      "widthPx": 48.203125,
+      "heightPx": 19.1875
+    },
+    {
+      "width": 768,
+      "coarse": true,
+      "state": "status",
+      "button": "Message customer",
+      "problem": "stage_action_overlap",
+      "widthPx": 48.203125,
+      "heightPx": 19.1875
+    }
+  ],
+  "after_violations": []
+}

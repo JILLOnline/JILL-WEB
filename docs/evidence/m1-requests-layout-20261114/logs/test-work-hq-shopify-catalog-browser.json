@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "scripts/test-work-hq-shopify-catalog-browser.mjs"
+  ],
+  "exit": 0,
+  "seconds": 0.1,
+  "stdout": "PASS HQ WORK Shopify Catalog: Owner authenticated reads, title query sanitized, pagination and SKU/inventory projection, no inventory/price mutations, safe gate/denial, responsive UI. OFFLINE.\n",
+  "stderr": ""
+}

@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "scripts/test-work-hq-inbox-ui.mjs"
+  ],
+  "exit": 0,
+  "seconds": 0.07,
+  "stdout": "PASS JILL HQ WORK inbox UI: signed canonical records, accessible archive/search actions, local filtering/sorting and no browser bypass.\n",
+  "stderr": ""
+}

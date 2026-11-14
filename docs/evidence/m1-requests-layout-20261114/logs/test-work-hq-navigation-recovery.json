@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "scripts/test-work-hq-navigation-recovery.mjs"
+  ],
+  "exit": 0,
+  "seconds": 0.86,
+  "stdout": "PASS actual parallel React Router SDK response consumption, WORK-only deep links, one Requests entry, canonical streamed dashboard and isolated navigation release profile. No provider calls.\nPASS actual Home loader: staff/denied never read feed; authorized KPIs and priority counts stream after shell; no request IDs serialize; outage is not zero.\nPASS fixed Home fixture clock: UTC midnight, opposite ISO offsets and future execution date; process Date unchanged.\n",
+  "stderr": ""
+}

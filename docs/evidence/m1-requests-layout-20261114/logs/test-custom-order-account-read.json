@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "scripts/test-custom-order-account-read.mjs"
+  ],
+  "exit": 0,
+  "seconds": 0.1,
+  "stdout": "WORK private account reader JWT, scoped signed Google ownership, cross-customer privacy, CORS and fail-closed tests passed.\n",
+  "stderr": ""
+}

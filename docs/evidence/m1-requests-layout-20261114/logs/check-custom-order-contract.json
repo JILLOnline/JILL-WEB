@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "scripts/check-custom-order-contract.mjs"
+  ],
+  "exit": 0,
+  "seconds": 0.04,
+  "stdout": "JILL Custom Order contract guard passed: API v1 supports stable native-variant allocation and closed request/response schemas.\n",
+  "stderr": ""
+}

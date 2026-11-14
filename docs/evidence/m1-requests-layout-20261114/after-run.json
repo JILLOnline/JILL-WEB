@@ -1,0 +1,11 @@
+{
+  "command": [
+    "node",
+    "scripts/test-work-hq-requests-layout.mjs",
+    "after"
+  ],
+  "exit": 0,
+  "seconds": 8.17,
+  "stdout": "{\n  \"cases\": 23,\n  \"externalRequests\": 0,\n  \"writeRequests\": 0,\n  \"pageErrors\": 0\n}\n",
+  "stderr": ""
+}

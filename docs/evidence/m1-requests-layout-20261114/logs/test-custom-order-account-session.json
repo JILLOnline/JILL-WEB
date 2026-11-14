@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "scripts/test-custom-order-account-session.mjs"
+  ],
+  "exit": 0,
+  "seconds": 0.04,
+  "stdout": "WORK customer account JWT verifier negative privacy and audience tests passed.\n",
+  "stderr": ""
+}

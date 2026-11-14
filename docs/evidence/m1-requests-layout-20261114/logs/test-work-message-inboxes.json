@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "scripts/test-work-message-inboxes.mjs"
+  ],
+  "exit": 0,
+  "seconds": 0.06,
+  "stdout": "PASS WORK dual inbox: public verified thread, HQ search/status/refetch, rejection of forged actor, Owner and My JILL isolation, no fake unread/delivery, legacy/receipt recovery, no deployment.\n",
+  "stderr": ""
+}

@@ -1,0 +1,8 @@
+{
+  "target": "GitHub JILLOnline/JILL-WEB issue #194; dashboard #203 not attempted after rejection",
+  "status": "BLOCKED_BY_AUTOMATIC_APPROVAL_REVIEW",
+  "comment_posted": false,
+  "reason": "Automatic review rejected the detailed comment as unapproved export of local source/evidence metadata to GitHub, despite the requested milestone reporting.",
+  "alternative_completed": "Durable local evidence index and exact concise proposed SOURCE update in TRACKER_UPDATE.md; no retry through another tool or destination.",
+  "approval_needed": "Explicit approval to post the reviewed TRACKER_UPDATE.md text to GitHub issue #194 and dashboard #203."
+}

@@ -1,0 +1,10 @@
+{
+  "command": [
+    "node",
+    "scripts/test-work-hq-0003-recovery-readiness.mjs"
+  ],
+  "exit": 0,
+  "seconds": 0.04,
+  "stdout": "PASS WORK 0003 recovery contract: observed D1 info without version accepted only for read-only Time Travel probe; explicit alpha/unknown rejected, exact WORK UUID pinned, bookmark unexposed; no real provider calls.\n",
+  "stderr": ""
+}

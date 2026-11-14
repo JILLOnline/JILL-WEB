@@ -1,0 +1,13 @@
+{
+  "command": [
+    "npm",
+    "run",
+    "typecheck",
+    "--prefix",
+    "services/jill-order-desk/app-home"
+  ],
+  "exit": 0,
+  "seconds": 9.82,
+  "stdout": "\n> typecheck\n> react-router typegen && tsc --noEmit\n\n",
+  "stderr": ""
+}
