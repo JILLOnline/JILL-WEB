@@ -8,12 +8,24 @@ import {build} from 'esbuild';
 import {parseHTML} from 'linkedom';
 const {window}=parseHTML('<html><body><main id="test"></main></body></html>');
 Object.assign(globalThis,{window,document:window.document,HTMLElement:window.HTMLElement,Event:window.Event});
+// Model the existing platform custom-field value property in the test DOM.
+for(const tag of ['s-text-area','s-text-field'])window.customElements.define(tag,class extends window.HTMLElement{
+ get value(){return this.getAttribute('value')??'';}
+ set value(value){this.setAttribute('value',String(value));}
+});
 const {h,render}=await import('preact');
 const {act}=await import('preact/test-utils');
 const out=path.resolve('node_modules/.jill-contact-tests/contact-composition.mjs');
 await build({entryPoints:['extensions/jill-account-dashboard/src/contact/ContactComposition.jsx'],outfile:out,bundle:true,platform:'node',format:'esm',jsx:'automatic',jsxImportSource:'preact',external:['preact','preact/hooks','preact/jsx-runtime']});
 const {default:Contact}=await import(pathToFileURL(out).href);
 const host=document.getElementById('test');
+const identityListeners=new Set();
+globalThis.navigation={addEventListener:(_type,fn)=>identityListeners.add(fn),removeEventListener:(_type,fn)=>identityListeners.delete(fn)};
+const A='gid://shopify/Customer/111',B='gid://shopify/Customer/222';
+let principal=A;
+const identity=(gid=principal)=>Response.json({data:{customer:gid?{id:gid,displayName:'Synthetic account'}:null}});
+let identityResponse=()=>identity();
+
 const id='jill:contact:11111111-2222-4333-8444-555555555555';
 const at='2026-10-23T12:00:00.000Z';
 const ticket={ticket_id:id,revision:1,reason:'custom',status:'reviewing',created_at:at,updated_at:at,thread_version:1,reply_enabled:false};
@@ -21,13 +33,16 @@ const list=()=>Response.json({version:1,operation:'jill.contact.account.list.res
 const v1=()=>Response.json({version:1,operation:'jill.contact.account.thread.result',shop:'jill-work.myshopify.com',ok:true,thread:{ticket_id:id,revision:1,status:'reviewing',reply_enabled:false,read_receipt_available:false,messages:[{sequence:1,author:'jill',message:'Verified public message.',created_at:at,actor_staff_id:'PRIVATE_STAFF'}]}});
 const v2=(message=null)=>Response.json({version:2,operation:'jill.contact.account.conversation.result',shop:'jill-work.myshopify.com',ok:true,thread:{ticket_id:id,revision:1,status:'reviewing',reply_enabled:true,read_receipt_available:false,delivery_verified:false,unread_count:null,messages:message?[{sequence:1,source_sequence:1,author:'customer',message,created_at:at}]:[]}});
 let tokens=0,calls=[];let handler=()=>{throw Error('OFF network call');};
-globalThis.shopify={sessionToken:{get:async()=>{tokens++;return 'synthetic-signed-session-'.repeat(4);}}};
+globalThis.shopify={sessionToken:{get:async()=>{tokens++;return ('synthetic-signed-session-'+principal+'-').repeat(2);}}};
 globalThis.fetch=async(url,options)=>{
- const body=JSON.parse(options.body||'{}');calls.push({path:new URL(url).pathname,body,signal:options.signal});
+ if(url==='shopify://customer-account/api/2026-07/graphql.json')return identityResponse();
+ const body=JSON.parse(options.body||'{}');calls.push({path:new URL(url).pathname,body,signal:options.signal,authorization:options.headers.Authorization});
  assert.match(options.headers.Authorization,/^Bearer synthetic-signed-session-/);
  assert.equal(options.method,'POST');return handler(new URL(url).pathname,body,options);
 };
-const flush=async()=>{await act(async()=>{for(let i=0;i<16;i++)await Promise.resolve();});};
+// Drain the sequential identity -> owned-screen -> response-body/effect stages.
+const flush=async()=>{for(let phase=0;phase<4;phase++)await act(async()=>{for(let i=0;i<16;i++)await Promise.resolve();});};
+const refreshIdentity=async()=>{await act(()=>{for(const listener of [...identityListeners])listener();});await flush();};
 const mount=async(props={})=>{await act(()=>render(h(Contact,props),host));await flush();};
 const unmount=async()=>{await act(()=>render(null,host));await flush();};
 const button=text=>[...host.querySelectorAll('s-button')].find(n=>n.textContent.trim()===text);
@@ -69,6 +84,8 @@ handler=(p,body)=>{
 await mount({enabled:true,threadEnabled:true,replyEnabled:true});await click('View conversation & replies');
 await input('s-text-area','Purple, please.');await click('Send reply');
 assert.match(host.textContent,/has not been confirmed using both/);assert.equal(host.querySelector('s-text-area').value,'Purple, please.');assert.ok(button('Retry same reply'));
+await refreshIdentity();await click('View conversation & replies');
+assert.equal(host.querySelector('s-text-area').value,'Purple, please.');
 await click('Retry same reply');assert.equal(attempts,2);assert.match(host.textContent,/reply appears in the verified conversation/);assert.equal(host.querySelector('s-text-area').value,'');await reset();
 // Disable while a signed list is pending; an adapter ignoring AbortSignal
 // still cannot render a late owned record or create a reply/claim operation.
@@ -80,7 +97,50 @@ resolveList(list());await flush();assert.match(host.textContent,/history is not 
 // Also discard an already loaded screen synchronously on OFF transition.
 handler=()=>list();await mount({enabled:true});assert.match(host.textContent,new RegExp(id));
 await act(()=>render(h(Contact,{enabled:false}),host));assert.doesNotMatch(host.textContent,new RegExp(id));await flush();await reset();
+// Identity transitions fence the actual composition and its ONE draft owner.
+const bid='jill:contact:22222222-2222-4333-8444-555555555555';
+const ticketFor=who=>who===A?id:bid;
+const ownedList=who=>Response.json({version:1,operation:'jill.contact.account.list.result',shop:'jill-work.myshopify.com',ok:true,tickets:[{...ticket,ticket_id:ticketFor(who)}]});
+const ownedThread=async(who,message=null)=>{const data=await v2(message).json();data.thread.ticket_id=ticketFor(who);return Response.json(data);};
+const flags={enabled:true,threadEnabled:true,replyEnabled:true};
+handler=p=>p==='/jill-contact-account'?ownedList(principal):ownedThread(principal);
+principal=A;await mount(flags);await click('View conversation & replies');await input('s-text-area','A private draft');
+principal=B;await refreshIdentity();assert.doesNotMatch(host.textContent,/A private draft/);assert.doesNotMatch(host.textContent,new RegExp(id));assert.match(host.textContent,new RegExp(bid));
+await click('View conversation & replies');assert.equal(host.querySelector('s-text-area').value,'');await input('s-text-area','B private draft');
+principal=A;await refreshIdentity();assert.doesNotMatch(host.textContent,/B private draft/);assert.doesNotMatch(host.textContent,new RegExp(bid));await click('View conversation & replies');assert.equal(host.querySelector('s-text-area').value,'');
+await input('s-text-area','Must disappear on logout');const signedOutButton=button('Send reply');
+principal=null;await refreshIdentity();assert.equal(host.querySelector('s-text-area'),null);assert.doesNotMatch(host.textContent,new RegExp(id));
+const signedOutCalls=calls.length;await act(()=>signedOutButton.dispatchEvent(new window.Event('click',{bubbles:true})));await flush();assert.equal(calls.length,signedOutCalls);await reset();
+// Expired Contact authorization invalidates the whole private scope, not just
+// one widget. A stale button cannot acquire another token or send afterward.
+principal=A;handler=p=>p==='/jill-contact-account'?ownedList(A):ownedThread(A);await mount(flags);await click('View conversation & replies');await input('s-text-area','Expired draft');const expiredButton=button('Send reply');
+handler=()=>new Response('{}',{status:401});await click('Refresh verified inquiries');assert.equal(host.querySelector('s-text-area'),null);assert.doesNotMatch(host.textContent,new RegExp(id));
+const expiredCalls=calls.length;await act(()=>expiredButton.dispatchEvent(new window.Event('click',{bubbles:true})));await flush();assert.equal(calls.length,expiredCalls);await reset();
+// A token-provider failure also clears the verified scope immediately.
+handler=p=>p==='/jill-contact-account'?ownedList(A):ownedThread(A);await mount(flags);const getToken=shopify.sessionToken.get;shopify.sessionToken.get=async()=>{throw Error('expired session');};await click('Refresh verified inquiries');assert.doesNotMatch(host.textContent,new RegExp(id));assert.equal(host.querySelector('s-text-field'),null);shopify.sessionToken.get=getToken;await reset();
+// A->B->A while an old POST is unresolved: the old ACK must not trigger an
+// A-ticket read using B's token or resurrect the first A session's operation.
+let resolvePost,oldCommand;
+handler=(p,body)=>{if(p==='/jill-contact-account')return ownedList(principal);if(p==='/jill-contact-conversation-v2')return ownedThread(principal);oldCommand=body;return new Promise(r=>{resolvePost=r;});};
+await mount(flags);await click('View conversation & replies');await input('s-text-area','Old A operation');await click('Send reply');const postSignal=calls.at(-1).signal;
+principal=B;await refreshIdentity();assert.equal(postSignal.aborted,true);assert.match(host.textContent,new RegExp(bid));
+principal=A;await refreshIdentity();await click('View conversation & replies');await input('s-text-area','New A draft');
+const beforeLate=calls.length;resolvePost(Response.json({ok:true,version:1,operation:'jill.contact.customer.reply.result',code:'reply_saved',ticket_id:id,operation_id:oldCommand.operation_id,sequence:1}));await flush();assert.equal(calls.length,beforeLate,'Old POST must not launch a readback under a new session');assert.equal(host.querySelector('s-text-area').value,'New A draft');
+assert.equal(calls.some(c=>c.body.ticket_id===id&&c.authorization.includes(B)),false);await reset();
+// A late signed thread read may not repopulate B's freshly verified list.
+let resolveThread;
+handler=p=>p==='/jill-contact-account'?ownedList(principal):new Promise(r=>{resolveThread=r;});
+principal=A;await mount(flags);await click('View conversation & replies');principal=B;await refreshIdentity();resolveThread(await ownedThread(A,'A_PRIVATE_LATE'));await flush();assert.doesNotMatch(host.textContent,/A_PRIVATE_LATE/);assert.match(host.textContent,new RegExp(bid));await reset();
+// Out-of-order native principal reads cannot replace a newer verified owner.
+let resolveIdentity;
+principal=A;identityResponse=()=>new Promise(r=>{resolveIdentity=r;});await mount(flags);
+principal=B;identityResponse=()=>identity(B);handler=()=>ownedList(B);await refreshIdentity();assert.match(host.textContent,new RegExp(bid));resolveIdentity(identity(A));await flush();assert.match(host.textContent,new RegExp(bid));assert.doesNotMatch(host.textContent,new RegExp(id));await reset();
+// Missing/invalid principal and expired native query never start Contact reads.
+for(const response of [()=>identity(null),()=>identity('typed-email-is-not-identity'),()=>new Response('{}',{status:401})]){
+ identityResponse=response;handler=()=>{throw Error('Unverified principal used');};await mount(flags);assert.equal(calls.length,0);assert.equal(tokens,0);await reset();
+}
+identityResponse=()=>identity(A);principal=A;
 const {HUB_ROUTES}=await import('../extensions/jill-account-dashboard/src/hub/routes.mjs');
 assert.equal(HUB_ROUTES.length,8);assert.equal(HUB_ROUTES.some(r=>r.id==='contact-requests'),false);
 assert.doesNotMatch(readFileSync('extensions/jill-account-dashboard/src/hub/AccountHub.jsx','utf8'),/ContactComposition|ContactRequests/);
-console.log('PASS isolated Contact composition: default-OFF/partial gates zero calls, denied list, V1 read, private-code refusal, V2 immutable retry + exact ACK/readback, aborted/stale list and immediate OFF clearing; hub unchanged.');
+console.log('PASS verified-account Contact lifecycle (A/B/A, sign-out, expired token/query, POST/thread/principal races, same-owner receipt recovery); isolated composition: default-OFF/partial gates zero calls, denied list, V1 read, private-code refusal, V2 immutable retry + exact ACK/readback, aborted/stale list and immediate OFF clearing; hub unchanged.');

@@ -1,0 +1,7 @@
+{
+  "command": "node scripts/test-myjill-contact-composition.mjs",
+  "exit": 0,
+  "seconds": 0.37,
+  "stdout": "PASS verified-account Contact lifecycle (A/B/A, sign-out, expired token/query, POST/thread/principal races, same-owner receipt recovery); isolated composition: default-OFF/partial gates zero calls, denied list, V1 read, private-code refusal, V2 immutable retry + exact ACK/readback, aborted/stale list and immediate OFF clearing; hub unchanged.\n",
+  "stderr": ""
+}

@@ -1,0 +1,23 @@
+[
+  {
+    "test": "test-account-hub-summary",
+    "exit": 0,
+    "seconds": 0.04,
+    "stdout": "My JILL WORK read-only Customer Account summary adapter passed valid, missing, invalid and API-error tests.\n",
+    "stderr": ""
+  },
+  {
+    "test": "test-myjill-contact-draft-receipts",
+    "exit": 0,
+    "seconds": 0.04,
+    "stdout": "PASS Contact receipt ledger: exact ACK + thread before clear, immutable retry identity, stale/foreign callback rejection, owned-ticket pruning; eight-route hub and Contact gates unchanged.\n",
+    "stderr": ""
+  },
+  {
+    "test": "check-account-hub-architecture",
+    "exit": 0,
+    "seconds": 0.05,
+    "stdout": "My JILL hybrid migration preflight: exact WORK-safe extension UIDs, targets, source owners and release command verified.\nWARNING: This does not prove deployed WORK account pages render. Runtime smoke certification remains blocked.\n",
+    "stderr": ""
+  }
+]

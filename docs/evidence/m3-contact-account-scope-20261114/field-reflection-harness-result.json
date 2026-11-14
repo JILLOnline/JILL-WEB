@@ -1,0 +1,7 @@
+{
+  "command": "node scripts/test-myjill-contact-composition.mjs",
+  "exit": 1,
+  "seconds": 0.3,
+  "stdout": "",
+  "stderr": "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ undefined\n- 'Purple, please.'\n\n    at file:///workspaces/JILL-WEB/.worktrees/m3-contact-account-scope/scripts/test-myjill-contact-composition.mjs:83:8\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: undefined,\n  expected: 'Purple, please.',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.22.2\n"
+}

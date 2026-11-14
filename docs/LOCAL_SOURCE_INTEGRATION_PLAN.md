@@ -22,12 +22,13 @@ The accepted local changes form one existing descendant chain; there is no need 
 | 3 | 280965d3934e13fe8d231e7866521e10af563406 | Chevron hit-target correction + focused regression |
 | 4 | 0ea077f6855a36c98ef2afadd3e6362b9c21daa0 | Restored canonical Contact ticket/thread dependency chain; exact historical bytes, default OFF |
 | 5 | c04fab1c49f6deb09d29281e8e16c1d539ca05a7 | Restored canonical private-code claim adapter and in-memory exact-ACK/readback draft ledger; no screen/route activation |
-| Current source work | jill/m3-contact-composition-20261114 | Three unchanged historical screens packaged behind an isolated default-OFF composition; no ninth route |
+| 6 | d819fed6cdf61ad807f2d26afaffcd305f6b7108 | Three historical screens packaged behind an isolated default-OFF composition; no ninth route |
+| Current source work | jill/m3-contact-account-scope-20261114 | Verified Shopify principal lifecycle bound to Contact; isolated package SOURCE READY, all runtime gates OFF |
 
 Future integration should review the exact current source commit and changed-file list, preserving the above patches once. Existing dirty handoff Requests and candidate staging-helper edits remain outside this chain. Do not fold them in by branch name or overwrite them. Prior evidence is reusable; rerun only checks affected by a later change.
 
-The isolated Contact screen package now has a closed import graph and focused executable composition coverage. This is source packaging complete, not full Contact feature or authenticated WORK acceptance. No ninth route or flags are added.
+Contact isolated source package: **SOURCE READY**. The recovered imports/screens, claim/read/reply/draft contracts and verified-account lifecycle now have focused executable coverage. No remaining missing source dependency is identified for this isolated package. Ninth-route registration and real signed WORK acceptance remain intentionally unperformed; SOURCE READY is not authorization to activate.
 
-Next M3 source task: validate/bind the existing verified-account principal invalidation lifecycle to the isolated composition, including A→B transition and pending-reply callbacks, before any hub registration. Reuse the current signed-account authority; do not invent another authentication owner. M4/M6 continue through the existing Quote Studio and canonical request/commerce/Events contracts, not a second quote or booking engine.
+Move engineering focus to M4 Quote Studio. The next proven source gap is the customer quote preview totals projection spreading arbitrary upstream fields instead of whitelisting the five validated public amounts. Correct that privacy boundary with a focused regression, preserving all monetary semantics and existing commerce HOLD gates. Do not keep auditing Contact after its source exit.
 
 Separate gates remain: canonical migration packaging for 0003 versus source-only 0004/0005, fresh installed WORK identities/permissions/rollback, actual signed Owner/Customer A/B/guest acceptance and explicit approval for each provider/release action. No migration guard weakening or financial/Rewards policy changes. An importable source transport is not runtime acceptance.

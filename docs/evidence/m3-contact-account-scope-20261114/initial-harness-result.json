@@ -1,0 +1,7 @@
+{
+  "command": "node scripts/test-myjill-contact-composition.mjs",
+  "exit": 1,
+  "observation": "Denied-list assertion ran while the newly added identity -> screen pipeline was still loading. Test harness updated to drain the sequential Preact effect stages; assertions unchanged.",
+  "actual": "Checking verified contact requests\u2026",
+  "expected": "couldn't verify Contact Requests"
+}

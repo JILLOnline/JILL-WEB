@@ -21,7 +21,7 @@ const statusLabel={
  waiting_customer:'Waiting on you',resolved:'Resolved',
 };
 export default function ContactRequests({enabled=false,threadEnabled=false,replyEnabled=false,
- onNavigate,drafts={},onDraftsChange=()=>{}}){
+ onNavigate,drafts={},onDraftsChange=()=>{},session={}}){
  const [state,setState]=useState({status:'not_connected',tickets:[]});
  const [attempt,setAttempt]=useState(0);
  const [claimId,setClaimId]=useState('');
@@ -36,7 +36,8 @@ export default function ContactRequests({enabled=false,threadEnabled=false,reply
   if(enabled!==true)onDraftsChange({});
   const sessionToken=typeof shopify!=='undefined'?shopify.sessionToken:null;
   loadWorkCustomerContactTickets({
-   enabled:enabled===true,sessionToken,signal:controller.signal,
+   ...session,enabled:enabled===true,sessionToken:session.sessionToken??sessionToken,
+   signal:session.signal?AbortSignal.any([session.signal,controller.signal]):controller.signal,
   }).then(result=>{
    if(!active)return;
    if(result.state==='ready'){
@@ -61,19 +62,21 @@ export default function ContactRequests({enabled=false,threadEnabled=false,reply
   ticketFilter==='all'||(ticketFilter==='open'
     ?ticket.status!=='resolved':ticket.status==='resolved'));
  const linkClaim=async()=>{
-  if(enabled!==true||state.status!=='ready'||claiming.current)return;
+  if(session.signal?.aborted||enabled!==true||state.status!=='ready'||claiming.current)return;
   claiming.current=true;
   setClaimState('checking');
   try{
    await claimWorkCustomerContactTicket({
-    enabled:true,sessionToken:shopify.sessionToken,
+    ...session,enabled:true,sessionToken:session.sessionToken??shopify.sessionToken,
     ticketId:claimId.trim(),claimCode:claimCode.trim(),
    });
+   if(session.signal?.aborted)return;
    // Once verified, remove the private proof from the UI memory.
    setClaimCode('');setClaimId('');
    setClaimState('claimed');
    setAttempt(n=>n+1);
   }catch(error){
+   if(session.signal?.aborted)return;
    setClaimState(error.message==='contact_claim_unverified'
     ?'unverified':'unconfirmed');
   }finally{claiming.current=false;}
@@ -169,7 +172,7 @@ export default function ContactRequests({enabled=false,threadEnabled=false,reply
         <s-text color="subdued">
           Last verified update: {ticket.updated_at}
         </s-text>
-        <ContactThread ticketId={ticket.ticket_id}
+        <ContactThread ticketId={ticket.ticket_id} session={session}
          enabled={enabled===true&&threadEnabled===true}
          v2Enabled={enabled===true&&threadEnabled===true&&replyEnabled===true&&
           Object.hasOwn(drafts,ticket.ticket_id)}

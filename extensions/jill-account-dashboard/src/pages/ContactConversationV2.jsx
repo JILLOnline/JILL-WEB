@@ -8,7 +8,7 @@ import {loadOwnedContactConversationV2,postOwnedContactReply}
 // signed-ticket-scoped ledger. They survive section navigation, never
 // browser storage. No inferred email, push delivery or read receipts.
 export default function ContactConversationV2({
- ticketId,enabled=false,draft={},onDraftChange=()=>{},
+ ticketId,enabled=false,draft={},onDraftChange=()=>{},session={},
 }){
  const [opened,setOpened]=useState(false);
  const [attempt,setAttempt]=useState(0);
@@ -39,7 +39,8 @@ export default function ContactConversationV2({
   setState({ticketId,status:'loading',thread:null});
   const sessionToken=typeof shopify!=='undefined'?shopify.sessionToken:null;
   loadOwnedContactConversationV2({
-   enabled:true,sessionToken,ticketId,signal:controller.signal,
+   ...session,enabled:true,sessionToken:session.sessionToken??sessionToken,ticketId,
+   signal:session.signal?AbortSignal.any([session.signal,controller.signal]):controller.signal,
   }).then(thread=>{
    if(active&&liveTicket.current===ticketId)
     setState({ticketId,status:'ready',thread});
@@ -58,7 +59,7 @@ export default function ContactConversationV2({
   const sessionToken=typeof shopify!=='undefined'?shopify.sessionToken:null;
   // A fresh signed account read is independent of the POST acknowledgment.
   const latest=await loadOwnedContactConversationV2({
-   enabled:true,sessionToken,ticketId,
+   ...session,enabled:true,sessionToken:session.sessionToken??sessionToken,ticketId,
   });
   if(liveTicket.current!==ticketId)return;
   setState({ticketId,status:'ready',thread:latest});
@@ -69,7 +70,7 @@ export default function ContactConversationV2({
   });
  };
  const send=async(onlyVerify=false)=>{
-  if(enabled!==true||!opened||busyRef.current||
+  if(session.signal?.aborted||enabled!==true||!opened||busyRef.current||
     (onlyVerify?!activePending:(!canWrite&&!activePending)))return;
   let command=activePending;
   if(!command){
@@ -92,8 +93,8 @@ export default function ContactConversationV2({
    if(!onlyVerify){
     try{
      const receipt=await postOwnedContactReply({
-      enabled:true,
-      sessionToken:typeof shopify!=='undefined'?shopify.sessionToken:null,
+      ...session,enabled:true,
+      sessionToken:session.sessionToken??(typeof shopify!=='undefined'?shopify.sessionToken:null),
       ticketId,operationId:command.operationId,
       expectedReplySequence:command.expectedReplySequence,
       message:command.message,
@@ -101,6 +102,7 @@ export default function ContactConversationV2({
      // The exact operation-specific POST ACK is mandatory, in addition
      // to the independent readback. A concurrent identical-text reply
      // from another tab cannot confirm this operation.
+     if(session.signal?.aborted||liveTicket.current!==ticketId)return;
      onDraftChange({acknowledgedSequence:receipt.sequence},{
       expectedOperationId:command.operationId,serverReceipt:receipt,
      });
@@ -109,12 +111,13 @@ export default function ContactConversationV2({
      // generate a new ID automatically or erase the pending text.
     }
    }
+   if(session.signal?.aborted||liveTicket.current!==ticketId)return;
    await checkReadback(command);
   }catch{
    if(liveTicket.current===ticketId)
     setState({ticketId,status:'error',thread:null});
   }finally{
-   onDraftChange({state:'unconfirmed',busy:false},{
+   if(!session.signal?.aborted)onDraftChange({state:'unconfirmed',busy:false},{
     expectedOperationId:command.operationId,
    });
    busyRef.current=false;
