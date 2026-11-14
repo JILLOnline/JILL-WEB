@@ -20,10 +20,11 @@ The accepted local changes form one existing descendant chain; there is no need 
 | 2 | 36803270093463b2540867311bda15c9066f4a51 | Requests Stage/action layout correction + geometry regression |
 | Evidence | 983c3fda3622d521011f9ced277192a4a1c43043 | Preserved before/after layout evidence |
 | 3 | 280965d3934e13fe8d231e7866521e10af563406 | Chevron hit-target correction + focused regression |
-| Current source work | jill/m2-contact-read-closure-20261114 | Restore the missing canonical Contact ticket/thread dependency chain; exact historical bytes, default OFF |
+| 4 | 0ea077f6855a36c98ef2afadd3e6362b9c21daa0 | Restored canonical Contact ticket/thread dependency chain; exact historical bytes, default OFF |
+| Current source work | jill/m3-contact-receipt-dependencies-20261114 | Restored canonical private-code claim adapter and in-memory exact-ACK/readback draft ledger; no screen/route activation |
 
 Future integration should review the exact current source commit and changed-file list, preserving the above patches once. Existing dirty handoff Requests and candidate staging-helper edits remain outside this chain. Do not fold them in by branch name or overwrite them. Prior evidence is reusable; rerun only checks affected by a later change.
 
-Next M2/M3 source dependency: separately review Contact screen composition and any omitted source modules before integrating its ninth route; do not fabricate a connected ticket list or enable reply/read flags. No UI work is bundled with the current dependency restoration.
+Next M2/M3 source dependency: package and test the three historical Contact screens as an isolated default-OFF composition using the now-present canonical shared modules. Validate stale callback/owned-list/receipt wiring before any hub integration. Do not add the ninth route or enable flags until underlying integration and security gates are satisfied. No screen or hub integration is bundled with the current helper restoration. Existing quote/commerce and Events owners remain the path into M4/M6; Contact does not create a second quote engine or financial/booking authority.
 
 Separate gates remain: canonical migration packaging for 0003 versus source-only 0004/0005, fresh installed WORK identities/permissions/rollback, actual signed Owner/Customer A/B/guest acceptance and explicit approval for each provider/release action. No migration guard weakening or financial/Rewards policy changes. An importable source transport is not runtime acceptance.

@@ -1,0 +1,87 @@
+{
+  "restored": [
+    {
+      "file": "shared/customer-contact-claim.mjs",
+      "source_commit": "e832b4ea715966c6ef6f84b6f3c1a41476015fec",
+      "sha256": "437bf2361692c8fc6ffe13da82c684d3a66ba800678a9e6f99b978cddc8884d2",
+      "exact_restoration": true
+    },
+    {
+      "file": "shared/customer-contact-draft-ledger.mjs",
+      "source_commit": "1726b5157ce39d7a6d3257e13edcc700366d38f3",
+      "sha256": "ff15164b98ba48acea87b198845f08214e7fdef8b31a0d146ca202a71742959f",
+      "exact_restoration": true
+    }
+  ],
+  "screens": [
+    {
+      "historical_screen": "extensions/jill-account-dashboard/src/pages/ContactRequests.jsx",
+      "source_commit": "bae1a67f4b761e12293fcc901a3caede070acc0a",
+      "currently_integrated": false,
+      "dependencies": [
+        {
+          "import": "preact/hooks",
+          "platform_dependency": true
+        },
+        {
+          "import": "../../../../shared/customer-contact-tickets.mjs",
+          "canonical_file": "shared/customer-contact-tickets.mjs",
+          "present": true
+        },
+        {
+          "import": "../../../../shared/customer-contact-claim.mjs",
+          "canonical_file": "shared/customer-contact-claim.mjs",
+          "present": true
+        },
+        {
+          "import": "./ContactThread.jsx",
+          "canonical_file": "extensions/jill-account-dashboard/src/pages/ContactThread.jsx",
+          "present": false
+        },
+        {
+          "import": "../../../../shared/customer-contact-draft-ledger.mjs",
+          "canonical_file": "shared/customer-contact-draft-ledger.mjs",
+          "present": true
+        }
+      ]
+    },
+    {
+      "historical_screen": "extensions/jill-account-dashboard/src/pages/ContactThread.jsx",
+      "source_commit": "bae1a67f4b761e12293fcc901a3caede070acc0a",
+      "currently_integrated": false,
+      "dependencies": [
+        {
+          "import": "preact/hooks",
+          "platform_dependency": true
+        },
+        {
+          "import": "../../../../shared/customer-contact-thread.mjs",
+          "canonical_file": "shared/customer-contact-thread.mjs",
+          "present": true
+        },
+        {
+          "import": "./ContactConversationV2.jsx",
+          "canonical_file": "extensions/jill-account-dashboard/src/pages/ContactConversationV2.jsx",
+          "present": false
+        }
+      ]
+    },
+    {
+      "historical_screen": "extensions/jill-account-dashboard/src/pages/ContactConversationV2.jsx",
+      "source_commit": "bae1a67f4b761e12293fcc901a3caede070acc0a",
+      "currently_integrated": false,
+      "dependencies": [
+        {
+          "import": "preact/hooks",
+          "platform_dependency": true
+        },
+        {
+          "import": "../../../../shared/customer-contact-conversation-v2.mjs",
+          "canonical_file": "shared/customer-contact-conversation-v2.mjs",
+          "present": true
+        }
+      ]
+    }
+  ],
+  "note": "Historical screen components remain outside the eight-route hub; relative shared dependencies now exist. preact/hooks remains the existing extension package dependency."
+}
