@@ -7,14 +7,15 @@ const step=(id,status,label)=>Object.freeze({id,status,label});
 const hasContent=x=>Array.isArray(x)&&x.length>0;
 const emptyList=x=>Array.isArray(x)&&x.length===0;
 const safeZero=x=>Number.isSafeInteger(x)&&x===0;
-const report=checks=>Object.freeze({state:'estimate_review_only',
+const report=(checks,decisionHistory)=>Object.freeze({state:'estimate_review_only',
   checks:Object.freeze(checks),
   blocks:checks.filter(x=>x.status==='hold').length,
   verifications:checks.filter(x=>x.status==='verify').length,
+  ...(decisionHistory===undefined?{}:{decision_history:projectWorkQuoteDecisionHistory(decisionHistory)}),
   can_publish:false,can_invoice:false,can_create_order:false});
 
 export function inspectWorkQuotePreflight({
-  submissionId,detail,sourceRevision,worksheet,
+  submissionId,detail,sourceRevision,worksheet,decisionHistory,
 }={}){
   const source=object(detail)&&detail.submission_id===submissionId&&
     typeof submissionId==='string'&&submissionId.length>=8&&
@@ -72,5 +73,23 @@ export function inspectWorkQuotePreflight({
     'Publish immutable quote terms, then record exact customer acceptance'));
   checks.push(step('commerce','verify',
     'Separately authorize a one-create Shopify draft and invoice read-back'));
-  return report(checks);
+  return report(checks,decisionHistory);
+}
+
+// HQ-only allowlist. This formats already authenticated reconciliation results;
+// shape validation is not authority and never enables a downstream command.
+export function projectWorkQuoteDecisionHistory(value={}){
+  const states=['not_enabled','no_decision','pending','confirmed','stale','conflicting','unavailable'];
+  if(!states.includes(value.state))throw Error('invalid_quote_decision_history_model');
+  const integer=x=>Number.isSafeInteger(x)&&x>=1&&x<=100;
+  const revision=integer(value.quote_revision)?value.quote_revision:null;
+  const current=integer(value.current_revision)?value.current_revision:null;
+  const event=integer(value.event_revision)?value.event_revision:null;
+  const operation=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(value.operation_id||'')?value.operation_id:null;
+  const decision=['accept','request_changes','decline'].includes(value.decision)?value.decision:null;
+  if(value.state==='confirmed'&&(!revision||current!==revision||!event||!operation||!decision))
+    throw Error('invalid_quote_decision_history_model');
+  return Object.freeze({state:value.state,quote_revision:revision,current_revision:current,
+    operation_id:operation,decision,event_revision:event,
+    can_publish:false,can_invoice:false,can_create_order:false,can_book_event:false});
 }

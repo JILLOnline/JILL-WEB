@@ -4,7 +4,7 @@
 import {randomBytes} from 'node:crypto';
 import {readWorkGoogleQaOwnerBinding} from './work-google-owner-binding.mjs';
 import {readWorkMerchantPermission} from './merchant-access.mjs';
-import {publishWorkQuote,readOwnedWorkQuote,recordWorkQuoteDecision} from './work-quote-agreement.mjs';
+import {publishWorkQuote,readOwnedWorkQuote,recordWorkQuoteDecision,reconcileWorkQuoteDecisionHistory} from './work-quote-agreement.mjs';
 import {verifyWorkCustomerAccountSession} from '../../backend/customer-account-work-session.mjs';
 import {projectOwnedWorkQuotePreview} from '../../shared/work-owned-quote-preview.mjs';
 const deny=()=>{throw Error('work_quote_source_access_denied');};
@@ -87,4 +87,29 @@ export async function recordAuthenticatedWorkQuoteDecision({
     expectedTerms:{currency,total_cents:totalCents},nowMs:checkedNow(),now:checkedNow});
   context.verify();
   return receipt;
+}
+
+// HQ source composition, still OFF/no route. Projection requires a separate
+// explicit project=true; ordinary read-model reconciliation performs no append.
+export async function reconcileAuthorizedWorkQuoteDecisionHistory({
+  enabled=false,request,authenticate,db,submissionId,quoteRevision,operationId,
+  sourceRevision,binding,transport,secret,project=false,
+  now=Date.now,makeNonce=()=>randomBytes(24).toString('base64url'),
+}={}){
+  if(enabled!==true)return off();
+  const {session}=await authenticate.admin(request);
+  const authorize=async()=>{
+    const access=await readWorkMerchantPermission({db,session,action:project===true?'requests.write':'requests.read'});
+    if(!access.allowed||access.role!=='owner')deny();
+  };
+  await authorize();
+  const result=await reconcileWorkQuoteDecisionHistory({enabled:true,db,submissionId,quoteRevision,
+    operationId,transport,secret,project,now,makeNonce,
+    readAuthorizedSource:async()=>{
+      const source=await canonicalSource({binding,submissionId,sourceRevision,now,makeNonce});
+      await authorize();return source;
+    },
+  });
+  await authorize();
+  return result;
 }

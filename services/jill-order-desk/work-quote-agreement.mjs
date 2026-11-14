@@ -2,6 +2,8 @@
 // Shopify API credentials here. Runtime adapters/activation need separate
 // owner/session/scope, canonical-event and actual Shopify read-back proof.
 import {createHash} from 'node:crypto';
+import {exchangeWorkQuoteDecisionHistory} from './work-quote-decision-history.mjs';
+import {projectWorkQuoteDecisionHistory} from './work-quote-preflight-view.mjs';
 const SHOP='jill-work.myshopify.com';
 const ID=/^[A-Za-z0-9._:-]{8,128}$/;
 const HASH=/^[a-f0-9]{64}$/;
@@ -150,7 +152,8 @@ export async function readOwnedWorkQuote({db,submissionId,identity,readOwnedSour
     WHERE p.shop=? AND p.submission_id=? AND p.customer_gid=?`,SHOP,submissionId,identity.customerGid);
   if(!row)return {state:'no_quote',quote:null};
   const t=verifiedStoredTerms(row,submissionId,identity.customerGid);
-  if(source.sha256!==t.source_sha256||(!row.accepted_operation_id&&source.revision!==t.source_revision))
+  if(source.sha256!==t.source_sha256||(!row.accepted_operation_id&&
+    (source.revision<t.source_revision||(!row.decision_operation_id&&source.revision!==t.source_revision))))
     return {state:'source_changed',quote:null};
   // Explicit customer projection: no staff IDs, owner/source fingerprints,
   // reservation IDs, coupon codes, raw intake or internal notes.
@@ -222,6 +225,62 @@ export async function recordWorkQuoteDecision({db,submissionId,operationId,revis
   return receipt(false);
 }
 export const acceptWorkQuote=options=>recordWorkQuoteDecision({...options,decision:'accept'});
+// Durable decisions remain here; Google only projects their public history.
+// No projection state is persisted locally: a remount must verify again.
+export async function reconcileWorkQuoteDecisionHistory({enabled=false,db,submissionId,
+  quoteRevision,operationId,readAuthorizedSource,transport,secret,project=false,
+  now=Date.now,makeNonce}={}){
+  const model=(state,extra={})=>projectWorkQuoteDecisionHistory({state,quote_revision:quoteRevision,...extra});
+  if(enabled!==true)return model('not_enabled');
+  if(!ID.test(submissionId||'')||!integer(quoteRevision,100)||quoteRevision<1||
+    (operationId!==undefined&&!UUID.test(operationId)))return model('unavailable');
+  let source,row,terms;
+  try{
+    source=await readAuthorizedSource({submissionId});
+    if(!GID.test(source?.customer_gid)||!HASH.test(source.sha256)||
+      !integer(source.revision,100)||source.revision<1)return model('unavailable');
+    row=await first(db,`SELECT p.*,d.operation_id AS decision_operation_id,
+      d.decision,d.customer_gid AS decision_customer_gid,d.quote_sha256 AS decision_hash
+      FROM jill_work_quote_publications p LEFT JOIN jill_work_quote_decisions d
+      ON d.shop=p.shop AND d.submission_id=p.submission_id AND d.quote_revision=p.revision
+      WHERE p.shop=? AND p.submission_id=? AND p.revision=? AND p.customer_gid=?`,
+      SHOP,submissionId,quoteRevision,source.customer_gid);
+    if(!row)return model('unavailable');
+    terms=verifiedStoredTerms(row,submissionId,source.customer_gid);
+  }catch{return model('unavailable');}
+  if(source.sha256!==terms.source_sha256)return model('conflicting');
+  if(!row.decision_operation_id)return model('no_decision');
+  const context={operation_id:row.decision_operation_id,decision:row.decision};
+  if(!UUID.test(row.decision_operation_id)||!['accept','request_changes','decline'].includes(row.decision)||
+    row.decision_customer_gid!==source.customer_gid||row.decision_hash!==row.quote_sha256||
+    (operationId!==undefined&&row.decision_operation_id!==operationId))return model('conflicting');
+  const command={shop:SHOP,submission_id:submissionId,operation_id:row.decision_operation_id,
+    customer_gid:source.customer_gid,quote_revision:quoteRevision,quote_hash:row.quote_sha256,
+    source_revision:terms.source_revision,source_sha256:terms.source_sha256,
+    decision:row.decision,expected_revision:source.revision};
+  const exchange=mode=>exchangeWorkQuoteDecisionHistory({command,mode,secret,transport,now,makeNonce});
+  let state='pending',eventRevision;
+  try{
+    // A fresh read-only ACK query recovers a remounted operation's immutable
+    // acknowledgment without appending; a separate readback is still required.
+    const ack=await exchange(project===true?'project':'ack');
+    const readback=await exchange('receipt');
+    if([ack,readback].some(x=>x?.state==='conflicting'))state='conflicting';
+    else if([ack,readback].some(x=>x?.state==='stale'))state='stale';
+    else if([ack,readback].some(x=>x?.state==='unavailable'))state='unavailable';
+    else if(ack?.state==='present'&&readback.state==='present'&&ack.event_revision===readback.event_revision){
+      state='confirmed';eventRevision=readback.event_revision;
+    }else if(ack?.state==='present'&&readback.state==='present')state='conflicting';
+  }catch{state=project===true?'pending':'unavailable';}
+  // Re-read the authoritative head after all callbacks. Never return an old
+  // agreement's confirmation as the current HQ quote state.
+  let head;
+  try{head=await first(db,'SELECT revision FROM jill_work_quote_heads WHERE shop=? AND submission_id=?',SHOP,submissionId);}
+  catch{return model('unavailable');}
+  if(!head||!integer(head.revision,100)||head.revision<1)return model('unavailable');
+  if(head.revision!==quoteRevision)state='stale';
+  return model(state,{...context,current_revision:head.revision,event_revision:eventRevision});
+}
 // One creation claim per request. A lost create response ALWAYS holds. Neither
 // timeout nor a Shopify search returning zero is permission to create again.
 export async function advanceWorkCommerce({db,submissionId,confirmPublicAcceptance,
