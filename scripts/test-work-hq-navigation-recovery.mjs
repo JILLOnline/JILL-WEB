@@ -38,14 +38,22 @@ const ts=require('typescript'),ast=ts.createSourceFile('home.tsx',home,ts.Script
 let loaderSource=home;
 for(const node of [...ast.statements].reverse())if(ts.isFunctionDeclaration(node)&&node.name?.text!=='loader')loaderSource=loaderSource.slice(0,node.pos)+loaderSource.slice(node.end);
 const appRoot=fileURLToPath(new URL('../services/jill-order-desk/app-home/',import.meta.url));
-const bundle=await build({stdin:{contents:loaderSource,sourcefile:'home-loader-review.tsx',resolveDir:appRoot+'app/routes',loader:'tsx'},bundle:true,format:'esm',platform:'node',write:false,loader:{'.css':'empty'},plugins:[{name:'synthetic-home-boundaries',setup(b){
+// Only this in-memory synthetic bundle sees the fixture clock. Production
+// modules and the test process's global Date remain untouched. Preserve native
+// parsing for explicit dates: the production priority window uses UTC days.
+const RealDate=globalThis.Date;
+async function loaderAt(instant){
+const bundle=await build({define:{Date:'HomeFixtureDate'},banner:{js:
+  `const HomeFixtureDate=class extends globalThis.Date{constructor(...args){super(...(args.length?args:[${JSON.stringify(instant)}]));}static now(){return new globalThis.Date(${JSON.stringify(instant)}).getTime();}};`},stdin:{contents:loaderSource,sourcefile:'home-loader-review.tsx',resolveDir:appRoot+'app/routes',loader:'tsx'},bundle:true,format:'esm',platform:'node',write:false,loader:{'.css':'empty'},plugins:[{name:'synthetic-home-boundaries',setup(b){
  b.onResolve({filter:/shopify\.server|shopify-host\/app-home-route|app\.requests-source\.server/},args=>({path:args.path,namespace:'synthetic-home'}));
  b.onLoad({filter:/.*/,namespace:'synthetic-home'},args=>({contents:args.path.includes('shopify.server')?
   'export function workShopify(env){return {authenticate:{admin:async()=>{env.sdkCalls++;return {session:{shop:"SYNTHETIC"}}}}}}':args.path.includes('app-home-route')?
   'export async function loadWorkShopifyAdminRoute({request,authenticate,env}){await authenticate.admin(request);return Response.json(env.home,{status:env.homeStatus||200,headers:{"cache-control":"private, no-store"}})}':
   'export async function loadVerifiedMerchantInbox({context}){const env=context.cloudflare.env;env.feedCalls++;if(env.feedGate)await env.feedGate;return Response.json(env.feed)}',loader:'js'}));
 }}]});
-const {loader}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+return (await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'))).loader;
+}
+const loader=await loaderAt('2026-11-12T12:00:00.000Z');
 function args(env){return {request:new Request('https://example.invalid/app'),context:{cloudflare:{env,ctx:{}}},params:{}}}
 for(const home of [{state:'access_denied'},{state:'staff_verified',role:'staff'}]){
  const env={home,sdkCalls:0,feedCalls:0};const response=await loader(args(env));assert.equal(env.feedCalls,0);assert.equal(await response.data.requestSummary,null);
@@ -66,3 +74,20 @@ assert.doesNotMatch(JSON.stringify(summary),/PRIVATE_SYNTHETIC|ANOTHER_PRIVATE|P
 const outage=await loader(args({home:{state:'staff_verified',role:'owner'},sdkCalls:0,feedCalls:0,feed:{state:'source_unavailable',records:[]}}));
 assert.deepEqual(await outage.data.requestSummary,{state:'source_unavailable'},'Failed source read must not become zero requests');
 console.log('PASS actual Home loader: staff/denied never read feed; authorized KPIs and priority counts stream after shell; no request IDs serialize; outage is not zero.');
+
+// ISO offsets straddle UTC midnight even when the displayed calendar date
+// matches. The implicit production day must agree with the explicit UTC day.
+for(const [instant,pastDue,newRequests,approaching] of [
+ ['2026-11-13T00:30:00+14:00',1,1,1], // Nov 12 UTC
+ ['2026-11-13T23:59:59.999Z',1,1,1],
+ ['2026-11-14T00:00:00.000Z',2,1,0],
+ ['2026-11-13T23:30:00-03:00',2,1,0], // Nov 14 UTC
+ ['2040-01-01T00:00:00.000Z',3,0,0],
+]){
+ const fixedLoader=await loaderAt(instant);
+ const boundary=await fixedLoader(args({...env,feedGate:undefined,sdkCalls:0,feedCalls:0}));
+ assert.deepEqual((await boundary.data.requestSummary).nextActions,
+  {pastDue,newRequests,approaching},`UTC priority boundary at ${instant}`);
+}
+assert.equal(globalThis.Date,RealDate,'The fixture must not replace the process clock');
+console.log('PASS fixed Home fixture clock: UTC midnight, opposite ISO offsets and future execution date; process Date unchanged.');
