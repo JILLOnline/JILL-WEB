@@ -1,0 +1,24 @@
+{
+  "restored_screens": [
+    {
+      "file": "extensions/jill-account-dashboard/src/pages/ContactRequests.jsx",
+      "source_commit": "bae1a67f4b761e12293fcc901a3caede070acc0a",
+      "sha256": "cf55bd2c9bc29a06a53d72bdb4bd9a89901cfe0d172dd1455fdfb23841ba7ae3",
+      "unchanged_historical_implementation": true
+    },
+    {
+      "file": "extensions/jill-account-dashboard/src/pages/ContactThread.jsx",
+      "source_commit": "bae1a67f4b761e12293fcc901a3caede070acc0a",
+      "sha256": "7a8448f299f84235b1309737542a0fe87fbd7c41cf87461af0051ea1b7a98d3c",
+      "unchanged_historical_implementation": true
+    },
+    {
+      "file": "extensions/jill-account-dashboard/src/pages/ContactConversationV2.jsx",
+      "source_commit": "bae1a67f4b761e12293fcc901a3caede070acc0a",
+      "sha256": "5fd67430f7baa15a60e5cefbe7683e468ab5dc3c450776670359c2aaa5b68df8",
+      "unchanged_historical_implementation": true
+    }
+  ],
+  "hub_routes_manifest_rewards_unchanged": true,
+  "shared_helpers_backend_services_unchanged": true
+}

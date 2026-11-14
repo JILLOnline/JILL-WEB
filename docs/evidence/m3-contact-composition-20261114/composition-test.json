@@ -1,0 +1,7 @@
+{
+  "command": "node scripts/test-myjill-contact-composition.mjs",
+  "exit": 0,
+  "stdout": "PASS isolated Contact composition: default-OFF/partial gates zero calls, denied list, V1 read, private-code refusal, V2 immutable retry + exact ACK/readback, aborted/stale list and immediate OFF clearing; hub unchanged.\n",
+  "capture": "Captured tool stdout from the first successful invocation; test was not repeated.",
+  "tooling": "Ignored local-only preact 10.27.1 and linkedom 0.18.12; existing esbuild reused. No application dependency changes."
+}

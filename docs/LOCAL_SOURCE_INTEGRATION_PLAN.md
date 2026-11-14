@@ -21,10 +21,13 @@ The accepted local changes form one existing descendant chain; there is no need 
 | Evidence | 983c3fda3622d521011f9ced277192a4a1c43043 | Preserved before/after layout evidence |
 | 3 | 280965d3934e13fe8d231e7866521e10af563406 | Chevron hit-target correction + focused regression |
 | 4 | 0ea077f6855a36c98ef2afadd3e6362b9c21daa0 | Restored canonical Contact ticket/thread dependency chain; exact historical bytes, default OFF |
-| Current source work | jill/m3-contact-receipt-dependencies-20261114 | Restored canonical private-code claim adapter and in-memory exact-ACK/readback draft ledger; no screen/route activation |
+| 5 | c04fab1c49f6deb09d29281e8e16c1d539ca05a7 | Restored canonical private-code claim adapter and in-memory exact-ACK/readback draft ledger; no screen/route activation |
+| Current source work | jill/m3-contact-composition-20261114 | Three unchanged historical screens packaged behind an isolated default-OFF composition; no ninth route |
 
 Future integration should review the exact current source commit and changed-file list, preserving the above patches once. Existing dirty handoff Requests and candidate staging-helper edits remain outside this chain. Do not fold them in by branch name or overwrite them. Prior evidence is reusable; rerun only checks affected by a later change.
 
-Next M2/M3 source dependency: package and test the three historical Contact screens as an isolated default-OFF composition using the now-present canonical shared modules. Validate stale callback/owned-list/receipt wiring before any hub integration. Do not add the ninth route or enable flags until underlying integration and security gates are satisfied. No screen or hub integration is bundled with the current helper restoration. Existing quote/commerce and Events owners remain the path into M4/M6; Contact does not create a second quote engine or financial/booking authority.
+The isolated Contact screen package now has a closed import graph and focused executable composition coverage. This is source packaging complete, not full Contact feature or authenticated WORK acceptance. No ninth route or flags are added.
+
+Next M3 source task: validate/bind the existing verified-account principal invalidation lifecycle to the isolated composition, including A→B transition and pending-reply callbacks, before any hub registration. Reuse the current signed-account authority; do not invent another authentication owner. M4/M6 continue through the existing Quote Studio and canonical request/commerce/Events contracts, not a second quote or booking engine.
 
 Separate gates remain: canonical migration packaging for 0003 versus source-only 0004/0005, fresh installed WORK identities/permissions/rollback, actual signed Owner/Customer A/B/guest acceptance and explicit approval for each provider/release action. No migration guard weakening or financial/Rewards policy changes. An importable source transport is not runtime acceptance.
