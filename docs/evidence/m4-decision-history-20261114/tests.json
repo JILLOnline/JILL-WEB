@@ -1,0 +1,44 @@
+[
+  {
+    "command": "node scripts/test-work-quote-decision-history.mjs",
+    "exit": 0,
+    "output": "PASS signed quote-decision request history + HQ reconciliation: actual canonical GS append/read helpers, exact ACK and separate authenticated readback, lost ACK/readback failures, remount/concurrent deduplication, ownership/fingerprint/conflict/order denial, delayed-head protection, public-field allowlist and all HQ states; no commerce/mail/booking execution.\n",
+    "phase": "initial local signed-history test before adding decided-snapshot readback cases"
+  },
+  {
+    "command": "node scripts/test-work-quote-decision-history.mjs",
+    "exit": 0,
+    "output": "PASS signed quote-decision request history + HQ reconciliation: actual canonical GS append/read helpers, exact ACK and separate authenticated readback, lost ACK/readback failures, remount/concurrent deduplication, ownership/fingerprint/conflict/order denial, delayed-head protection, public-field allowlist and all HQ states; no commerce/mail/booking execution.\n",
+    "phase": "affected regression checks"
+  },
+  {
+    "command": "node scripts/test-work-quote-source-boundary.mjs",
+    "exit": 0,
+    "output": "PASS default-OFF private quote composition: verified Owner/account boundaries, signed canonical revision/fingerprint, tamper/replay/wrong-owner/outage/expiry denial, immutable publication/readback; Accept/Request Changes/Decline exact-operation receipts, revision conflicts, no external commerce actions.\n",
+    "phase": "affected regression checks"
+  },
+  {
+    "command": "node scripts/test-work-quote-publication.mjs",
+    "exit": 0,
+    "output": "PASS quote publication/readback: source/staff callback required before writes; exact revision/hash, privacy allowlist, concurrent retries, stale/conflicting operations, mutation races, owned/expired reads, atomic rollback; no acceptance or commerce.\n",
+    "phase": "affected regression checks"
+  },
+  {
+    "command": "node scripts/test-work-hq-quote-messaging-hold.mjs",
+    "exit": 0,
+    "output": "PASS WORK source-only quote readiness, strict message acknowledgment, shared HQ/My JILL timeline and no commerce or delivery claims.\nPASS My JILL future read-only quote preview: exact USD totals, no PII, never executable approval.\n",
+    "phase": "affected regression checks"
+  },
+  {
+    "command": "node scripts/test-work-conversation.mjs",
+    "exit": 0,
+    "output": "PASS actual canonical Google writer: HQ -> customer -> HQ, A/B isolation, private-note exclusion, lost acknowledgement/receipt, duplicate/stale/edited command and dual release gates.\n",
+    "phase": "affected regression checks"
+  },
+  {
+    "command": "node scripts/test-work-quote-decision-history.mjs",
+    "exit": 0,
+    "output": "PASS signed quote-decision request history + HQ reconciliation: actual canonical GS append/read helpers, exact ACK and separate authenticated readback, lost ACK/readback failures, remount/concurrent deduplication, ownership/fingerprint/conflict/order denial, delayed-head protection, public-field allowlist and all HQ states; no commerce/mail/booking execution.\n",
+    "phase": "final focused extension: reject an earlier source revision for a decided quote"
+  }
+]

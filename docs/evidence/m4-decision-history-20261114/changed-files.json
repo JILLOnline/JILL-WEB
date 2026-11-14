@@ -1,0 +1,20 @@
+{
+  "source_commit": "8dcd0e96432fddd6f13a5fa82a2773ccf2388e72",
+  "source_files": [
+    "backend/google-apps-script/JILL_WORK_QUOTE_DECISION_HISTORY_SOURCE.gs",
+    "docs/DOMAIN_OWNERSHIP.md",
+    "docs/JILL_HQ_MY_JILL_CUSTOMER_HANDOFF.md",
+    "package.json",
+    "scripts/test-work-quote-decision-history.mjs",
+    "services/jill-order-desk/work-quote-agreement.mjs",
+    "services/jill-order-desk/work-quote-decision-history.mjs",
+    "services/jill-order-desk/work-quote-preflight-view.mjs",
+    "services/jill-order-desk/work-quote-source-boundary.mjs"
+  ],
+  "checkpoint_files": [
+    "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+    "docs/evidence/m4-decision-history-20261114/README.md",
+    "docs/evidence/m4-decision-history-20261114/tests.json",
+    "docs/evidence/m4-decision-history-20261114/changed-files.json"
+  ]
+}
