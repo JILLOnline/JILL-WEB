@@ -1,0 +1,50 @@
+[
+  {
+    "command": "node scripts/test-work-quote-source-boundary.mjs",
+    "exit": 0,
+    "output": "PASS default-OFF private quote composition: verified Owner/account boundaries, signed canonical revision/fingerprint, tamper/replay/wrong-owner/outage/expiry denial, immutable publication/readback; Accept/Request Changes/Decline exact-operation receipts, revision conflicts, no external commerce actions.\n"
+  },
+  {
+    "command": "node scripts/test-work-quote-publication.mjs",
+    "exit": 0,
+    "output": "PASS quote publication/readback: source/staff callback required before writes; exact revision/hash, privacy allowlist, concurrent retries, stale/conflicting operations, mutation races, owned/expired reads, atomic rollback; no acceptance or commerce.\n"
+  },
+  {
+    "command": "node scripts/test-work-google-owner-binding.mjs",
+    "exit": 0,
+    "output": "PASS future WORK Google owner-binding client: domain-separated signed request, nonce-bound receipt HMAC, strict no-PII 2 KB response, challenge expiry, invalid UTF-8 denied, @9 denied, OFF makes zero requests.\n"
+  },
+  {
+    "command": "node scripts/test-work-quote-shopify-customer-bridge.mjs",
+    "exit": 0,
+    "output": "PASS exact WORK quote customer proof: signed binding schema, real owner scopes, Shopify GID/shop/app/USD, guest/email/takeover denied, no address inference, no writes.\n"
+  },
+  {
+    "command": "node scripts/test-custom-order-account-session.mjs",
+    "exit": 0,
+    "output": "WORK customer account JWT verifier negative privacy and audience tests passed.\n"
+  },
+  {
+    "command": "node scripts/test-work-hq-quote-messaging-hold.mjs",
+    "exit": 0,
+    "output": "PASS WORK source-only quote readiness, strict message acknowledgment, shared HQ/My JILL timeline and no commerce or delivery claims.\nPASS My JILL future read-only quote preview: exact USD totals, no PII, never executable approval.\n"
+  },
+  {
+    "command": "node services/jill-order-desk/app-home/scripts/test-workerd-quote-agreement-local.mjs",
+    "attempt": "sandbox attempt",
+    "exit": 1,
+    "output": "\u2718 [ERROR] Failed to write to log file Error: EROFS: read-only file system, open '<home>/.config/.wrangler/logs/wrangler-2026-11-14_23-03-04_429.log'\n\n      at async open (node:internal/fs/promises:1345:25)\n      at async writeFile (node:internal/fs/promises:1972:14)\n      at async <workspace>/services/jill-order-desk/app-home/node_modules/wrangler/wrangler-dist/cli.js:70938:7\n      at async Mutex.runWith (<workspace>/services/jill-order-desk/app-home/node_modules/wrangler/node_modules/miniflare/dist/src/index.js:76505:16)\n      at async appendToDebugLogFile (<workspace>/services/jill-order-desk/app-home/node_modules/wrangler/wrangler-dist/cli.js:70935:3) {\n    errno: -30,\n    code: 'EROFS',\n    syscall: 'open',\n    path: '<home>/.config/.wrangler/logs/wrangler-2026-11-14_23-03-04_429.log'\n  }\n\n\n\u2718 [ERROR] Would have written: \n\n  --- 2026-11-14T23:03:04.899Z debug\n  \ud83e\udeb5  Writing logs to \"<home>/.config/.wrangler/logs/wrangler-2026-11-14_23-03-04_429.log\"\n  ---\n  \n\n\n\ud83e\udeb5  Logs were written to \"<home>/.config/.wrangler/logs/wrangler-2026-11-14_23-03-04_429.log\"\nnode:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nError: listen EPERM: operation not permitted 127.0.0.1\n    at Server.setupListenHandle [as _listen2] (node:net:2368:21)\n    at listenInCluster (node:net:2499:12)\n    at node:net:2728:7\n    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {\n  code: 'EPERM',\n  errno: -1,\n  syscall: 'listen',\n  address: '127.0.0.1'\n}\n\nNode.js v24.22.2\n"
+  },
+  {
+    "command": "env WRANGLER_LOG_PATH=/tmp/jill-m4-source-binding-wrangler.log WRANGLER_SEND_METRICS=false node services/jill-order-desk/app-home/scripts/test-workerd-quote-agreement-local.mjs",
+    "attempt": "first local attempt: historical different-operation assertion",
+    "exit": 1,
+    "output": "file://<source>/services/jill-order-desk/work-quote-agreement.mjs:10\nconst deny=code=>{throw Error('work_agreement_'+code);};\n                        ^\n\nError: work_agreement_acceptance_conflict\n    at deny (file://<source>/services/jill-order-desk/work-quote-agreement.mjs:10:25)\n    at recordWorkQuoteDecision (file://<source>/services/jill-order-desk/work-quote-agreement.mjs:195:38)\n    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)\n    at async file://<source>/services/jill-order-desk/app-home/scripts/test-workerd-quote-agreement-local.mjs:78:17\n\nNode.js v24.22.2\n"
+  },
+  {
+    "command": "env WRANGLER_LOG_PATH=/tmp/jill-m4-source-binding-wrangler.log WRANGLER_SEND_METRICS=false node services/jill-order-desk/app-home/scripts/test-workerd-quote-agreement-local.mjs",
+    "attempt": "final: exact-operation and atomic decision rollback assertions",
+    "exit": 0,
+    "output": "PASS real LOCAL D1 exact address/shipping terms and private owner projection, A/B/foreign-shop denial before reads, read outages, tamper detection, immutable revisions, stale/expired denial, atomic rollback, one acceptance/intent, lost-create reconciliation and customer mismatch quarantine.\n"
+  }
+]
