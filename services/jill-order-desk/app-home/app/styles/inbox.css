@@ -637,7 +637,7 @@
   flex-wrap:wrap;justify-content:flex-end
 }
 .jill-inbox__row:has(.jill-inbox__editor-slot:not(:empty)) .jill-actions--direct{
-  flex:none;width:auto
+  flex:1 1 auto;width:auto
 }
 .jill-inbox__row:has(.jill-inbox__editor-slot:not(:empty)) .jill-actions__direct-buttons{
   justify-content:flex-end
