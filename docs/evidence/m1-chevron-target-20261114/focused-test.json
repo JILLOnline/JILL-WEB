@@ -1,0 +1,7 @@
+{
+  "command": "node scripts/test-work-hq-requests-layout.mjs chevron",
+  "exit": 0,
+  "seconds": 4.53,
+  "stdout": "{\n  \"cases\": 5,\n  \"externalRequests\": 0,\n  \"writeRequests\": 0,\n  \"pageErrors\": 0\n}\n",
+  "stderr": ""
+}

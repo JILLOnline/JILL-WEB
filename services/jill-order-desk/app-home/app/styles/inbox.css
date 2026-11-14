@@ -584,11 +584,17 @@
 
 /* WORK Requests V3 — chevron is the final column AFTER direct actions. */
 .jill-inbox__row-end{
+  position:relative;
   grid-column:8;grid-row:1;justify-self:end;
   display:inline-flex;align-items:center;justify-content:center;
   width:32px;height:38px;padding:0;
   border:1px solid transparent;border-radius:8px;
   color:#78469a;background:transparent;cursor:pointer
+}
+/* Extend only the clickable area; preserve the painted button and grid track. */
+.jill-inbox__row-end::before{
+  content:"";position:absolute;left:50%;top:50%;
+  width:44px;height:44px;transform:translate(-50%,-50%)
 }
 .jill-inbox__row-end:hover,.jill-inbox__row-end[aria-expanded="true"]{
   background:#f3eaf8;border-color:#e6d3f1

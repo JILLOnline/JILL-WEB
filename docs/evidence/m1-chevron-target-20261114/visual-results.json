@@ -1,0 +1,2662 @@
+{
+  "evidence": "SOURCE: actual route/shell/components, synthetic memory-router data, SDK provider omitted; custom elements have host display:block, no Shopify Admin chrome or Polaris shadow rendering",
+  "browser": "159.0.8154.6",
+  "cases": [
+    {
+      "width": 390,
+      "coarse": false,
+      "collapsed": null,
+      "collapsedOverflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      },
+      "collapsedLayout": {
+        "stage": {
+          "left": 200.984375,
+          "right": 361.984375,
+          "top": 856.40625,
+          "bottom": 875.59375,
+          "width": 161,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 31,
+          "right": 361.984375,
+          "top": 914.59375,
+          "bottom": 968.59375,
+          "width": 330.984375,
+          "height": 54
+        },
+        "group": {
+          "left": 31,
+          "right": 320.984375,
+          "top": 924.59375,
+          "bottom": 968.59375,
+          "width": 289.984375,
+          "height": 44
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "187.828px 134.156px",
+        "buttons": [
+          {
+            "left": 31,
+            "right": 179.71875,
+            "top": 924.59375,
+            "bottom": 968.59375,
+            "width": 148.71875,
+            "height": 44,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 0
+          },
+          {
+            "left": 185.71875,
+            "right": 303.203125,
+            "top": 924.59375,
+            "bottom": 968.59375,
+            "width": 117.484375,
+            "height": 44,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 102.21875,
+            "intersectionHeight": 0
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 44,
+          "points": [
+            [
+              326,
+              947.59375
+            ],
+            [
+              368,
+              947.59375
+            ],
+            [
+              347,
+              926.59375
+            ],
+            [
+              347,
+              968.59375
+            ],
+            [
+              326,
+              926.59375
+            ],
+            [
+              368,
+              968.59375
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "actions": [
+        {
+          "text": "Message customer",
+          "width": 148.71875,
+          "height": 44,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        },
+        {
+          "text": "Update status",
+          "width": 117.484375,
+          "height": 44,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        }
+      ],
+      "rowFocus": {
+        "focusVisible": true,
+        "outline": "solid",
+        "outlineWidth": "3px"
+      },
+      "expanded": null,
+      "expandedOverflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      },
+      "expandedLayout": {
+        "stage": {
+          "left": 200.984375,
+          "right": 361.984375,
+          "top": 856.40625,
+          "bottom": 875.59375,
+          "width": 161,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 31,
+          "right": 361.984375,
+          "top": 914.59375,
+          "bottom": 968.59375,
+          "width": 330.984375,
+          "height": 54
+        },
+        "group": {
+          "left": 31,
+          "right": 320.984375,
+          "top": 924.59375,
+          "bottom": 968.59375,
+          "width": 289.984375,
+          "height": 44
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "187.828px 134.156px",
+        "buttons": [
+          {
+            "left": 31,
+            "right": 179.71875,
+            "top": 924.59375,
+            "bottom": 968.59375,
+            "width": 148.71875,
+            "height": 44,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 0
+          },
+          {
+            "left": 185.71875,
+            "right": 303.203125,
+            "top": 924.59375,
+            "bottom": 968.59375,
+            "width": 117.484375,
+            "height": 44,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 102.21875,
+            "intersectionHeight": 0
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 44,
+          "points": [
+            [
+              326,
+              947.59375
+            ],
+            [
+              368,
+              947.59375
+            ],
+            [
+              347,
+              926.59375
+            ],
+            [
+              347,
+              968.59375
+            ],
+            [
+              326,
+              926.59375
+            ],
+            [
+              368,
+              968.59375
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "message": null,
+      "messageOverflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      },
+      "messageStageOverlap": {
+        "stage": {
+          "left": 200.984375,
+          "right": 361.984375,
+          "top": 856.40625,
+          "bottom": 875.59375
+        },
+        "actions": {
+          "left": 31,
+          "right": 321.984375,
+          "top": 924.59375,
+          "bottom": 968.59375
+        },
+        "intersectionWidth": 121,
+        "intersectionHeight": 0
+      },
+      "messageLayout": {
+        "stage": {
+          "left": 200.984375,
+          "right": 361.984375,
+          "top": 856.40625,
+          "bottom": 875.59375,
+          "width": 161,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 31,
+          "right": 361.984375,
+          "top": 914.59375,
+          "bottom": 968.59375,
+          "width": 330.984375,
+          "height": 54
+        },
+        "group": {
+          "left": 31,
+          "right": 321.984375,
+          "top": 924.59375,
+          "bottom": 968.59375,
+          "width": 290.984375,
+          "height": 44
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "187.828px 134.156px",
+        "buttons": [
+          {
+            "left": 49.78125,
+            "right": 198.5,
+            "top": 924.59375,
+            "bottom": 968.59375,
+            "width": 148.71875,
+            "height": 44,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 0
+          },
+          {
+            "left": 204.5,
+            "right": 321.984375,
+            "top": 924.59375,
+            "bottom": 968.59375,
+            "width": 117.484375,
+            "height": 44,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 117.484375,
+            "intersectionHeight": 0
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 44,
+          "points": [
+            [
+              324.984375,
+              941.59375
+            ],
+            [
+              366.984375,
+              941.59375
+            ],
+            [
+              345.984375,
+              920.59375
+            ],
+            [
+              345.984375,
+              962.59375
+            ],
+            [
+              324.984375,
+              920.59375
+            ],
+            [
+              366.984375,
+              962.59375
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "messageDisabled": true,
+      "messageAriaControls": "jill-inbox-editor-T-000001",
+      "messageFocus": {
+        "focusVisible": true,
+        "outline": "solid"
+      },
+      "status": null,
+      "statusOverflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      },
+      "statusStageOverlap": {
+        "stage": {
+          "left": 200.984375,
+          "right": 361.984375,
+          "top": 856.40625,
+          "bottom": 875.59375
+        },
+        "actions": {
+          "left": 31,
+          "right": 321.984375,
+          "top": 924.59375,
+          "bottom": 968.59375
+        },
+        "intersectionWidth": 121,
+        "intersectionHeight": 0
+      },
+      "statusLayout": {
+        "stage": {
+          "left": 200.984375,
+          "right": 361.984375,
+          "top": 856.40625,
+          "bottom": 875.59375,
+          "width": 161,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 31,
+          "right": 361.984375,
+          "top": 914.59375,
+          "bottom": 968.59375,
+          "width": 330.984375,
+          "height": 54
+        },
+        "group": {
+          "left": 31,
+          "right": 321.984375,
+          "top": 924.59375,
+          "bottom": 968.59375,
+          "width": 290.984375,
+          "height": 44
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "187.828px 134.156px",
+        "buttons": [
+          {
+            "left": 49.78125,
+            "right": 198.5,
+            "top": 924.59375,
+            "bottom": 968.59375,
+            "width": 148.71875,
+            "height": 44,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 0
+          },
+          {
+            "left": 204.5,
+            "right": 321.984375,
+            "top": 924.59375,
+            "bottom": 968.59375,
+            "width": 117.484375,
+            "height": 44,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 117.484375,
+            "intersectionHeight": 0
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 44,
+          "points": [
+            [
+              324.984375,
+              941.59375
+            ],
+            [
+              366.984375,
+              941.59375
+            ],
+            [
+              345.984375,
+              920.59375
+            ],
+            [
+              345.984375,
+              962.59375
+            ],
+            [
+              324.984375,
+              920.59375
+            ],
+            [
+              366.984375,
+              962.59375
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "statusFocus": {
+        "focusVisible": true,
+        "outline": "solid"
+      },
+      "disabledFields": true,
+      "statusFields": [
+        {
+          "text": "In reviewAwaiting approvalIn productionOn holdCancelled",
+          "width": 308.984375,
+          "height": 40,
+          "fontSize": "16px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "New requestNeeds quoteWaiting on customerMaterials orderedProof revisionPrintingAssemblyQuality checkReadyNot assigned",
+          "width": 308.984375,
+          "height": 40,
+          "fontSize": "16px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 308.984375,
+          "height": 40,
+          "fontSize": "16px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 308.984375,
+          "height": 40,
+          "fontSize": "16px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "Save",
+          "width": 80,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "normal",
+          "clipped": false
+        }
+      ],
+      "disclosureTargets": [
+        {
+          "text": "SYNTHETIC QA — NOT A CUSTOMER#T-000001In reviewNeeds quoteNov 20, 2026Nov 12, 2026",
+          "width": 330.984375,
+          "height": 83.1875,
+          "fontSize": "14px",
+          "whiteSpace": "normal",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 32,
+          "height": 44,
+          "fontSize": "13.3333px",
+          "whiteSpace": "normal",
+          "clipped": true
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "coarse": false,
+      "collapsed": null,
+      "collapsedOverflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      },
+      "collapsedLayout": {
+        "stage": {
+          "left": 383.109375,
+          "right": 475.984375,
+          "top": 630.59375,
+          "bottom": 649.78125,
+          "width": 92.875,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 597.1875,
+          "bottom": 683.1875,
+          "width": 215,
+          "height": 86
+        },
+        "group": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 597.1875,
+          "bottom": 683.1875,
+          "width": 215,
+          "height": 86
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "139.328px 92.8906px 92.8906px 92.875px 215px 32px",
+        "buttons": [
+          {
+            "left": 551.265625,
+            "right": 699.984375,
+            "top": 597.1875,
+            "bottom": 637.1875,
+            "width": 148.71875,
+            "height": 40,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          },
+          {
+            "left": 582.5,
+            "right": 699.984375,
+            "top": 643.1875,
+            "bottom": 683.1875,
+            "width": 117.484375,
+            "height": 40,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 38,
+          "points": [
+            [
+              703.984375,
+              640.1875
+            ],
+            [
+              745.984375,
+              640.1875
+            ],
+            [
+              724.984375,
+              619.1875
+            ],
+            [
+              724.984375,
+              661.1875
+            ],
+            [
+              703.984375,
+              619.1875
+            ],
+            [
+              745.984375,
+              661.1875
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "actions": [
+        {
+          "text": "Message customer",
+          "width": 148.71875,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        },
+        {
+          "text": "Update status",
+          "width": 117.484375,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        }
+      ],
+      "rowFocus": {
+        "focusVisible": true,
+        "outline": "solid",
+        "outlineWidth": "3px"
+      },
+      "expanded": null,
+      "expandedOverflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      },
+      "expandedLayout": {
+        "stage": {
+          "left": 383.109375,
+          "right": 475.984375,
+          "top": 630.59375,
+          "bottom": 649.78125,
+          "width": 92.875,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 597.1875,
+          "bottom": 683.1875,
+          "width": 215,
+          "height": 86
+        },
+        "group": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 597.1875,
+          "bottom": 683.1875,
+          "width": 215,
+          "height": 86
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "139.328px 92.8906px 92.8906px 92.875px 215px 32px",
+        "buttons": [
+          {
+            "left": 551.265625,
+            "right": 699.984375,
+            "top": 597.1875,
+            "bottom": 637.1875,
+            "width": 148.71875,
+            "height": 40,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          },
+          {
+            "left": 582.5,
+            "right": 699.984375,
+            "top": 643.1875,
+            "bottom": 683.1875,
+            "width": 117.484375,
+            "height": 40,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 38,
+          "points": [
+            [
+              703.984375,
+              640.1875
+            ],
+            [
+              745.984375,
+              640.1875
+            ],
+            [
+              724.984375,
+              619.1875
+            ],
+            [
+              724.984375,
+              661.1875
+            ],
+            [
+              703.984375,
+              619.1875
+            ],
+            [
+              745.984375,
+              661.1875
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "message": null,
+      "messageOverflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      },
+      "messageStageOverlap": {
+        "stage": {
+          "left": 383.109375,
+          "right": 475.984375,
+          "top": 630.59375,
+          "bottom": 649.78125
+        },
+        "actions": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 597.1875,
+          "bottom": 683.1875
+        },
+        "intersectionWidth": 0,
+        "intersectionHeight": 19.1875
+      },
+      "messageLayout": {
+        "stage": {
+          "left": 383.109375,
+          "right": 475.984375,
+          "top": 630.59375,
+          "bottom": 649.78125,
+          "width": 92.875,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 597.1875,
+          "bottom": 683.1875,
+          "width": 215,
+          "height": 86
+        },
+        "group": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 597.1875,
+          "bottom": 683.1875,
+          "width": 215,
+          "height": 86
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "139.328px 92.8906px 92.8906px 92.875px 215px 32px",
+        "buttons": [
+          {
+            "left": 551.265625,
+            "right": 699.984375,
+            "top": 597.1875,
+            "bottom": 637.1875,
+            "width": 148.71875,
+            "height": 40,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          },
+          {
+            "left": 582.5,
+            "right": 699.984375,
+            "top": 643.1875,
+            "bottom": 683.1875,
+            "width": 117.484375,
+            "height": 40,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 38,
+          "points": [
+            [
+              703.984375,
+              640.1875
+            ],
+            [
+              745.984375,
+              640.1875
+            ],
+            [
+              724.984375,
+              619.1875
+            ],
+            [
+              724.984375,
+              661.1875
+            ],
+            [
+              703.984375,
+              619.1875
+            ],
+            [
+              745.984375,
+              661.1875
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "messageDisabled": true,
+      "messageAriaControls": "jill-inbox-editor-T-000001",
+      "messageFocus": {
+        "focusVisible": true,
+        "outline": "solid"
+      },
+      "status": null,
+      "statusOverflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      },
+      "statusStageOverlap": {
+        "stage": {
+          "left": 383.109375,
+          "right": 475.984375,
+          "top": 630.59375,
+          "bottom": 649.78125
+        },
+        "actions": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 597.1875,
+          "bottom": 683.1875
+        },
+        "intersectionWidth": 0,
+        "intersectionHeight": 19.1875
+      },
+      "statusLayout": {
+        "stage": {
+          "left": 383.109375,
+          "right": 475.984375,
+          "top": 630.59375,
+          "bottom": 649.78125,
+          "width": 92.875,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 597.1875,
+          "bottom": 683.1875,
+          "width": 215,
+          "height": 86
+        },
+        "group": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 597.1875,
+          "bottom": 683.1875,
+          "width": 215,
+          "height": 86
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "139.328px 92.8906px 92.8906px 92.875px 215px 32px",
+        "buttons": [
+          {
+            "left": 551.265625,
+            "right": 699.984375,
+            "top": 597.1875,
+            "bottom": 637.1875,
+            "width": 148.71875,
+            "height": 40,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          },
+          {
+            "left": 582.5,
+            "right": 699.984375,
+            "top": 643.1875,
+            "bottom": 683.1875,
+            "width": 117.484375,
+            "height": 40,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 38,
+          "points": [
+            [
+              703.984375,
+              640.1875
+            ],
+            [
+              745.984375,
+              640.1875
+            ],
+            [
+              724.984375,
+              619.1875
+            ],
+            [
+              724.984375,
+              661.1875
+            ],
+            [
+              703.984375,
+              619.1875
+            ],
+            [
+              745.984375,
+              661.1875
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "statusFocus": {
+        "focusVisible": true,
+        "outline": "solid"
+      },
+      "disabledFields": true,
+      "statusFields": [
+        {
+          "text": "In reviewAwaiting approvalIn productionOn holdCancelled",
+          "width": 337.484375,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "New requestNeeds quoteWaiting on customerMaterials orderedProof revisionPrintingAssemblyQuality checkReadyNot assigned",
+          "width": 337.5,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 683.984375,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 683.984375,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "Save",
+          "width": 80,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "normal",
+          "clipped": false
+        }
+      ],
+      "disclosureTargets": [
+        {
+          "text": "SYNTHETIC QA — NOT A CUSTOMER#T-000001In reviewNeeds quoteNov 20, 2026Nov 12, 2026",
+          "width": 444.984375,
+          "height": 42,
+          "fontSize": "12px",
+          "whiteSpace": "normal",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 32,
+          "height": 38,
+          "fontSize": "13.3333px",
+          "whiteSpace": "normal",
+          "clipped": true
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "coarse": false,
+      "collapsed": null,
+      "collapsedOverflow": {
+        "viewport": 1440,
+        "document": 1440,
+        "overflow": false
+      },
+      "collapsedLayout": {
+        "stage": {
+          "left": 602.796875,
+          "right": 776.5,
+          "top": 563.265625,
+          "bottom": 582.453125,
+          "width": 173.703125,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 1103.53125,
+          "right": 1372,
+          "top": 529.859375,
+          "bottom": 615.859375,
+          "width": 268.46875,
+          "height": 86
+        },
+        "group": {
+          "left": 1103.53125,
+          "right": 1372,
+          "top": 529.859375,
+          "bottom": 615.859375,
+          "width": 268.46875,
+          "height": 86
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "260.547px 134.234px 150.016px 173.703px 150.016px 150.016px 268.469px 32px",
+        "buttons": [
+          {
+            "left": 1223.28125,
+            "right": 1372,
+            "top": 529.859375,
+            "bottom": 569.859375,
+            "width": 148.71875,
+            "height": 40,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          },
+          {
+            "left": 1254.515625,
+            "right": 1372,
+            "top": 575.859375,
+            "bottom": 615.859375,
+            "width": 117.484375,
+            "height": 40,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 38,
+          "points": [
+            [
+              1376,
+              572.859375
+            ],
+            [
+              1418,
+              572.859375
+            ],
+            [
+              1397,
+              551.859375
+            ],
+            [
+              1397,
+              593.859375
+            ],
+            [
+              1376,
+              551.859375
+            ],
+            [
+              1418,
+              593.859375
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "actions": [
+        {
+          "text": "Message customer",
+          "width": 148.71875,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        },
+        {
+          "text": "Update status",
+          "width": 117.484375,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        }
+      ],
+      "rowFocus": {
+        "focusVisible": true,
+        "outline": "solid",
+        "outlineWidth": "3px"
+      },
+      "expanded": null,
+      "expandedOverflow": {
+        "viewport": 1440,
+        "document": 1440,
+        "overflow": false
+      },
+      "expandedLayout": {
+        "stage": {
+          "left": 602.796875,
+          "right": 776.5,
+          "top": 563.265625,
+          "bottom": 582.453125,
+          "width": 173.703125,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 1103.53125,
+          "right": 1372,
+          "top": 529.859375,
+          "bottom": 615.859375,
+          "width": 268.46875,
+          "height": 86
+        },
+        "group": {
+          "left": 1103.53125,
+          "right": 1372,
+          "top": 529.859375,
+          "bottom": 615.859375,
+          "width": 268.46875,
+          "height": 86
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "260.547px 134.234px 150.016px 173.703px 150.016px 150.016px 268.469px 32px",
+        "buttons": [
+          {
+            "left": 1223.28125,
+            "right": 1372,
+            "top": 529.859375,
+            "bottom": 569.859375,
+            "width": 148.71875,
+            "height": 40,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          },
+          {
+            "left": 1254.515625,
+            "right": 1372,
+            "top": 575.859375,
+            "bottom": 615.859375,
+            "width": 117.484375,
+            "height": 40,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 38,
+          "points": [
+            [
+              1376,
+              572.859375
+            ],
+            [
+              1418,
+              572.859375
+            ],
+            [
+              1397,
+              551.859375
+            ],
+            [
+              1397,
+              593.859375
+            ],
+            [
+              1376,
+              551.859375
+            ],
+            [
+              1418,
+              593.859375
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "message": null,
+      "messageOverflow": {
+        "viewport": 1440,
+        "document": 1440,
+        "overflow": false
+      },
+      "messageStageOverlap": {
+        "stage": {
+          "left": 602.796875,
+          "right": 776.5,
+          "top": 563.265625,
+          "bottom": 582.453125
+        },
+        "actions": {
+          "left": 1103.53125,
+          "right": 1372,
+          "top": 529.859375,
+          "bottom": 615.859375
+        },
+        "intersectionWidth": 0,
+        "intersectionHeight": 19.1875
+      },
+      "messageLayout": {
+        "stage": {
+          "left": 602.796875,
+          "right": 776.5,
+          "top": 563.265625,
+          "bottom": 582.453125,
+          "width": 173.703125,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 1103.53125,
+          "right": 1372,
+          "top": 529.859375,
+          "bottom": 615.859375,
+          "width": 268.46875,
+          "height": 86
+        },
+        "group": {
+          "left": 1103.53125,
+          "right": 1372,
+          "top": 529.859375,
+          "bottom": 615.859375,
+          "width": 268.46875,
+          "height": 86
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "260.547px 134.234px 150.016px 173.703px 150.016px 150.016px 268.469px 32px",
+        "buttons": [
+          {
+            "left": 1223.28125,
+            "right": 1372,
+            "top": 529.859375,
+            "bottom": 569.859375,
+            "width": 148.71875,
+            "height": 40,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          },
+          {
+            "left": 1254.515625,
+            "right": 1372,
+            "top": 575.859375,
+            "bottom": 615.859375,
+            "width": 117.484375,
+            "height": 40,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 38,
+          "points": [
+            [
+              1376,
+              572.859375
+            ],
+            [
+              1418,
+              572.859375
+            ],
+            [
+              1397,
+              551.859375
+            ],
+            [
+              1397,
+              593.859375
+            ],
+            [
+              1376,
+              551.859375
+            ],
+            [
+              1418,
+              593.859375
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "messageDisabled": true,
+      "messageAriaControls": "jill-inbox-editor-T-000001",
+      "messageFocus": {
+        "focusVisible": true,
+        "outline": "solid"
+      },
+      "status": null,
+      "statusOverflow": {
+        "viewport": 1440,
+        "document": 1440,
+        "overflow": false
+      },
+      "statusStageOverlap": {
+        "stage": {
+          "left": 602.796875,
+          "right": 776.5,
+          "top": 563.265625,
+          "bottom": 582.453125
+        },
+        "actions": {
+          "left": 1103.53125,
+          "right": 1372,
+          "top": 529.859375,
+          "bottom": 615.859375
+        },
+        "intersectionWidth": 0,
+        "intersectionHeight": 19.1875
+      },
+      "statusLayout": {
+        "stage": {
+          "left": 602.796875,
+          "right": 776.5,
+          "top": 563.265625,
+          "bottom": 582.453125,
+          "width": 173.703125,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 1103.53125,
+          "right": 1372,
+          "top": 529.859375,
+          "bottom": 615.859375,
+          "width": 268.46875,
+          "height": 86
+        },
+        "group": {
+          "left": 1103.53125,
+          "right": 1372,
+          "top": 529.859375,
+          "bottom": 615.859375,
+          "width": 268.46875,
+          "height": 86
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "260.547px 134.234px 150.016px 173.703px 150.016px 150.016px 268.469px 32px",
+        "buttons": [
+          {
+            "left": 1223.28125,
+            "right": 1372,
+            "top": 529.859375,
+            "bottom": 569.859375,
+            "width": 148.71875,
+            "height": 40,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          },
+          {
+            "left": 1254.515625,
+            "right": 1372,
+            "top": 575.859375,
+            "bottom": 615.859375,
+            "width": 117.484375,
+            "height": 40,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 38,
+          "points": [
+            [
+              1376,
+              572.859375
+            ],
+            [
+              1418,
+              572.859375
+            ],
+            [
+              1397,
+              551.859375
+            ],
+            [
+              1397,
+              593.859375
+            ],
+            [
+              1376,
+              551.859375
+            ],
+            [
+              1418,
+              593.859375
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "statusFocus": {
+        "focusVisible": true,
+        "outline": "solid"
+      },
+      "disabledFields": true,
+      "statusFields": [
+        {
+          "text": "In reviewAwaiting approvalIn productionOn holdCancelled",
+          "width": 334.5,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "New requestNeeds quoteWaiting on customerMaterials orderedProof revisionPrintingAssemblyQuality checkReadyNot assigned",
+          "width": 334.5,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 669,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 678,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "Save",
+          "width": 80,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "normal",
+          "clipped": false
+        }
+      ],
+      "disclosureTargets": [
+        {
+          "text": "SYNTHETIC QA — NOT A CUSTOMER#T-000001In reviewNeeds quoteNov 20, 2026Nov 12, 2026",
+          "width": 1063.53125,
+          "height": 42,
+          "fontSize": "12px",
+          "whiteSpace": "normal",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 32,
+          "height": 38,
+          "fontSize": "13.3333px",
+          "whiteSpace": "normal",
+          "clipped": true
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "coarse": true,
+      "collapsed": null,
+      "collapsedOverflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      },
+      "collapsedLayout": {
+        "stage": {
+          "left": 200.984375,
+          "right": 361.984375,
+          "top": 856.40625,
+          "bottom": 875.59375,
+          "width": 161,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 31,
+          "right": 361.984375,
+          "top": 914.59375,
+          "bottom": 968.59375,
+          "width": 330.984375,
+          "height": 54
+        },
+        "group": {
+          "left": 31,
+          "right": 320.984375,
+          "top": 924.59375,
+          "bottom": 968.59375,
+          "width": 289.984375,
+          "height": 44
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "187.828px 134.156px",
+        "buttons": [
+          {
+            "left": 31,
+            "right": 179.71875,
+            "top": 924.59375,
+            "bottom": 968.59375,
+            "width": 148.71875,
+            "height": 44,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 0
+          },
+          {
+            "left": 185.71875,
+            "right": 303.203125,
+            "top": 924.59375,
+            "bottom": 968.59375,
+            "width": 117.484375,
+            "height": 44,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 102.21875,
+            "intersectionHeight": 0
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 44,
+          "points": [
+            [
+              326,
+              947.59375
+            ],
+            [
+              368,
+              947.59375
+            ],
+            [
+              347,
+              926.59375
+            ],
+            [
+              347,
+              968.59375
+            ],
+            [
+              326,
+              926.59375
+            ],
+            [
+              368,
+              968.59375
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "actions": [
+        {
+          "text": "Message customer",
+          "width": 148.71875,
+          "height": 44,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        },
+        {
+          "text": "Update status",
+          "width": 117.484375,
+          "height": 44,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        }
+      ],
+      "rowFocus": {
+        "focusVisible": true,
+        "outline": "solid",
+        "outlineWidth": "3px"
+      },
+      "expanded": null,
+      "expandedOverflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      },
+      "expandedLayout": {
+        "stage": {
+          "left": 200.984375,
+          "right": 361.984375,
+          "top": 628.40625,
+          "bottom": 647.59375,
+          "width": 161,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 31,
+          "right": 361.984375,
+          "top": 686.59375,
+          "bottom": 740.59375,
+          "width": 330.984375,
+          "height": 54
+        },
+        "group": {
+          "left": 31,
+          "right": 320.984375,
+          "top": 696.59375,
+          "bottom": 740.59375,
+          "width": 289.984375,
+          "height": 44
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "187.828px 134.156px",
+        "buttons": [
+          {
+            "left": 31,
+            "right": 179.71875,
+            "top": 696.59375,
+            "bottom": 740.59375,
+            "width": 148.71875,
+            "height": 44,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 0
+          },
+          {
+            "left": 185.71875,
+            "right": 303.203125,
+            "top": 696.59375,
+            "bottom": 740.59375,
+            "width": 117.484375,
+            "height": 44,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 102.21875,
+            "intersectionHeight": 0
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 44,
+          "points": [
+            [
+              326,
+              719.59375
+            ],
+            [
+              368,
+              719.59375
+            ],
+            [
+              347,
+              698.59375
+            ],
+            [
+              347,
+              740.59375
+            ],
+            [
+              326,
+              698.59375
+            ],
+            [
+              368,
+              740.59375
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "message": null,
+      "messageOverflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      },
+      "messageStageOverlap": {
+        "stage": {
+          "left": 200.984375,
+          "right": 361.984375,
+          "top": 856.40625,
+          "bottom": 875.59375
+        },
+        "actions": {
+          "left": 31,
+          "right": 321.984375,
+          "top": 924.59375,
+          "bottom": 968.59375
+        },
+        "intersectionWidth": 121,
+        "intersectionHeight": 0
+      },
+      "messageLayout": {
+        "stage": {
+          "left": 200.984375,
+          "right": 361.984375,
+          "top": 856.40625,
+          "bottom": 875.59375,
+          "width": 161,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 31,
+          "right": 361.984375,
+          "top": 914.59375,
+          "bottom": 968.59375,
+          "width": 330.984375,
+          "height": 54
+        },
+        "group": {
+          "left": 31,
+          "right": 321.984375,
+          "top": 924.59375,
+          "bottom": 968.59375,
+          "width": 290.984375,
+          "height": 44
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "187.828px 134.156px",
+        "buttons": [
+          {
+            "left": 49.78125,
+            "right": 198.5,
+            "top": 924.59375,
+            "bottom": 968.59375,
+            "width": 148.71875,
+            "height": 44,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 0
+          },
+          {
+            "left": 204.5,
+            "right": 321.984375,
+            "top": 924.59375,
+            "bottom": 968.59375,
+            "width": 117.484375,
+            "height": 44,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 117.484375,
+            "intersectionHeight": 0
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 44,
+          "points": [
+            [
+              324.984375,
+              941.59375
+            ],
+            [
+              366.984375,
+              941.59375
+            ],
+            [
+              345.984375,
+              920.59375
+            ],
+            [
+              345.984375,
+              962.59375
+            ],
+            [
+              324.984375,
+              920.59375
+            ],
+            [
+              366.984375,
+              962.59375
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "messageDisabled": true,
+      "messageAriaControls": "jill-inbox-editor-T-000001",
+      "messageFocus": {
+        "focusVisible": true,
+        "outline": "solid"
+      },
+      "status": null,
+      "statusOverflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      },
+      "statusStageOverlap": {
+        "stage": {
+          "left": 200.984375,
+          "right": 361.984375,
+          "top": 856.40625,
+          "bottom": 875.59375
+        },
+        "actions": {
+          "left": 31,
+          "right": 321.984375,
+          "top": 924.59375,
+          "bottom": 968.59375
+        },
+        "intersectionWidth": 121,
+        "intersectionHeight": 0
+      },
+      "statusLayout": {
+        "stage": {
+          "left": 200.984375,
+          "right": 361.984375,
+          "top": 856.40625,
+          "bottom": 875.59375,
+          "width": 161,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 31,
+          "right": 361.984375,
+          "top": 914.59375,
+          "bottom": 968.59375,
+          "width": 330.984375,
+          "height": 54
+        },
+        "group": {
+          "left": 31,
+          "right": 321.984375,
+          "top": 924.59375,
+          "bottom": 968.59375,
+          "width": 290.984375,
+          "height": 44
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "187.828px 134.156px",
+        "buttons": [
+          {
+            "left": 49.78125,
+            "right": 198.5,
+            "top": 924.59375,
+            "bottom": 968.59375,
+            "width": 148.71875,
+            "height": 44,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 0
+          },
+          {
+            "left": 204.5,
+            "right": 321.984375,
+            "top": 924.59375,
+            "bottom": 968.59375,
+            "width": 117.484375,
+            "height": 44,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 117.484375,
+            "intersectionHeight": 0
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 44,
+          "points": [
+            [
+              324.984375,
+              941.59375
+            ],
+            [
+              366.984375,
+              941.59375
+            ],
+            [
+              345.984375,
+              920.59375
+            ],
+            [
+              345.984375,
+              962.59375
+            ],
+            [
+              324.984375,
+              920.59375
+            ],
+            [
+              366.984375,
+              962.59375
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "statusFocus": {
+        "focusVisible": true,
+        "outline": "solid"
+      },
+      "disabledFields": true,
+      "statusFields": [
+        {
+          "text": "In reviewAwaiting approvalIn productionOn holdCancelled",
+          "width": 308.984375,
+          "height": 40,
+          "fontSize": "16px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "New requestNeeds quoteWaiting on customerMaterials orderedProof revisionPrintingAssemblyQuality checkReadyNot assigned",
+          "width": 308.984375,
+          "height": 40,
+          "fontSize": "16px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 308.984375,
+          "height": 40,
+          "fontSize": "16px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 308.984375,
+          "height": 40,
+          "fontSize": "16px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "Save",
+          "width": 80,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "normal",
+          "clipped": false
+        }
+      ],
+      "disclosureTargets": [
+        {
+          "text": "SYNTHETIC QA — NOT A CUSTOMER#T-000001In reviewNeeds quoteNov 20, 2026Nov 12, 2026",
+          "width": 330.984375,
+          "height": 83.1875,
+          "fontSize": "14px",
+          "whiteSpace": "normal",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 32,
+          "height": 44,
+          "fontSize": "13.3333px",
+          "whiteSpace": "normal",
+          "clipped": true
+        }
+      ],
+      "touchInteractions": true
+    },
+    {
+      "width": 768,
+      "coarse": true,
+      "collapsed": null,
+      "collapsedOverflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      },
+      "collapsedLayout": {
+        "stage": {
+          "left": 383.109375,
+          "right": 475.984375,
+          "top": 675.015625,
+          "bottom": 694.203125,
+          "width": 92.875,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 637.609375,
+          "bottom": 731.609375,
+          "width": 215,
+          "height": 94
+        },
+        "group": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 637.609375,
+          "bottom": 731.609375,
+          "width": 215,
+          "height": 94
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "139.328px 92.8906px 92.8906px 92.875px 215px 32px",
+        "buttons": [
+          {
+            "left": 551.265625,
+            "right": 699.984375,
+            "top": 637.609375,
+            "bottom": 681.609375,
+            "width": 148.71875,
+            "height": 44,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          },
+          {
+            "left": 582.5,
+            "right": 699.984375,
+            "top": 687.609375,
+            "bottom": 731.609375,
+            "width": 117.484375,
+            "height": 44,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 44,
+          "points": [
+            [
+              703.984375,
+              684.609375
+            ],
+            [
+              745.984375,
+              684.609375
+            ],
+            [
+              724.984375,
+              663.609375
+            ],
+            [
+              724.984375,
+              705.609375
+            ],
+            [
+              703.984375,
+              663.609375
+            ],
+            [
+              745.984375,
+              705.609375
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "actions": [
+        {
+          "text": "Message customer",
+          "width": 148.71875,
+          "height": 44,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        },
+        {
+          "text": "Update status",
+          "width": 117.484375,
+          "height": 44,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        }
+      ],
+      "rowFocus": {
+        "focusVisible": true,
+        "outline": "solid",
+        "outlineWidth": "3px"
+      },
+      "expanded": null,
+      "expandedOverflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      },
+      "expandedLayout": {
+        "stage": {
+          "left": 383.109375,
+          "right": 475.984375,
+          "top": 675.015625,
+          "bottom": 694.203125,
+          "width": 92.875,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 637.609375,
+          "bottom": 731.609375,
+          "width": 215,
+          "height": 94
+        },
+        "group": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 637.609375,
+          "bottom": 731.609375,
+          "width": 215,
+          "height": 94
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "139.328px 92.8906px 92.8906px 92.875px 215px 32px",
+        "buttons": [
+          {
+            "left": 551.265625,
+            "right": 699.984375,
+            "top": 637.609375,
+            "bottom": 681.609375,
+            "width": 148.71875,
+            "height": 44,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          },
+          {
+            "left": 582.5,
+            "right": 699.984375,
+            "top": 687.609375,
+            "bottom": 731.609375,
+            "width": 117.484375,
+            "height": 44,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 44,
+          "points": [
+            [
+              703.984375,
+              684.609375
+            ],
+            [
+              745.984375,
+              684.609375
+            ],
+            [
+              724.984375,
+              663.609375
+            ],
+            [
+              724.984375,
+              705.609375
+            ],
+            [
+              703.984375,
+              663.609375
+            ],
+            [
+              745.984375,
+              705.609375
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "message": null,
+      "messageOverflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      },
+      "messageStageOverlap": {
+        "stage": {
+          "left": 383.109375,
+          "right": 475.984375,
+          "top": 675.015625,
+          "bottom": 694.203125
+        },
+        "actions": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 637.609375,
+          "bottom": 731.609375
+        },
+        "intersectionWidth": 0,
+        "intersectionHeight": 19.1875
+      },
+      "messageLayout": {
+        "stage": {
+          "left": 383.109375,
+          "right": 475.984375,
+          "top": 675.015625,
+          "bottom": 694.203125,
+          "width": 92.875,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 637.609375,
+          "bottom": 731.609375,
+          "width": 215,
+          "height": 94
+        },
+        "group": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 637.609375,
+          "bottom": 731.609375,
+          "width": 215,
+          "height": 94
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "139.328px 92.8906px 92.8906px 92.875px 215px 32px",
+        "buttons": [
+          {
+            "left": 551.265625,
+            "right": 699.984375,
+            "top": 637.609375,
+            "bottom": 681.609375,
+            "width": 148.71875,
+            "height": 44,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          },
+          {
+            "left": 582.5,
+            "right": 699.984375,
+            "top": 687.609375,
+            "bottom": 731.609375,
+            "width": 117.484375,
+            "height": 44,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 44,
+          "points": [
+            [
+              703.984375,
+              684.609375
+            ],
+            [
+              745.984375,
+              684.609375
+            ],
+            [
+              724.984375,
+              663.609375
+            ],
+            [
+              724.984375,
+              705.609375
+            ],
+            [
+              703.984375,
+              663.609375
+            ],
+            [
+              745.984375,
+              705.609375
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "messageDisabled": true,
+      "messageAriaControls": "jill-inbox-editor-T-000001",
+      "messageFocus": {
+        "focusVisible": true,
+        "outline": "solid"
+      },
+      "status": null,
+      "statusOverflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      },
+      "statusStageOverlap": {
+        "stage": {
+          "left": 383.109375,
+          "right": 475.984375,
+          "top": 675.015625,
+          "bottom": 694.203125
+        },
+        "actions": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 637.609375,
+          "bottom": 731.609375
+        },
+        "intersectionWidth": 0,
+        "intersectionHeight": 19.1875
+      },
+      "statusLayout": {
+        "stage": {
+          "left": 383.109375,
+          "right": 475.984375,
+          "top": 675.015625,
+          "bottom": 694.203125,
+          "width": 92.875,
+          "height": 19.1875
+        },
+        "actionCell": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 637.609375,
+          "bottom": 731.609375,
+          "width": 215,
+          "height": 94
+        },
+        "group": {
+          "left": 484.984375,
+          "right": 699.984375,
+          "top": 637.609375,
+          "bottom": 731.609375,
+          "width": 215,
+          "height": 94
+        },
+        "groupFlex": "1 1 auto",
+        "groupMinWidth": "0px",
+        "gridTracks": "139.328px 92.8906px 92.8906px 92.875px 215px 32px",
+        "buttons": [
+          {
+            "left": 551.265625,
+            "right": 699.984375,
+            "top": 637.609375,
+            "bottom": 681.609375,
+            "width": 148.71875,
+            "height": 44,
+            "text": "Message customer",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          },
+          {
+            "left": 582.5,
+            "right": 699.984375,
+            "top": 687.609375,
+            "bottom": 731.609375,
+            "width": 117.484375,
+            "height": 44,
+            "text": "Update status",
+            "clipped": false,
+            "fontSize": "12px",
+            "whiteSpace": "nowrap",
+            "intersectionWidth": 0,
+            "intersectionHeight": 6.59375
+          }
+        ],
+        "overflow": false,
+        "chevron": {
+          "width": 44,
+          "height": 44,
+          "visibleWidth": 32,
+          "visibleHeight": 44,
+          "points": [
+            [
+              703.984375,
+              684.609375
+            ],
+            [
+              745.984375,
+              684.609375
+            ],
+            [
+              724.984375,
+              663.609375
+            ],
+            [
+              724.984375,
+              705.609375
+            ],
+            [
+              703.984375,
+              663.609375
+            ],
+            [
+              745.984375,
+              705.609375
+            ]
+          ],
+          "pointsOwned": true,
+          "intersectsNeighbor": false
+        }
+      },
+      "statusFocus": {
+        "focusVisible": true,
+        "outline": "solid"
+      },
+      "disabledFields": true,
+      "statusFields": [
+        {
+          "text": "In reviewAwaiting approvalIn productionOn holdCancelled",
+          "width": 337.484375,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "New requestNeeds quoteWaiting on customerMaterials orderedProof revisionPrintingAssemblyQuality checkReadyNot assigned",
+          "width": 337.5,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 683.984375,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 683.984375,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "Save",
+          "width": 80,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "normal",
+          "clipped": false
+        }
+      ],
+      "disclosureTargets": [
+        {
+          "text": "SYNTHETIC QA — NOT A CUSTOMER#T-000001In reviewNeeds quoteNov 20, 2026Nov 12, 2026",
+          "width": 444.984375,
+          "height": 42,
+          "fontSize": "12px",
+          "whiteSpace": "normal",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 32,
+          "height": 44,
+          "fontSize": "13.3333px",
+          "whiteSpace": "normal",
+          "clipped": true
+        }
+      ],
+      "touchInteractions": true
+    }
+  ],
+  "externalRequests": [],
+  "writeRequests": [],
+  "pageErrors": [],
+  "geometryViolations": []
+}
