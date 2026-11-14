@@ -1,0 +1,61 @@
+{
+  "immutable_reference": "d98ecef49696a249757fca8fcba37b3c59df6e0b",
+  "source_patch_commit": "f18c5ce3b42ed1315713bbb1b3fba888a026f9f7",
+  "files": [
+    {
+      "path": "services/jill-order-desk/app-home/app/styles/request-actions.css",
+      "sha256": "3880c89b25763221b309e3e5ffcfb51201a2e97bad284041c14b0d02833f1b6c",
+      "matches_candidate": true
+    },
+    {
+      "path": "services/jill-order-desk/app-home/app/routes/app.requests.tsx",
+      "sha256": "255b4813a969adf42ee89a8446528d752979e04f67b58f40a10f59c3592aa1a4",
+      "matches_candidate": true
+    },
+    {
+      "path": "services/jill-order-desk/app-home/app/components/WorkRequestQuickActions.tsx",
+      "sha256": "bad66025986f998dc0ad29eeda348c13083551031984bd81d7a7445c8c7837d3",
+      "matches_candidate": true
+    },
+    {
+      "path": "services/jill-order-desk/app-home/app/styles/inbox.css",
+      "sha256": "0cdab2781ff8d45b3e17f83b77f5313378e95c4b886cc733de2f0765756ca67c",
+      "matches_candidate": true
+    },
+    {
+      "path": "scripts/test-work-hq-inbox-0003-readiness.mjs",
+      "sha256": "876d353df7f95dcf3e69eff34e5050452f8ac2cde21cff92776b9360413986cf",
+      "matches_candidate": true
+    },
+    {
+      "path": "scripts/release-work-hq-inbox-0003.mjs",
+      "sha256": "0b6d125be884e16b10fdd9a2a901db47e9be2a2e3394b00aebc5a183a5c2bc76",
+      "matches_candidate": true
+    },
+    {
+      "path": "services/jill-order-desk/migrations/0002_shopify_sessions.sql",
+      "sha256": "3c00e317bb5995be53f7783f5172d5a40d11ff23439ed6c88ac83fb44f802f67",
+      "matches_candidate": true
+    },
+    {
+      "path": "services/jill-order-desk/migrations/0001_staff_authority.sql",
+      "sha256": "9613dde6e5413a56cbc9b161eb9f5028b52304527ccaefc51519849390de57af",
+      "matches_candidate": true
+    },
+    {
+      "path": "services/jill-order-desk/migrations/0003_work_verified_inbox_index.sql",
+      "sha256": "ef5fe50a61b842593a3817207ad605b2fc105682c4b7289965937f8df7a19056",
+      "matches_candidate": true
+    },
+    {
+      "path": "services/jill-order-desk/migrations/0004_work_contact_tickets_source_only.sql",
+      "sha256": "6bdefc67d27df1e8ebfe776fe5cf7b97b379dbcc5b56620636e634c79ccfc75b",
+      "matches_candidate": true
+    },
+    {
+      "path": "services/jill-order-desk/migrations/0005_work_contact_customer_replies_source_only.sql",
+      "sha256": "8a254a470ddafccddca0f4932865e020ebb31e566da524bc6f144407159fa04a",
+      "matches_candidate": true
+    }
+  ]
+}

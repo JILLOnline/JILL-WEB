@@ -1,0 +1,237 @@
+[
+  {
+    "label": "home-original-baseline",
+    "command": [
+      "node",
+      "/workspaces/JILL-WEB/.worktrees/m0-home-clock/scripts/.home-clock-baseline.mjs"
+    ],
+    "environment": {},
+    "exit": 1,
+    "seconds": 0.51
+  },
+  {
+    "label": "home-clock-UTC",
+    "command": [
+      "node",
+      "scripts/test-work-hq-navigation-recovery.mjs"
+    ],
+    "environment": {
+      "TZ": "UTC"
+    },
+    "exit": 0,
+    "seconds": 0.83
+  },
+  {
+    "label": "home-clock-America-New_York",
+    "command": [
+      "node",
+      "scripts/test-work-hq-navigation-recovery.mjs"
+    ],
+    "environment": {
+      "TZ": "America/New_York"
+    },
+    "exit": 0,
+    "seconds": 0.88
+  },
+  {
+    "label": "home-clock-Pacific-Kiritimati",
+    "command": [
+      "node",
+      "scripts/test-work-hq-navigation-recovery.mjs"
+    ],
+    "environment": {
+      "TZ": "Pacific/Kiritimati"
+    },
+    "exit": 0,
+    "seconds": 0.79
+  },
+  {
+    "label": "home-clock-America-Los_Angeles",
+    "command": [
+      "node",
+      "scripts/test-work-hq-navigation-recovery.mjs"
+    ],
+    "environment": {
+      "TZ": "America/Los_Angeles"
+    },
+    "exit": 0,
+    "seconds": 0.76
+  },
+  {
+    "label": "test-work-hq-home-priorities",
+    "command": [
+      "node",
+      "scripts/test-work-hq-home-priorities.mjs"
+    ],
+    "environment": {},
+    "exit": 0,
+    "seconds": 0.04
+  },
+  {
+    "label": "test-work-hq-request-auth-stages",
+    "command": [
+      "node",
+      "scripts/test-work-hq-request-auth-stages.mjs"
+    ],
+    "environment": {},
+    "exit": 0,
+    "seconds": 0.09
+  },
+  {
+    "label": "test-work-hq-inbox-ui",
+    "command": [
+      "node",
+      "scripts/test-work-hq-inbox-ui.mjs"
+    ],
+    "environment": {},
+    "exit": 0,
+    "seconds": 0.54
+  },
+  {
+    "label": "test-work-hq-row-disclosure",
+    "command": [
+      "node",
+      "scripts/test-work-hq-row-disclosure.mjs"
+    ],
+    "environment": {},
+    "exit": 0,
+    "seconds": 0.04
+  },
+  {
+    "label": "check-account-hub-architecture",
+    "command": [
+      "node",
+      "scripts/check-account-hub-architecture.mjs"
+    ],
+    "environment": {},
+    "exit": 0,
+    "seconds": 0.04
+  },
+  {
+    "label": "test-my-jill-presentation",
+    "command": [
+      "node",
+      "scripts/test-my-jill-presentation.mjs"
+    ],
+    "environment": {},
+    "exit": 0,
+    "seconds": 0.07
+  },
+  {
+    "label": "check-theme-core",
+    "command": [
+      "node",
+      "scripts/check-theme-core.mjs"
+    ],
+    "environment": {},
+    "exit": 0,
+    "seconds": 0.21
+  },
+  {
+    "label": "check-theme-settings",
+    "command": [
+      "node",
+      "scripts/check-theme-settings.mjs"
+    ],
+    "environment": {},
+    "exit": 0,
+    "seconds": 0.04
+  },
+  {
+    "label": "check-custom-order-contract",
+    "command": [
+      "node",
+      "scripts/check-custom-order-contract.mjs"
+    ],
+    "environment": {},
+    "exit": 0,
+    "seconds": 0.03
+  },
+  {
+    "label": "check-custom-order-ingress",
+    "command": [
+      "node",
+      "scripts/check-custom-order-ingress.mjs"
+    ],
+    "environment": {},
+    "exit": 0,
+    "seconds": 0.04
+  },
+  {
+    "label": "test-work-hq-inbox-0003-readiness",
+    "command": [
+      "node",
+      "scripts/test-work-hq-inbox-0003-readiness.mjs"
+    ],
+    "environment": {},
+    "exit": 1,
+    "seconds": 0.04
+  },
+  {
+    "label": "test-work-hq-inbox-0003-release",
+    "command": [
+      "node",
+      "scripts/test-work-hq-inbox-0003-release.mjs"
+    ],
+    "environment": {},
+    "exit": 1,
+    "seconds": 0.05
+  },
+  {
+    "label": "test-work-hq-0003-recovery-readiness",
+    "command": [
+      "node",
+      "scripts/test-work-hq-0003-recovery-readiness.mjs"
+    ],
+    "environment": {},
+    "exit": 0,
+    "seconds": 0.04
+  },
+  {
+    "label": "test-work-contact-customer-reply-sqlite",
+    "command": [
+      "node",
+      "scripts/test-work-contact-customer-reply-sqlite.mjs"
+    ],
+    "environment": {},
+    "exit": 1,
+    "seconds": 0.05
+  },
+  {
+    "label": "hq-typecheck",
+    "command": [
+      "npm",
+      "run",
+      "typecheck",
+      "--prefix",
+      "services/jill-order-desk/app-home"
+    ],
+    "environment": {},
+    "exit": 0,
+    "seconds": 10.75
+  },
+  {
+    "label": "hq-build",
+    "command": [
+      "npm",
+      "run",
+      "build",
+      "--prefix",
+      "services/jill-order-desk/app-home"
+    ],
+    "environment": {},
+    "exit": 0,
+    "seconds": 12.24
+  },
+  {
+    "label": "diff-check",
+    "command": [
+      "git",
+      "diff",
+      "--check"
+    ],
+    "environment": {},
+    "exit": 0,
+    "seconds": 0.04
+  }
+]

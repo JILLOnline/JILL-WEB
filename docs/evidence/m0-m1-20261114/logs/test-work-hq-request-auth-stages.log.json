@@ -1,0 +1,3 @@
+{
+  "stdout_stderr": "PASS WORK pending-data diagnostics: one Shopify auth promise per incoming HTTP fetch, second request reauthenticates, rejected auth never bypasses Owner, stage markers do not reveal identity.\nPASS per-loader SDK response bodies: parallel HTML bootstrap, 401/403 denial and redirect preserve status/headers/body with one SDK authentication attempt.\n"
+}

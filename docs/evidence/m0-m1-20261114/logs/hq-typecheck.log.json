@@ -1,0 +1,3 @@
+{
+  "stdout_stderr": "\n> typecheck\n> react-router typegen && tsc --noEmit\n\n"
+}

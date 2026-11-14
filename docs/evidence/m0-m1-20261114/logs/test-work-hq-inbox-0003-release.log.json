@@ -1,0 +1,3 @@
+{
+  "stdout_stderr": "file:///workspaces/JILL-WEB/.worktrees/m0-home-clock/scripts/release-work-hq-inbox-0003.mjs:45\nconst fail=(code)=>{throw Error(code);};\n                          ^\n\nError: work_0003_migration_source_drift\n    at fail (file:///workspaces/JILL-WEB/.worktrees/m0-home-clock/scripts/release-work-hq-inbox-0003.mjs:45:27)\n    at assertWork0003FileState (file:///workspaces/JILL-WEB/.worktrees/m0-home-clock/scripts/release-work-hq-inbox-0003.mjs:78:5)\n    at file:///workspaces/JILL-WEB/.worktrees/m0-home-clock/scripts/test-work-hq-inbox-0003-release.mjs:25:13\n\nNode.js v24.22.2\n"
+}

@@ -1,0 +1,941 @@
+{
+  "evidence": "SOURCE: actual route/shell/components, synthetic memory-router data, SDK provider omitted; custom elements have host display:block, no Shopify Admin chrome or Polaris shadow rendering",
+  "browser": "159.0.8154.6",
+  "cases": [
+    {
+      "width": 390,
+      "coarse": false,
+      "collapsed": "requests-390-collapsed.png",
+      "collapsedOverflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      },
+      "actions": [
+        {
+          "text": "Message customer",
+          "width": 148.71875,
+          "height": 44,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        },
+        {
+          "text": "Update status",
+          "width": 117.484375,
+          "height": 44,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        }
+      ],
+      "rowFocus": {
+        "focusVisible": true,
+        "outline": "solid",
+        "outlineWidth": "3px"
+      },
+      "expanded": "requests-390-expanded.png",
+      "expandedOverflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      },
+      "message": "requests-390-message.png",
+      "messageOverflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      },
+      "messageStageOverlap": {
+        "stage": {
+          "left": 200.984375,
+          "right": 361.984375,
+          "top": 856.40625,
+          "bottom": 875.59375
+        },
+        "actions": {
+          "left": 31,
+          "right": 303.203125,
+          "top": 924.59375,
+          "bottom": 968.59375
+        },
+        "intersectionWidth": 102.21875,
+        "intersectionHeight": 0
+      },
+      "messageDisabled": true,
+      "messageAriaControls": "jill-inbox-editor-T-000001",
+      "messageFocus": {
+        "focusVisible": true,
+        "outline": "solid"
+      },
+      "status": "requests-390-status.png",
+      "statusOverflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      },
+      "statusStageOverlap": {
+        "stage": {
+          "left": 200.984375,
+          "right": 361.984375,
+          "top": 856.40625,
+          "bottom": 875.59375
+        },
+        "actions": {
+          "left": 31,
+          "right": 303.203125,
+          "top": 924.59375,
+          "bottom": 968.59375
+        },
+        "intersectionWidth": 102.21875,
+        "intersectionHeight": 0
+      },
+      "disabledFields": true,
+      "statusFields": [
+        {
+          "text": "In reviewAwaiting approvalIn productionOn holdCancelled",
+          "width": 308.984375,
+          "height": 40,
+          "fontSize": "16px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "New requestNeeds quoteWaiting on customerMaterials orderedProof revisionPrintingAssemblyQuality checkReadyNot assigned",
+          "width": 308.984375,
+          "height": 40,
+          "fontSize": "16px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 308.984375,
+          "height": 40,
+          "fontSize": "16px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 308.984375,
+          "height": 40,
+          "fontSize": "16px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "Save",
+          "width": 80,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "normal",
+          "clipped": false
+        }
+      ],
+      "disclosureTargets": [
+        {
+          "text": "SYNTHETIC QA — NOT A CUSTOMER#T-000001In reviewNeeds quoteNov 20, 2026Nov 12, 2026",
+          "width": 330.984375,
+          "height": 83.1875,
+          "fontSize": "14px",
+          "whiteSpace": "normal",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 32,
+          "height": 44,
+          "fontSize": "13.3333px",
+          "whiteSpace": "normal",
+          "clipped": false
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "state": "access_denied",
+      "screenshot": "requests-390-access_denied.png",
+      "overflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      }
+    },
+    {
+      "width": 390,
+      "state": "source_unavailable",
+      "screenshot": "requests-390-source_unavailable.png",
+      "overflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      }
+    },
+    {
+      "width": 390,
+      "state": "source_not_connected",
+      "screenshot": "requests-390-source_not_connected.png",
+      "overflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      }
+    },
+    {
+      "width": 390,
+      "state": "empty",
+      "screenshot": "requests-390-empty.png",
+      "overflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      }
+    },
+    {
+      "width": 390,
+      "state": "loading",
+      "screenshot": "requests-390-loading.png",
+      "overflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      }
+    },
+    {
+      "width": 390,
+      "state": "detail-error",
+      "screenshot": "requests-390-detail-error.png",
+      "overflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      }
+    },
+    {
+      "width": 768,
+      "coarse": false,
+      "collapsed": "requests-768-collapsed.png",
+      "collapsedOverflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      },
+      "actions": [
+        {
+          "text": "Message customer",
+          "width": 148.71875,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        },
+        {
+          "text": "Update status",
+          "width": 117.484375,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        }
+      ],
+      "rowFocus": {
+        "focusVisible": true,
+        "outline": "solid",
+        "outlineWidth": "3px"
+      },
+      "expanded": "requests-768-expanded.png",
+      "expandedOverflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      },
+      "message": "requests-768-message.png",
+      "messageOverflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      },
+      "messageStageOverlap": {
+        "stage": {
+          "left": 383.109375,
+          "right": 475.984375,
+          "top": 608.59375,
+          "bottom": 627.78125
+        },
+        "actions": {
+          "left": 427.78125,
+          "right": 699.984375,
+          "top": 598.1875,
+          "bottom": 638.1875
+        },
+        "intersectionWidth": 48.203125,
+        "intersectionHeight": 19.1875
+      },
+      "messageDisabled": true,
+      "messageAriaControls": "jill-inbox-editor-T-000001",
+      "messageFocus": {
+        "focusVisible": true,
+        "outline": "solid"
+      },
+      "status": "requests-768-status.png",
+      "statusOverflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      },
+      "statusStageOverlap": {
+        "stage": {
+          "left": 383.109375,
+          "right": 475.984375,
+          "top": 608.59375,
+          "bottom": 627.78125
+        },
+        "actions": {
+          "left": 427.78125,
+          "right": 699.984375,
+          "top": 598.1875,
+          "bottom": 638.1875
+        },
+        "intersectionWidth": 48.203125,
+        "intersectionHeight": 19.1875
+      },
+      "disabledFields": true,
+      "statusFields": [
+        {
+          "text": "In reviewAwaiting approvalIn productionOn holdCancelled",
+          "width": 337.484375,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "New requestNeeds quoteWaiting on customerMaterials orderedProof revisionPrintingAssemblyQuality checkReadyNot assigned",
+          "width": 337.5,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 683.984375,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 683.984375,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "Save",
+          "width": 80,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "normal",
+          "clipped": false
+        }
+      ],
+      "disclosureTargets": [
+        {
+          "text": "SYNTHETIC QA — NOT A CUSTOMER#T-000001In reviewNeeds quoteNov 20, 2026Nov 12, 2026",
+          "width": 444.984375,
+          "height": 42,
+          "fontSize": "12px",
+          "whiteSpace": "normal",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 32,
+          "height": 38,
+          "fontSize": "13.3333px",
+          "whiteSpace": "normal",
+          "clipped": false
+        }
+      ]
+    },
+    {
+      "width": 768,
+      "state": "access_denied",
+      "screenshot": "requests-768-access_denied.png",
+      "overflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      }
+    },
+    {
+      "width": 768,
+      "state": "source_unavailable",
+      "screenshot": "requests-768-source_unavailable.png",
+      "overflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      }
+    },
+    {
+      "width": 768,
+      "state": "source_not_connected",
+      "screenshot": "requests-768-source_not_connected.png",
+      "overflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      }
+    },
+    {
+      "width": 768,
+      "state": "empty",
+      "screenshot": "requests-768-empty.png",
+      "overflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      }
+    },
+    {
+      "width": 768,
+      "state": "loading",
+      "screenshot": "requests-768-loading.png",
+      "overflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      }
+    },
+    {
+      "width": 768,
+      "state": "detail-error",
+      "screenshot": "requests-768-detail-error.png",
+      "overflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      }
+    },
+    {
+      "width": 1440,
+      "coarse": false,
+      "collapsed": "requests-1440-collapsed.png",
+      "collapsedOverflow": {
+        "viewport": 1440,
+        "document": 1440,
+        "overflow": false
+      },
+      "actions": [
+        {
+          "text": "Message customer",
+          "width": 148.71875,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        },
+        {
+          "text": "Update status",
+          "width": 117.484375,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        }
+      ],
+      "rowFocus": {
+        "focusVisible": true,
+        "outline": "solid",
+        "outlineWidth": "3px"
+      },
+      "expanded": "requests-1440-expanded.png",
+      "expandedOverflow": {
+        "viewport": 1440,
+        "document": 1440,
+        "overflow": false
+      },
+      "message": "requests-1440-message.png",
+      "messageOverflow": {
+        "viewport": 1440,
+        "document": 1440,
+        "overflow": false
+      },
+      "messageStageOverlap": {
+        "stage": {
+          "left": 602.796875,
+          "right": 776.5,
+          "top": 541.265625,
+          "bottom": 560.453125
+        },
+        "actions": {
+          "left": 1099.796875,
+          "right": 1372,
+          "top": 530.859375,
+          "bottom": 570.859375
+        },
+        "intersectionWidth": 0,
+        "intersectionHeight": 19.1875
+      },
+      "messageDisabled": true,
+      "messageAriaControls": "jill-inbox-editor-T-000001",
+      "messageFocus": {
+        "focusVisible": true,
+        "outline": "solid"
+      },
+      "status": "requests-1440-status.png",
+      "statusOverflow": {
+        "viewport": 1440,
+        "document": 1440,
+        "overflow": false
+      },
+      "statusStageOverlap": {
+        "stage": {
+          "left": 602.796875,
+          "right": 776.5,
+          "top": 541.265625,
+          "bottom": 560.453125
+        },
+        "actions": {
+          "left": 1099.796875,
+          "right": 1372,
+          "top": 530.859375,
+          "bottom": 570.859375
+        },
+        "intersectionWidth": 0,
+        "intersectionHeight": 19.1875
+      },
+      "disabledFields": true,
+      "statusFields": [
+        {
+          "text": "In reviewAwaiting approvalIn productionOn holdCancelled",
+          "width": 334.5,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "New requestNeeds quoteWaiting on customerMaterials orderedProof revisionPrintingAssemblyQuality checkReadyNot assigned",
+          "width": 334.5,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 669,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 678,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "Save",
+          "width": 80,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "normal",
+          "clipped": false
+        }
+      ],
+      "disclosureTargets": [
+        {
+          "text": "SYNTHETIC QA — NOT A CUSTOMER#T-000001In reviewNeeds quoteNov 20, 2026Nov 12, 2026",
+          "width": 1063.53125,
+          "height": 42,
+          "fontSize": "12px",
+          "whiteSpace": "normal",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 32,
+          "height": 38,
+          "fontSize": "13.3333px",
+          "whiteSpace": "normal",
+          "clipped": false
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "state": "access_denied",
+      "screenshot": "requests-1440-access_denied.png",
+      "overflow": {
+        "viewport": 1440,
+        "document": 1440,
+        "overflow": false
+      }
+    },
+    {
+      "width": 1440,
+      "state": "source_unavailable",
+      "screenshot": "requests-1440-source_unavailable.png",
+      "overflow": {
+        "viewport": 1440,
+        "document": 1440,
+        "overflow": false
+      }
+    },
+    {
+      "width": 1440,
+      "state": "source_not_connected",
+      "screenshot": "requests-1440-source_not_connected.png",
+      "overflow": {
+        "viewport": 1440,
+        "document": 1440,
+        "overflow": false
+      }
+    },
+    {
+      "width": 1440,
+      "state": "empty",
+      "screenshot": "requests-1440-empty.png",
+      "overflow": {
+        "viewport": 1440,
+        "document": 1440,
+        "overflow": false
+      }
+    },
+    {
+      "width": 1440,
+      "state": "loading",
+      "screenshot": "requests-1440-loading.png",
+      "overflow": {
+        "viewport": 1440,
+        "document": 1440,
+        "overflow": false
+      }
+    },
+    {
+      "width": 1440,
+      "state": "detail-error",
+      "screenshot": "requests-1440-detail-error.png",
+      "overflow": {
+        "viewport": 1440,
+        "document": 1440,
+        "overflow": false
+      }
+    },
+    {
+      "width": 390,
+      "coarse": true,
+      "collapsed": "requests-390-coarse-collapsed.png",
+      "collapsedOverflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      },
+      "actions": [
+        {
+          "text": "Message customer",
+          "width": 148.71875,
+          "height": 44,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        },
+        {
+          "text": "Update status",
+          "width": 117.484375,
+          "height": 44,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        }
+      ],
+      "rowFocus": {
+        "focusVisible": true,
+        "outline": "solid",
+        "outlineWidth": "3px"
+      },
+      "expanded": "requests-390-coarse-expanded.png",
+      "expandedOverflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      },
+      "message": "requests-390-coarse-message.png",
+      "messageOverflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      },
+      "messageStageOverlap": {
+        "stage": {
+          "left": 200.984375,
+          "right": 361.984375,
+          "top": 856.40625,
+          "bottom": 875.59375
+        },
+        "actions": {
+          "left": 31,
+          "right": 303.203125,
+          "top": 924.59375,
+          "bottom": 968.59375
+        },
+        "intersectionWidth": 102.21875,
+        "intersectionHeight": 0
+      },
+      "messageDisabled": true,
+      "messageAriaControls": "jill-inbox-editor-T-000001",
+      "messageFocus": {
+        "focusVisible": true,
+        "outline": "solid"
+      },
+      "status": "requests-390-coarse-status.png",
+      "statusOverflow": {
+        "viewport": 390,
+        "document": 390,
+        "overflow": false
+      },
+      "statusStageOverlap": {
+        "stage": {
+          "left": 200.984375,
+          "right": 361.984375,
+          "top": 856.40625,
+          "bottom": 875.59375
+        },
+        "actions": {
+          "left": 31,
+          "right": 303.203125,
+          "top": 924.59375,
+          "bottom": 968.59375
+        },
+        "intersectionWidth": 102.21875,
+        "intersectionHeight": 0
+      },
+      "disabledFields": true,
+      "statusFields": [
+        {
+          "text": "In reviewAwaiting approvalIn productionOn holdCancelled",
+          "width": 308.984375,
+          "height": 40,
+          "fontSize": "16px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "New requestNeeds quoteWaiting on customerMaterials orderedProof revisionPrintingAssemblyQuality checkReadyNot assigned",
+          "width": 308.984375,
+          "height": 40,
+          "fontSize": "16px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 308.984375,
+          "height": 40,
+          "fontSize": "16px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 308.984375,
+          "height": 40,
+          "fontSize": "16px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "Save",
+          "width": 80,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "normal",
+          "clipped": false
+        }
+      ],
+      "disclosureTargets": [
+        {
+          "text": "SYNTHETIC QA — NOT A CUSTOMER#T-000001In reviewNeeds quoteNov 20, 2026Nov 12, 2026",
+          "width": 330.984375,
+          "height": 83.1875,
+          "fontSize": "14px",
+          "whiteSpace": "normal",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 32,
+          "height": 44,
+          "fontSize": "13.3333px",
+          "whiteSpace": "normal",
+          "clipped": false
+        }
+      ],
+      "touchInteractions": true
+    },
+    {
+      "width": 768,
+      "coarse": true,
+      "collapsed": "requests-768-coarse-collapsed.png",
+      "collapsedOverflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      },
+      "actions": [
+        {
+          "text": "Message customer",
+          "width": 148.71875,
+          "height": 44,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        },
+        {
+          "text": "Update status",
+          "width": 117.484375,
+          "height": 44,
+          "fontSize": "12px",
+          "whiteSpace": "nowrap",
+          "clipped": false
+        }
+      ],
+      "rowFocus": {
+        "focusVisible": true,
+        "outline": "solid",
+        "outlineWidth": "3px"
+      },
+      "expanded": "requests-768-coarse-expanded.png",
+      "expandedOverflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      },
+      "message": "requests-768-coarse-message.png",
+      "messageOverflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      },
+      "messageStageOverlap": {
+        "stage": {
+          "left": 383.109375,
+          "right": 475.984375,
+          "top": 650.015625,
+          "bottom": 669.203125
+        },
+        "actions": {
+          "left": 427.78125,
+          "right": 699.984375,
+          "top": 637.609375,
+          "bottom": 681.609375
+        },
+        "intersectionWidth": 48.203125,
+        "intersectionHeight": 19.1875
+      },
+      "messageDisabled": true,
+      "messageAriaControls": "jill-inbox-editor-T-000001",
+      "messageFocus": {
+        "focusVisible": true,
+        "outline": "solid"
+      },
+      "status": "requests-768-coarse-status.png",
+      "statusOverflow": {
+        "viewport": 768,
+        "document": 768,
+        "overflow": false
+      },
+      "statusStageOverlap": {
+        "stage": {
+          "left": 383.109375,
+          "right": 475.984375,
+          "top": 650.015625,
+          "bottom": 669.203125
+        },
+        "actions": {
+          "left": 427.78125,
+          "right": 699.984375,
+          "top": 637.609375,
+          "bottom": 681.609375
+        },
+        "intersectionWidth": 48.203125,
+        "intersectionHeight": 19.1875
+      },
+      "disabledFields": true,
+      "statusFields": [
+        {
+          "text": "In reviewAwaiting approvalIn productionOn holdCancelled",
+          "width": 337.484375,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "New requestNeeds quoteWaiting on customerMaterials orderedProof revisionPrintingAssemblyQuality checkReadyNot assigned",
+          "width": 337.5,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 683.984375,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 683.984375,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "pre-wrap",
+          "clipped": false
+        },
+        {
+          "text": "Save",
+          "width": 80,
+          "height": 40,
+          "fontSize": "12px",
+          "whiteSpace": "normal",
+          "clipped": false
+        }
+      ],
+      "disclosureTargets": [
+        {
+          "text": "SYNTHETIC QA — NOT A CUSTOMER#T-000001In reviewNeeds quoteNov 20, 2026Nov 12, 2026",
+          "width": 444.984375,
+          "height": 42,
+          "fontSize": "12px",
+          "whiteSpace": "normal",
+          "clipped": false
+        },
+        {
+          "text": "",
+          "width": 32,
+          "height": 44,
+          "fontSize": "13.3333px",
+          "whiteSpace": "normal",
+          "clipped": false
+        }
+      ],
+      "touchInteractions": true
+    }
+  ],
+  "externalRequests": [],
+  "writeRequests": [],
+  "pageErrors": []
+}
