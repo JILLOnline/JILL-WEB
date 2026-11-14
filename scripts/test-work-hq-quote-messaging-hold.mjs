@@ -59,10 +59,14 @@ const readyOwned=projectOwnedWorkQuotePreview({state:'available',quote:{
   fulfillment:'pickup',address:{address1:'PRIVATE CUSTOMER ADDRESS'},
   lines:[{variant_id:'gid://shopify/ProductVariant/123',quantity:2,
     subtotal_cents:5000,options:'JILL:v1:[]'}],totals:{items_cents:5000,
-    shipping_cents:0,tax_cents:350,discount_cents:0,total_cents:5350},
+    shipping_cents:0,tax_cents:350,discount_cents:0,total_cents:5350,
+    private_cost_cents:900,internal_note:"PRIVATE COSTING",audit:{staff:"PRIVATE STAFF"}},
 }});
 assert.equal(readyOwned.can_accept,false);
 assert.equal(readyOwned.quote.totals.total_cents,5350);
+assert.deepEqual(Object.keys(readyOwned.quote.totals).sort(),['discount_cents','items_cents','shipping_cents','tax_cents','total_cents']);
+assert.equal(JSON.stringify(readyOwned).includes('PRIVATE'),false);
+assert.equal(Object.isFrozen(readyOwned.quote.totals),true);
 assert.equal(JSON.stringify(readyOwned).includes('PRIVATE CUSTOMER ADDRESS'),false);
 assert.equal(projectOwnedWorkQuotePreview({state:'no_quote',quote:null}).quote,null);
 assert.throws(()=>projectOwnedWorkQuotePreview({state:'available',quote:{

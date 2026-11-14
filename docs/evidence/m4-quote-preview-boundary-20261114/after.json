@@ -1,0 +1,14 @@
+[
+  {
+    "command": "node scripts/test-work-hq-quote-messaging-hold.mjs",
+    "exit": 0,
+    "stdout": "PASS WORK source-only quote readiness, strict message acknowledgment, shared HQ/My JILL timeline and no commerce or delivery claims.\nPASS My JILL future read-only quote preview: exact USD totals, no PII, never executable approval.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-work-quote-commerce-handoff.mjs",
+    "exit": 0,
+    "stdout": "PASS WORK quote handoff: lossless bounded item-wide customizations to native Shopify customAttribute, verified draft prices; complex P1/P2, references, fees/tax/discount/address held; no invoice/create/network.\n",
+    "stderr": ""
+  }
+]

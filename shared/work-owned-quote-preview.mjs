@@ -36,6 +36,6 @@ export function projectOwnedWorkQuotePreview(result){
   return Object.freeze({state:result.state,quote:Object.freeze({
     revision:q.revision,hash:q.hash,currency:'USD',expires_at_ms:q.expires_at_ms,
     fulfillment:q.fulfillment,lines:Object.freeze(lines),
-    totals:Object.freeze({...q.totals}),
+    totals:Object.freeze({items_cents,shipping_cents,tax_cents,discount_cents,total_cents}),
   }),can_accept:false,can_invoice:false,can_create_order:false});
 }

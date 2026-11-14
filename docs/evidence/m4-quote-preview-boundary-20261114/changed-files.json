@@ -1,0 +1,10 @@
+[
+  "shared/work-owned-quote-preview.mjs",
+  "scripts/test-work-hq-quote-messaging-hold.mjs",
+  "docs/DOMAIN_OWNERSHIP.md",
+  "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+  "docs/evidence/m4-quote-preview-boundary-20261114/before.json",
+  "docs/evidence/m4-quote-preview-boundary-20261114/README.md",
+  "docs/evidence/m4-quote-preview-boundary-20261114/after.json",
+  "docs/evidence/m4-quote-preview-boundary-20261114/changed-files.json"
+]

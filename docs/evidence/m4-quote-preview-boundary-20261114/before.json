@@ -1,0 +1,6 @@
+{
+  "command": "node scripts/test-work-hq-quote-messaging-hold.mjs",
+  "exit": 1,
+  "stdout": "PASS WORK source-only quote readiness, strict message acknowledgment, shared HQ/My JILL timeline and no commerce or delivery claims.\n",
+  "stderr": "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\n+ actual - expected\n\n  [\n+   'audit',\n    'discount_cents',\n+   'internal_note',\n    'items_cents',\n+   'private_cost_cents',\n    'shipping_cents',\n    'tax_cents',\n    'total_cents'\n  ]\n\n    at file:///workspaces/JILL-WEB/.worktrees/m4-quote-preview-boundary/scripts/test-work-hq-quote-messaging-hold.mjs:67:8\n    at ModuleJob.run (node:internal/modules/esm/module_job:561:25)\n    at async node:internal/modules/esm/loader:647:26\n    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:101:5) {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: [\n    'audit',\n    'discount_cents',\n    'internal_note',\n    'items_cents',\n    'private_cost_cents',\n    'shipping_cents',\n    'tax_cents',\n    'total_cents'\n  ],\n  expected: [\n    'discount_cents',\n    'items_cents',\n    'shipping_cents',\n    'tax_cents',\n    'total_cents'\n  ],\n  operator: 'deepStrictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.22.2\n"
+}
