@@ -31,9 +31,17 @@ export function projectOwnedWorkQuotePreview(result){
   if(![items_cents,shipping_cents,tax_cents,discount_cents,total_cents].every(money)||
     lines.reduce((n,x)=>n+x.subtotal_cents,0)!==items_cents||
     items_cents+shipping_cents+tax_cents-discount_cents!==total_cents)error();
+  let decision=null;
+  if(result.decision!==undefined){
+    const d=result.decision;
+    if(!object(d)||!['accept','request_changes','decline'].includes(d.kind)||
+      !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(d.operation_id||'')||
+      d.revision!==q.revision||d.hash!==q.hash)error();
+    decision=Object.freeze({kind:d.kind,operation_id:d.operation_id,revision:d.revision,hash:d.hash});
+  }
   // Address, Shopify Customer GID, codes and original personalization values
   // are deliberately NOT copied into this compact inbox card.
-  return Object.freeze({state:result.state,quote:Object.freeze({
+  return Object.freeze({state:result.state,...(decision?{decision}:{}),quote:Object.freeze({
     revision:q.revision,hash:q.hash,currency:'USD',expires_at_ms:q.expires_at_ms,
     fulfillment:q.fulfillment,lines:Object.freeze(lines),
     totals:Object.freeze({items_cents,shipping_cents,tax_cents,discount_cents,total_cents}),

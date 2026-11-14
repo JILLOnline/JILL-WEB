@@ -100,6 +100,7 @@ export async function publishWorkQuote({db,frozen,operationId,expectedRevision,
   const source=structuredClone(await readAuthorizedSource({submissionId:t.submission_id,staffId:frozen.staffId}));
   if(source?.customer_gid!==t.customer_gid||!HASH.test(source.sha256)||
     !integer(source.revision,100)||source.revision<1)deny('publication_unauthorized');
+  if(source.sha256!==t.source_sha256)deny('publication_source_changed');
   const previous=await first(db,'SELECT * FROM jill_work_quote_publications WHERE shop=? AND operation_id=?',SHOP,operationId);
   if(previous){if(previous.quote_sha256!==frozen.hash||previous.submission_id!==t.submission_id)deny('operation_conflict');return {revision:previous.revision,hash:previous.quote_sha256};}
   // A confirmed exact-operation retry returns its immutable receipt even if
@@ -133,16 +134,19 @@ function verifiedStoredTerms(row,submissionId,customerGid){
 }
 // Identity must already be verified by the existing account boundary. The
 // canonical Google owner/hash read precedes D1; failures propagate, never zero.
-export async function readOwnedWorkQuote({db,submissionId,identity,readOwnedSource,nowMs=Date.now()}={}){
+export async function readOwnedWorkQuote({db,submissionId,identity,readOwnedSource,nowMs=Date.now(),now=()=>nowMs}={}){
   if(!ID.test(submissionId||'')||identity?.shop!==SHOP||!GID.test(identity.customerGid)||
     !Number.isSafeInteger(nowMs)||nowMs<1)deny('unauthorized');
   const source=await readOwnedSource({submissionId,customerGid:identity.customerGid});
   if(source?.customer_gid!==identity.customerGid||!HASH.test(source.sha256)||
     !integer(source.revision,100)||source.revision<1)deny('owner_unverified');
-  const row=await first(db,`SELECT p.*,a.operation_id AS accepted_operation_id
+  const row=await first(db,`SELECT p.*,a.operation_id AS accepted_operation_id,
+    d.operation_id AS decision_operation_id,d.decision AS customer_decision
     FROM jill_work_quote_publications p JOIN jill_work_quote_heads h
     ON p.shop=h.shop AND p.submission_id=h.submission_id AND p.revision=h.revision
     LEFT JOIN jill_work_quote_acceptances a ON a.shop=p.shop AND a.submission_id=p.submission_id
+    LEFT JOIN jill_work_quote_decisions d ON d.shop=p.shop AND d.submission_id=p.submission_id
+    AND d.quote_revision=p.revision AND d.customer_gid=p.customer_gid AND d.quote_sha256=p.quote_sha256
     WHERE p.shop=? AND p.submission_id=? AND p.customer_gid=?`,SHOP,submissionId,identity.customerGid);
   if(!row)return {state:'no_quote',quote:null};
   const t=verifiedStoredTerms(row,submissionId,identity.customerGid);
@@ -153,46 +157,71 @@ export async function readOwnedWorkQuote({db,submissionId,identity,readOwnedSour
   const quote={revision:t.revision,hash:row.quote_sha256,currency:t.currency,
     lines:t.lines,totals:t.totals,fulfillment:t.fulfillment,address:t.address,
     shipping_title:t.shipping_title,expires_at_ms:t.expires_at_ms};
-  return {state:row.accepted_operation_id?'accepted':t.expires_at_ms<=nowMs?'expired':'available',quote};
+  const observedNow=now();
+  if(!Number.isSafeInteger(observedNow)||observedNow<nowMs)deny('unauthorized');
+  const decision=row.decision_operation_id?{kind:row.customer_decision,
+    operation_id:row.decision_operation_id,revision:t.revision,hash:row.quote_sha256}:null;
+  if(decision&&(!['accept','request_changes','decline'].includes(decision.kind)||
+    !UUID.test(decision.operation_id)))deny('stored_terms_changed');
+  return {state:row.accepted_operation_id?'accepted':t.expires_at_ms<=observedNow?'expired':'available',
+    quote,...(decision?{decision}:{})};
 }
-export async function acceptWorkQuote({db,submissionId,operationId,revision,hash,
-  identity,readOwnedSource,nowMs=Date.now()}={}){
+// One decision receipt per immutable quote revision. Acceptance retains its
+// existing accepted-terms link/outbox; other decisions never create commerce.
+export async function recordWorkQuoteDecision({db,submissionId,operationId,revision,hash,
+  decision,identity,readOwnedSource,expectedTerms,nowMs=Date.now(),now=()=>nowMs}={}){
   key(submissionId,operationId);
-  if(identity?.shop!==SHOP||!GID.test(identity.customerGid)||!HASH.test(hash)||
+  if(!['accept','request_changes','decline'].includes(decision)||
+    identity?.shop!==SHOP||!GID.test(identity.customerGid)||!HASH.test(hash)||
     !integer(revision,100)||revision<1||!Number.isSafeInteger(nowMs)||nowMs<1)deny('unauthorized');
-  // Server derives identity; this callback must query the canonical Google
-  // owner ledger with that GID and immutable intake hash, not contact email.
   const source=await readOwnedSource({submissionId,customerGid:identity.customerGid});
   if(source?.customer_gid!==identity.customerGid||!HASH.test(source.sha256)||
     !integer(source.revision,100)||source.revision<1)deny('owner_unverified');
-  const existing=await first(db,'SELECT * FROM jill_work_quote_acceptances WHERE shop=? AND (submission_id=? OR operation_id=?)',SHOP,submissionId,operationId);
-  if(existing){
-    if(existing.customer_gid!==identity.customerGid||existing.submission_id!==submissionId||
-      existing.quote_revision!==revision||existing.quote_sha256!==hash)deny('acceptance_conflict');
-    return {operation_id:existing.operation_id,state:'processing',duplicate:true};
-  }
   const publication=await first(db,'SELECT * FROM jill_work_quote_publications WHERE shop=? AND submission_id=? AND revision=? AND customer_gid=?',
     SHOP,submissionId,revision,identity.customerGid);
   if(!publication)deny('stale_or_expired_quote');
-  verifiedStoredTerms(publication,submissionId,identity.customerGid);
-  await db.batch([
-    db.prepare(`INSERT INTO jill_work_quote_acceptances
-      SELECT p.shop,p.submission_id,p.revision,p.quote_sha256,p.customer_gid,?,?
+  const terms=verifiedStoredTerms(publication,submissionId,identity.customerGid);
+  if(source.sha256!==terms.source_sha256)deny('stale_or_expired_quote');
+  if(expectedTerms&&(expectedTerms.currency!==terms.currency||
+    expectedTerms.total_cents!==terms.totals.total_cents))deny('decision_terms_changed');
+  const existing=await first(db,`SELECT * FROM jill_work_quote_decisions
+    WHERE shop=? AND ((submission_id=? AND quote_revision=?) OR operation_id=?)`,
+    SHOP,submissionId,revision,operationId);
+  const matches=row=>row?.customer_gid===identity.customerGid&&row.submission_id===submissionId&&
+    row.quote_revision===revision&&row.quote_sha256===hash&&
+    row.operation_id===operationId&&row.decision===decision;
+  const receipt=duplicate=>({operation_id:operationId,decision,
+    state:decision==='accept'?'processing':'recorded',duplicate});
+  if(existing){if(!matches(existing))deny('acceptance_conflict');return receipt(true);}
+  const observedNow=now();
+  if(!Number.isSafeInteger(observedNow)||observedNow<nowMs)deny('unauthorized');
+  const statements=[db.prepare(`INSERT INTO jill_work_quote_decisions
+      SELECT p.shop,p.submission_id,p.revision,p.quote_sha256,p.customer_gid,?,?,?
       FROM jill_work_quote_publications p JOIN jill_work_quote_heads h
       ON p.shop=h.shop AND p.submission_id=h.submission_id AND p.revision=h.revision
       WHERE p.shop=? AND p.submission_id=? AND p.revision=? AND p.quote_sha256=?
       AND p.customer_gid=? AND p.source_revision=? AND p.source_sha256=? AND p.expires_at_ms>?
-      AND json_extract(p.terms_json,'$.version')=2`)
-      .bind(operationId,nowMs,SHOP,submissionId,revision,hash,identity.customerGid,source.revision,source.sha256,nowMs),
+      AND json_extract(p.terms_json,'$.version')=2
+      AND NOT EXISTS (SELECT 1 FROM jill_work_quote_acceptances WHERE shop=? AND submission_id=?)
+      ON CONFLICT DO NOTHING`)
+    .bind(operationId,decision,observedNow,SHOP,submissionId,revision,hash,
+      identity.customerGid,source.revision,source.sha256,observedNow,SHOP,submissionId)];
+  if(decision==='accept')statements.push(
+    db.prepare(`INSERT INTO jill_work_quote_acceptances
+      SELECT shop,submission_id,quote_revision,quote_sha256,customer_gid,operation_id,decided_at_ms
+      FROM jill_work_quote_decisions WHERE shop=? AND submission_id=? AND quote_revision=?
+      AND operation_id=? AND decision='accept' ON CONFLICT DO NOTHING`)
+      .bind(SHOP,submissionId,revision,operationId),
     db.prepare(`INSERT INTO jill_work_commerce_intents
       SELECT shop,submission_id,operation_id,'accepted_pending_event',NULL
-      FROM jill_work_quote_acceptances WHERE shop=? AND submission_id=? AND operation_id=?`)
-      .bind(SHOP,submissionId,operationId),
-  ]);
-  const saved=await first(db,'SELECT operation_id FROM jill_work_quote_acceptances WHERE shop=? AND submission_id=?',SHOP,submissionId);
-  if(saved?.operation_id!==operationId)deny('stale_or_expired_quote');
-  return {operation_id:operationId,state:'processing',duplicate:false};
+      FROM jill_work_quote_acceptances WHERE shop=? AND submission_id=? AND operation_id=?
+      ON CONFLICT DO NOTHING`).bind(SHOP,submissionId,operationId));
+  await db.batch(statements);
+  const saved=await first(db,'SELECT * FROM jill_work_quote_decisions WHERE shop=? AND operation_id=?',SHOP,operationId);
+  if(!matches(saved))deny('stale_or_expired_quote');
+  return receipt(false);
 }
+export const acceptWorkQuote=options=>recordWorkQuoteDecision({...options,decision:'accept'});
 // One creation claim per request. A lost create response ALWAYS holds. Neither
 // timeout nor a Shopify search returning zero is permission to create again.
 export async function advanceWorkCommerce({db,submissionId,confirmPublicAcceptance,

@@ -25,6 +25,22 @@ CREATE TABLE jill_work_quote_publications (
   PRIMARY KEY(shop,submission_id,revision),
   UNIQUE(shop,operation_id)
 ) WITHOUT ROWID;
+-- Revision-bound customer decisions belong to this same immutable agreement
+-- authority. Acceptances below are the existing commerce proof/outbox link.
+CREATE TABLE jill_work_quote_decisions (
+  shop TEXT NOT NULL CHECK(shop='jill-work.myshopify.com'),
+  submission_id TEXT NOT NULL,
+  quote_revision INTEGER NOT NULL,
+  quote_sha256 TEXT NOT NULL CHECK(length(quote_sha256)=64),
+  customer_gid TEXT NOT NULL,
+  operation_id TEXT NOT NULL,
+  decision TEXT NOT NULL CHECK(decision IN ('accept','request_changes','decline')),
+  decided_at_ms INTEGER NOT NULL,
+  PRIMARY KEY(shop,submission_id,quote_revision),
+  UNIQUE(shop,operation_id),
+  FOREIGN KEY(shop,submission_id,quote_revision)
+    REFERENCES jill_work_quote_publications(shop,submission_id,revision)
+) WITHOUT ROWID;
 CREATE TABLE jill_work_quote_acceptances (
   shop TEXT NOT NULL CHECK(shop='jill-work.myshopify.com'),
   submission_id TEXT NOT NULL,

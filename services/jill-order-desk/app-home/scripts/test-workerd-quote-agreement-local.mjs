@@ -70,12 +70,16 @@ try{
   assert.equal((await db.prepare('SELECT count(*) AS n FROM jill_work_quote_acceptances').first()).n,0,
     'Real D1 batch rollback must undo acceptance if intent commit fails');
   assert.equal((await db.prepare('SELECT count(*) AS n FROM jill_work_commerce_intents').first()).n,0);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM jill_work_quote_decisions').first()).n,0,
+    'Decision receipt must roll back with acceptance and outbox');
   const receipt=await acceptWorkQuote(accept);
   assert.equal((await readOwnedWorkQuote(read)).state,'accepted');
   assert.equal((await readOwnedWorkQuote({...read,readOwnedSource:async()=>({...source,revision:4})})).state,'accepted',
     'Canonical accepted-event revision advancement must preserve the immutable accepted terms');
   assert.equal(receipt.duplicate,false);
-  assert.equal((await acceptWorkQuote({...accept,operationId:randomUUID()})).operation_id,receipt.operation_id);
+  assert.equal((await acceptWorkQuote(accept)).operation_id,receipt.operation_id);
+  await assert.rejects(()=>acceptWorkQuote({...accept,operationId:randomUUID()}),/acceptance_conflict/,
+    'An unrelated operation ID cannot alias the existing signed decision receipt');
   assert.equal((await db.prepare('SELECT count(*) AS n FROM jill_work_commerce_intents').first()).n,1);
   await assert.rejects(()=>publishWorkQuote({db,frozen:freeze(3),operationId:randomUUID(),expectedRevision:2}),/revision_changed/);
   let creates=0,eventConfirmed=false,found=false;
