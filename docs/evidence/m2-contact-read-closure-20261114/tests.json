@@ -1,0 +1,72 @@
+[
+  {
+    "test": "test-myjill-contact-transport",
+    "exit": 0,
+    "seconds": 0.09,
+    "stdout": "PASS Contact transport closure: importable V1/V2, fixed WORK URLs, default-OFF zero calls, fresh tokens, exact ticket/private-field bounds, malformed/oversized/aborted read refusal.\n",
+    "stderr": ""
+  },
+  {
+    "test": "test-work-contact-sqlite-customer-readback",
+    "exit": 0,
+    "seconds": 0.18,
+    "stdout": "PASS: Actual WORK Contact SQL -> verified A-only account JWT -> My JILL client thread; idempotent 2-message sequence, guest/B denial, forgery/receipt/tampering guards, OFF zero reads and writes. Disposable SQLite only.\n",
+    "stderr": ""
+  },
+  {
+    "test": "test-work-contact-customer-reply-sqlite",
+    "exit": 0,
+    "seconds": 0.11,
+    "stdout": "PASS WORK Contact customer reply: real 0004+0005 SQLite schema, dual OFF switches, private bounded gateway, signed Customer A/B isolation, exact CAS, replay, forged JWT, quota, closed ticket, immutability, no remote D1.\n",
+    "stderr": ""
+  },
+  {
+    "test": "test-work-contact-account-read",
+    "exit": 0,
+    "seconds": 0.11,
+    "stdout": "PASS My JILL Contact account: JWT GID scoped D1 read; customer A/B privacy, body/filter/forged owner denial; Worker hard OFF.\n",
+    "stderr": ""
+  },
+  {
+    "test": "test-work-contact-message-bridge",
+    "exit": 0,
+    "seconds": 0.14,
+    "stdout": "PASS Contact message bridge: hard OFF, Owner auth, claimed ticket only, idempotent merchant message, JWT Customer A thread, B/guest denied, no delivered/read claim.\n",
+    "stderr": ""
+  },
+  {
+    "test": "test-work-contact-owner-customer-replies",
+    "exit": 0,
+    "seconds": 0.05,
+    "stdout": "PASS: WORK Owner Contact reply view hides Customer GID/ops/private fields, validates sequence/ownership, and is feature-gated OFF in deployed manifest.\n",
+    "stderr": ""
+  },
+  {
+    "test": "test-custom-order-account-session",
+    "exit": 0,
+    "seconds": 0.04,
+    "stdout": "WORK customer account JWT verifier negative privacy and audience tests passed.\n",
+    "stderr": ""
+  },
+  {
+    "test": "test-custom-order-ownership",
+    "exit": 0,
+    "seconds": 0.05,
+    "stdout": "WORK Google canonical owner ledger guest replay prevention, HMAC-only scoped list, customer A/B denial and private projection tests passed.\n",
+    "stderr": ""
+  },
+  {
+    "test": "check-account-hub-architecture",
+    "exit": 0,
+    "seconds": 0.04,
+    "stdout": "My JILL hybrid migration preflight: exact WORK-safe extension UIDs, targets, source owners and release command verified.\nWARNING: This does not prove deployed WORK account pages render. Runtime smoke certification remains blocked.\n",
+    "stderr": ""
+  },
+  {
+    "test": "test-my-jill-presentation",
+    "exit": 0,
+    "seconds": 0.05,
+    "stdout": "My JILL WORK polish: public status labels, dates, privacy boundary, honest pending pages, and Shopify-native layout verified.\n",
+    "stderr": ""
+  }
+]

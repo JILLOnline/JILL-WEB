@@ -1,0 +1,21 @@
+# Future local source integration plan
+
+Master feature authority: #152. Dashboard: #203. M0 IN PROGRESS; installed WORK and migration-boundary verification HOLD. This plan authorizes no merge, push, migration, publication or activation.
+
+The accepted local changes form one existing descendant chain; there is no need to merge those branches into each other or reapply duplicate patches:
+
+| Order | Local source/evidence pin | Contribution |
+|---|---|---|
+| Reference | d98ecef49696a249757fca8fcba37b3c59df6e0b | Reconciled #205/#206/#207/#209/#210; selected #209 retained, #208 excluded; #204 remains separate planning |
+| 1 | f18c5ce3b42ed1315713bbb1b3fba888a026f9f7 | Deterministic Home fixture clock and UTC boundary regression |
+| Evidence | c3c01ff0ec80d99a8348f58b0df173807032d4bd | Durable reconstructed M0 checkpoint and mounted Requests evidence |
+| 2 | 36803270093463b2540867311bda15c9066f4a51 | Requests Stage/action layout correction + geometry regression |
+| Evidence | 983c3fda3622d521011f9ced277192a4a1c43043 | Preserved before/after layout evidence |
+| 3 | 280965d3934e13fe8d231e7866521e10af563406 | Chevron hit-target correction + focused regression |
+| Current source work | jill/m2-contact-read-closure-20261114 | Restore the missing canonical Contact ticket/thread dependency chain; exact historical bytes, default OFF |
+
+Future integration should review the exact current source commit and changed-file list, preserving the above patches once. Existing dirty handoff Requests and candidate staging-helper edits remain outside this chain. Do not fold them in by branch name or overwrite them. Prior evidence is reusable; rerun only checks affected by a later change.
+
+Next M2/M3 source dependency: separately review Contact screen composition and any omitted source modules before integrating its ninth route; do not fabricate a connected ticket list or enable reply/read flags. No UI work is bundled with the current dependency restoration.
+
+Separate gates remain: canonical migration packaging for 0003 versus source-only 0004/0005, fresh installed WORK identities/permissions/rollback, actual signed Owner/Customer A/B/guest acceptance and explicit approval for each provider/release action. No migration guard weakening or financial/Rewards policy changes. An importable source transport is not runtime acceptance.

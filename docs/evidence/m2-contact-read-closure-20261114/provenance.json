@@ -1,0 +1,14 @@
+[
+  {
+    "path": "shared/customer-contact-tickets.mjs",
+    "source_commit": "7b6d24383550aacf185d380fb1f65b0c825a4754",
+    "sha256": "a0261a503ffc037dcef6b3452eb1f42d5a8d85d83ace3bd8b4bb0fd743f67b0e",
+    "exact_restoration": true
+  },
+  {
+    "path": "shared/customer-contact-thread.mjs",
+    "source_commit": "3175c68dcc3a4adbc9b3a2734448c62d003343c0",
+    "sha256": "0d659c2472cf4039270e3e6abaa76709e8f94a695fcb34e72c59f2b70aa5bfa2",
+    "exact_restoration": true
+  }
+]
