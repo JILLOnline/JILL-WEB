@@ -2,6 +2,14 @@
 
 Master feature authority: #152. Dashboard: #203. M0 IN PROGRESS; installed WORK and migration-boundary verification HOLD. This plan authorizes no merge, push, migration, publication or activation.
 
+## Owner priority decision — November 14, 2026
+
+Prioritize HQ, My JILL, Requests, Messaging, Contact, Quote Studio, Shopify commerce, Events and connected operational journeys. Safe source engineering continues while runtime acceptance is blocked.
+
+**Deferred backlog: Rewards Levels upgrade (#198), tracked by master #152 and dashboard #203.** Revisit only after core journeys and integration dependencies are ready. The Owner and ChatGPT define levels, progression, benefits and customer presentation; engineering implements subsequently approved requirements. This is not authorization to implement tiers or redesign Rewards.
+
+Preserve existing v13, balances, coupons, customer experience and canonical wallet authority. No Rewards migration, balance/schema change, new redemption rule or premature tier work. Earlier flexible-policy planning is deferred too. All release gates remain intact.
+
 The accepted local changes form one existing descendant chain; there is no need to merge those branches into each other or reapply duplicate patches:
 
 | Order | Local source/evidence pin | Contribution |
