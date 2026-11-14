@@ -84,24 +84,42 @@ export function freezeWorkQuote({submissionId,revision,source,calculation,
   return {terms,json,hash:agreementHash(terms),staffId,nowMs};
 }
 const first=(db,sql,...values)=>db.prepare(sql).bind(...values).first();
-export async function publishWorkQuote({db,frozen,operationId,expectedRevision}={}){
+// Server-owned callback MUST reverify the current online Owner/grant and read
+// the canonical signed source. Never wire it to browser-supplied source data.
+// No HTTP consumer is registered; publication remains separately gated OFF.
+export async function publishWorkQuote({db,frozen,operationId,expectedRevision,
+  readAuthorizedSource,now=Date.now}={}){
+  // Detach before any await: delayed callers cannot mutate the checked payload.
+  frozen=structuredClone(frozen);
   const t=frozen.terms;key(t.submission_id,operationId);
   if(t.version!==2||!integer(expectedRevision,99)||t.revision!==expectedRevision+1||
     agreementHash(JSON.parse(frozen.json))!==frozen.hash||
     agreementHash(t)!==frozen.hash)deny('publication_changed');
+  if(typeof readAuthorizedSource!=='function'||
+    !/^[1-9][0-9]*$/.test(frozen.staffId||''))deny('publication_unauthorized');
+  const source=structuredClone(await readAuthorizedSource({submissionId:t.submission_id,staffId:frozen.staffId}));
+  if(source?.customer_gid!==t.customer_gid||!HASH.test(source.sha256)||
+    !integer(source.revision,100)||source.revision<1)deny('publication_unauthorized');
   const previous=await first(db,'SELECT * FROM jill_work_quote_publications WHERE shop=? AND operation_id=?',SHOP,operationId);
   if(previous){if(previous.quote_sha256!==frozen.hash||previous.submission_id!==t.submission_id)deny('operation_conflict');return {revision:previous.revision,hash:previous.quote_sha256};}
+  // A confirmed exact-operation retry returns its immutable receipt even if
+  // the source has since advanced; it never moves the current head backwards.
+  if(source.revision!==t.source_revision||source.sha256!==t.source_sha256)
+    deny('publication_source_changed');
+  const nowMs=now();
+  if(!Number.isSafeInteger(nowMs)||!Number.isSafeInteger(frozen.nowMs)||nowMs<frozen.nowMs||
+    nowMs-frozen.nowMs>30000||t.expires_at_ms<=nowMs)deny('publication_expired');
   await db.batch([
     db.prepare('INSERT OR IGNORE INTO jill_work_quote_heads VALUES (?,?,0,?)').bind(SHOP,t.submission_id,''),
-    db.prepare('UPDATE jill_work_quote_heads SET revision=?,operation_id=? WHERE shop=? AND submission_id=? AND revision=? AND NOT EXISTS (SELECT 1 FROM jill_work_quote_acceptances WHERE shop=? AND submission_id=?)')
-      .bind(t.revision,operationId,SHOP,t.submission_id,expectedRevision,SHOP,t.submission_id),
-    db.prepare('INSERT INTO jill_work_quote_publications SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM jill_work_quote_heads WHERE shop=? AND submission_id=? AND operation_id=? AND revision=?)')
+    db.prepare('UPDATE jill_work_quote_heads SET revision=?,operation_id=? WHERE shop=? AND submission_id=? AND revision=? AND NOT EXISTS (SELECT 1 FROM jill_work_quote_acceptances WHERE shop=? AND submission_id=?) AND NOT EXISTS (SELECT 1 FROM jill_work_quote_publications WHERE shop=? AND operation_id=?)')
+      .bind(t.revision,operationId,SHOP,t.submission_id,expectedRevision,SHOP,t.submission_id,SHOP,operationId),
+    db.prepare('INSERT INTO jill_work_quote_publications SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM jill_work_quote_heads WHERE shop=? AND submission_id=? AND operation_id=? AND revision=?) ON CONFLICT(shop,operation_id) DO NOTHING')
       .bind(SHOP,t.submission_id,t.revision,operationId,t.customer_gid,t.source_revision,
         t.source_sha256,frozen.hash,frozen.json,frozen.staffId,frozen.nowMs,t.expires_at_ms,
         SHOP,t.submission_id,operationId,t.revision),
   ]);
-  const saved=await first(db,'SELECT quote_sha256 FROM jill_work_quote_publications WHERE shop=? AND operation_id=?',SHOP,operationId);
-  if(saved?.quote_sha256!==frozen.hash)deny('publication_revision_changed');
+  const saved=await first(db,'SELECT submission_id,revision,quote_sha256 FROM jill_work_quote_publications WHERE shop=? AND operation_id=?',SHOP,operationId);
+  if(saved?.quote_sha256!==frozen.hash||saved.submission_id!==t.submission_id||saved.revision!==t.revision)deny('publication_revision_changed');
   return {revision:t.revision,hash:frozen.hash};
 }
 function verifiedStoredTerms(row,submissionId,customerGid){

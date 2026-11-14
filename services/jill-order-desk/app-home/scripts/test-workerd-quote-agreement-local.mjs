@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {createTestHarness} from 'wrangler';
-import {freezeWorkQuote,publishWorkQuote,acceptWorkQuote,advanceWorkCommerce,
+import {freezeWorkQuote,publishWorkQuote as publishAgreement,acceptWorkQuote,advanceWorkCommerce,
   agreementHash,reconcileWorkOrder,readOwnedWorkQuote,normalizeWorkQuoteAddress} from '../../work-quote-agreement.mjs';
 
 const APP=fileURLToPath(new URL('../',import.meta.url));
@@ -19,6 +19,7 @@ const calculation={shop:SHOP,customer_gid:GID,currency:'USD',
   lines:[{variant_id:'gid://shopify/ProductVariant/111',quantity:2,subtotal_cents:1000,options:'Blue, purple'}],
   fulfillment:'pickup',shipping_cents:0,tax_cents:0,discount_cents:100,total_cents:900,
   reward:{reservation_id:'jill:reward:local-111',code:'LOCAL_REWARD',discount_cents:100,policy:'universal_v1'}};
+const publishWorkQuote=args=>publishAgreement({...args,readAuthorizedSource:async()=>source,now:()=>now});
 const freeze=(revision=1,overrides={})=>freezeWorkQuote({submissionId:ID,revision,source,
   calculation,expiresAtMs:now+3600000,nowMs:now,staffId:'123',...overrides});
 try{

@@ -1,0 +1,11 @@
+[
+  "docs/DOMAIN_OWNERSHIP.md",
+  "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+  "docs/evidence/m4-quote-publication-20261114/README.md",
+  "docs/evidence/m4-quote-publication-20261114/changed-files.json",
+  "docs/evidence/m4-quote-publication-20261114/tests.json",
+  "package.json",
+  "scripts/test-work-quote-publication.mjs",
+  "services/jill-order-desk/app-home/scripts/test-workerd-quote-agreement-local.mjs",
+  "services/jill-order-desk/work-quote-agreement.mjs"
+]

@@ -1,0 +1,42 @@
+[
+  {
+    "command": "node scripts/test-work-quote-publication.mjs (initial)",
+    "exit": 0,
+    "output": "PASS quote publication/readback: source/staff callback required before writes; exact revision/hash, privacy allowlist, concurrent retries, stale/conflicting operations, mutation races, owned/expired reads, atomic rollback; no acceptance or commerce.\n"
+  },
+  {
+    "command": "node scripts/test-work-quote-publication.mjs (after adding delayed-authorization clock case)",
+    "exit": 0,
+    "output": "PASS quote publication/readback: source/staff callback required before writes; exact revision/hash, privacy allowlist, concurrent retries, stale/conflicting operations, mutation races, owned/expired reads, atomic rollback; no acceptance or commerce.\n"
+  },
+  {
+    "command": "node scripts/test-work-quote-calculation.mjs",
+    "exit": 0,
+    "output": "PASS canonical WORK quote calculation: exact integer prices/totals/personalization/customer, address-required hold, reservation discount read-back, non-stacking inputs, fail-closed online Owner/app/shop authority, no create/invoice/retry.\n"
+  },
+  {
+    "command": "node scripts/test-work-quote-commerce-handoff.mjs",
+    "exit": 0,
+    "output": "PASS WORK quote handoff: lossless bounded item-wide customizations to native Shopify customAttribute, verified draft prices; complex P1/P2, references, fees/tax/discount/address held; no invoice/create/network.\n"
+  },
+  {
+    "command": "node scripts/test-work-hq-quote-messaging-hold.mjs",
+    "exit": 0,
+    "output": "PASS WORK source-only quote readiness, strict message acknowledgment, shared HQ/My JILL timeline and no commerce or delivery claims.\nPASS My JILL future read-only quote preview: exact USD totals, no PII, never executable approval.\n"
+  },
+  {
+    "command": "node scripts/test-jill-merchant-auth.mjs",
+    "exit": 0,
+    "output": "JILL WORK merchant online identity, protected owner bootstrap, roles, revocation, cross-shop denial and D1 contract tests passed.\n"
+  },
+  {
+    "command": "node scripts/test-custom-order-ownership.mjs",
+    "exit": 0,
+    "output": "WORK Google canonical owner ledger guest replay prevention, HMAC-only scoped list, customer A/B denial and private projection tests passed.\n"
+  },
+  {
+    "command": "node scripts/check-account-hub-architecture.mjs",
+    "exit": 0,
+    "output": "My JILL hybrid migration preflight: exact WORK-safe extension UIDs, targets, source owners and release command verified.\nWARNING: This does not prove deployed WORK account pages render. Runtime smoke certification remains blocked.\n"
+  }
+]
