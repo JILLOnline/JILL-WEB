@@ -1,0 +1,21 @@
+{
+  "source_commit": "3106458a35fb5a82aa86e24d770a45b8b2d14383",
+  "source_tree": "ca046c8b25b4b6dec71100039da01f3e579b7eb5",
+  "source_parent": "f4cc9416 via evidence-only 80314cbf",
+  "status": "payment policy/gate/receipt readers and OFF autopay model source-implemented",
+  "tests": "7 focused/affected Node checks PASS; pinned 2026-07 read query schema VALID",
+  "evidence": "results.json; schema-validation.txt",
+  "remaining_dependencies": [
+    "canonical signed document/consent receipt producers (reader fails closed without them)",
+    "separately commissioned payment/link/reminder/autopay execution and one-use provider guards",
+    "Owner guest claim-expiry decision",
+    "existing M6 reschedule/cancel/release and E1 service pricing dependencies"
+  ],
+  "holds": [
+    "booking/provider/autopay/financial execution OFF",
+    "Contact OFF",
+    "M0/WORK/0003 HOLD",
+    "Rewards v13 protected; Levels deferred"
+  ],
+  "schema_changed": false
+}
