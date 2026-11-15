@@ -1,0 +1,20 @@
+# M5 remaining commerce packages — source checkpoint
+
+Preserved validated candidate: `2a42be2f4dbb2853d0a3354cb73e04fa1ab82c8e` (eight scoped checks). Its branch/tree and clean status are unchanged. No prior eight-check suite rerun. Existing dirty primary/reference work remains excluded.
+
+- Invoice eligibility/receipt/readback **SOURCE READY**, `2c4ea516c12920c340db64bc14dcc324d39be7a9`. Exact Owner-reviewed native Draft Order/recipient/fingerprint; one durable spent operation in the existing agreement proposal; ACK separately persisted, authenticated native readback required; uncertain/lost ACK holds without resend; conflicting receipt quarantine. Canonical invoice.send OFF, no mutation transport implemented. Evidence: ../m5-invoice-20261115/README.md and changed-files.json.
+- Exact-owner native Order projection **SOURCE READY**, `8a9f4dcfe1abb916f5b9d54ca0b23efda11c9eed`. Existing signed customer list/query and My JILL parser connect to the same authorized native reader, exact immutable/customer/order association, strict public allowlist and existing account-scope lifecycle. OFF/denial, A/B, expiry/logout and pending-response races covered. No new auth, client, route, UI layout or order/fulfillment store. Evidence: ../m5-owned-order-20261115/README.md and changed-files.json.
+
+Focused tests and relevant security/architecture guards pass. Two bounded reruns are documented: invoice schema review added required nested Order read scope; customer list fixture was corrected to its exact signed revision after strict rejection. Neither changed assertions to force success or repeated unaffected suites. Actual mounted CustomOrders lifecycle passed once. The native Order query retains pinned schema evidence; invoice query validation against 2026-07 passed. No screenshots, full builds, previous candidate validation or broad suites repeated.
+
+## Next coherent integration point
+
+Exact source endpoint `8a9f4dcfe1abb916f5b9d54ca0b23efda11c9eed` extends the existing 26-commit candidate by its evidence checkpoint plus these two packages: **29 commits / 24 overlapping files**, all one existing ordered descendant chain. Manifest records exact parents, trees, files and patch digests. Tool milestone classification now recognizes invoice/Order work. PR #209 stylesheet hash unchanged. Overlaps remain successive canonical edits, with no competing selected-chain implementation to resolve. Do not reapply cumulative branch diffs.
+
+Next assemble a fresh disposable candidate at that exact endpoint and run one scoped integration validation focused on the new invoice/projection packages, signed customer read failure/transaction boundaries and affected compilation. Reuse unchanged M1–M4 and prior native reconciliation evidence. No new candidate was assembled or integration validation claimed in this checkpoint. M6 implementation has not begun.
+
+## Remaining M5 dependencies / holds
+
+No known missing dependency inside the two requested source packages. M5 overall is not declared complete: the updated source chain still needs its next independent integration checkpoint. Actual SDK invoice dispatch/ingress is deliberately absent/OFF, and runtime wiring must supply the existing authorized merchant SDK read context to signed customer enrichment. There is no credential/session fallback and no Owner decision is inferred to activate it. Genuine installed scopes/protected-data access, native invoice/readback behavior, lost-ACK operator resolution and Owner/Customer A/B/guest acceptance remain separately authorized WORK commissioning/release gates. An invoice or quote acceptance never proves payment; paid/native order observations never confirm an Events booking.
+
+Only the existing inert 0009 agreement proposal adds invoice receipts, outside migrations. No schema applied and no 0003 guard changed. All provider transports in tests are injected local fixtures. No real D1/provider/financial write, customer message, merge, push, release, publication or LIVE/KEEP operation. Contact/customer publication/decision and financial execution remain OFF. M0/0003/WORK HOLD; v13 protected and Levels deferred.

@@ -15,7 +15,7 @@ const commits=pins.map(sha=>{
  if(parent!==previous)throw Error('Nonlinear source chain: review separately');
  const files=git('diff','--name-only',parent,sha).trim().split('\n').filter(Boolean);
  const evidenceOnly=files.every(file=>file.startsWith('docs/'));
- const milestone=/Home|M0/.test(subject)?'M0':/Requests|chevron/.test(subject)?'M1':/Contact/.test(subject)?(/read dependencies/.test(subject)?'M2':'M3'):/quote|quotes|history/.test(subject)&&!/draft/i.test(subject)?'M4':/draft|Draft|Shopify|immutable native/i.test(subject)?'M5':'checkpoint/backlog';
+ const milestone=/Home|M0/.test(subject)?'M0':/Requests|chevron/.test(subject)?'M1':/Contact/.test(subject)?(/read dependencies/.test(subject)?'M2':'M3'):/quote|quotes|history/.test(subject)&&!/draft/i.test(subject)?'M4':/invoice|Orders|commerce|draft|Shopify|immutable native/i.test(subject)?'M5':'checkpoint/backlog';
  const row={sha,tree,parent,depends_on:previous,milestone,subject,evidence_only:evidenceOnly,files,
   patch_sha256:digest(git('diff','--binary',parent,sha))};previous=sha;return row;
 });

@@ -1,0 +1,22 @@
+{
+  "preserved_validated_candidate": "2a42be2f4dbb2853d0a3354cb73e04fa1ab82c8e",
+  "preserved_evidence": "7441734d4a7be2fa782ed5b9130eabb701b13534",
+  "next_source_endpoint": "8a9f4dcfe1abb916f5b9d54ca0b23efda11c9eed",
+  "ordered_commits": 29,
+  "overlapping_files": 24,
+  "manifest_sha256": "635159d013000476f6b2dff1e448a4dd2d4ae91b15a79378f6fb3eed270592c6",
+  "invoice_eligibility_receipt_readback": "SOURCE READY",
+  "exact_owner_native_order_projection": "SOURCE READY",
+  "next_candidate_assembled": false,
+  "new_consolidated_integration_validation_run": false,
+  "previous_eight_check_suite_repeated": false,
+  "selected_chain_conflicts": [],
+  "M5_overall": "IN PROGRESS pending new integration checkpoint and commissioning",
+  "M6_started": false,
+  "holds": [
+    "M0 runtime",
+    "0003 migration boundary",
+    "authenticated WORK acceptance"
+  ],
+  "execution": "All dispatch/financial/customer feature gates unchanged OFF"
+}

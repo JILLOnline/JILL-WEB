@@ -1,0 +1,20 @@
+{
+  "source_commit": "8a9f4dcfe1abb916f5b9d54ca0b23efda11c9eed",
+  "files": [
+    "backend/custom-order-account-read.mjs",
+    "docs/DOMAIN_OWNERSHIP.md",
+    "docs/evidence/m5-owned-order-20261115/README.md",
+    "docs/evidence/m5-owned-order-20261115/affected-guards.json",
+    "docs/evidence/m5-owned-order-20261115/lifecycle-tests.json",
+    "docs/evidence/m5-owned-order-20261115/tests-final.json",
+    "docs/evidence/m5-owned-order-20261115/tests-list-fixture-failure.json",
+    "docs/evidence/m5-owned-order-20261115/tests.json",
+    "extensions/jill-account-dashboard/src/pages/CustomOrders.jsx",
+    "scripts/test-work-owned-order-lifecycle.mjs",
+    "scripts/test-work-owned-order.mjs",
+    "services/jill-order-desk/work-order-read.mjs",
+    "services/jill-order-desk/work-quote-source-boundary.mjs",
+    "shared/customer-custom-orders.mjs",
+    "shared/work-owned-quote-preview.mjs"
+  ]
+}
