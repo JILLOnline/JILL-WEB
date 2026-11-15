@@ -10,6 +10,29 @@ export const WORK_DRAFT_ORDER_CREATE=`mutation JillWorkDraftCreate($input: Draft
     userErrors { field message }
   }
 }`;
+function boundCreateCommand({accepted,binding}){
+  const native=prepareAcceptedWorkDraftCalculation({accepted});
+  const stamp=workDraftOrderCorrelation({accepted});
+  // Copy only canonical native input + fixed stamp, never a caller's extra
+  // variables/notes. Taxes remain native; exact expected tax is in quote hash.
+  const input={...structuredClone(native.variables.input),
+    customAttributes:stamp.customAttributes.map(a=>({...a})),tags:[stamp.tag]};
+  const command=Object.freeze({shop:accepted.terms.shop,submission_id:accepted.terms.submission_id,
+    operation_id:accepted.operationId,quote_revision:accepted.terms.revision,quote_hash:accepted.hash,
+    input_sha256:native.input_sha256,address_sha256:native.address_sha256,
+    valid_until_ms:binding.valid_until_ms,query:WORK_DRAFT_ORDER_CREATE,
+    create_input_sha256:agreementHash({shop:accepted.terms.shop,operation_id:accepted.operationId,input}),
+    variables_json:JSON.stringify({input}),dispatch_enabled:false});
+  return command;
+}
+// Integrity only, not fresh-create eligibility or dispatch authorization.
+export function verifyWorkDraftCreateCommandIntegrity({accepted,bound,command,nowMs=Date.now()}={}){
+  const binding=verifyWorkDraftIntentBinding({bound,terms:accepted.terms,hash:accepted.hash,
+    operationId:accepted.operationId,nowMs});
+  const expected=boundCreateCommand({accepted,binding});
+  if(!command||Object.keys(expected).some(key=>command[key]!==expected[key]))throw Error('work_draft_command_changed');
+  return true;
+}
 export function composeWorkDraftCreateCommand({accepted,bound,nowMs=Date.now()}={}){
   const held=state=>Object.freeze({state,command:null,dispatch_enabled:false,
     can_create_order:false,can_invoice:false,can_charge_customer:false,can_book_event:false});
@@ -17,18 +40,7 @@ export function composeWorkDraftCreateCommand({accepted,bound,nowMs=Date.now()}=
     if(!['accepted_pending_event','event_confirmed'].includes(accepted.commerceState))return held('conflicting');
     const verified=verifyWorkDraftIntentBinding({bound,terms:accepted.terms,hash:accepted.hash,
       operationId:accepted.operationId,nowMs});
-    const native=prepareAcceptedWorkDraftCalculation({accepted});
-    const stamp=workDraftOrderCorrelation({accepted});
-    // Copy only canonical native input + fixed stamp, never a caller's extra
-    // variables/notes. Taxes remain native; exact expected tax is in quote hash.
-    const input={...structuredClone(native.variables.input),
-      customAttributes:stamp.customAttributes.map(a=>({...a})),tags:[stamp.tag]};
-    const command=Object.freeze({shop:accepted.terms.shop,submission_id:accepted.terms.submission_id,
-      operation_id:accepted.operationId,quote_revision:accepted.terms.revision,quote_hash:accepted.hash,
-      input_sha256:native.input_sha256,address_sha256:native.address_sha256,
-      valid_until_ms:verified.valid_until_ms,query:WORK_DRAFT_ORDER_CREATE,
-      create_input_sha256:agreementHash({shop:accepted.terms.shop,operation_id:accepted.operationId,input}),
-      variables_json:JSON.stringify({input}),dispatch_enabled:false});
+    const command=boundCreateCommand({accepted,binding:verified});
     return Object.freeze({state:'composed',command,dispatch_enabled:false,
       can_create_order:false,can_invoice:false,can_charge_customer:false,can_book_event:false});
   }catch{return held('conflicting');}

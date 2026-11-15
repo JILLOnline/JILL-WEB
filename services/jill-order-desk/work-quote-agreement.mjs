@@ -397,7 +397,11 @@ export async function advanceWorkCommerce({db,submissionId,
       return {state:'needs_reconciliation'};
     }
     try{id=(await createDraft({draftIntent,quoteHash:publication.quote_sha256,operationId:intent.operation_id})).id;}
-    catch{
+    catch(error){
+      if(error?.message==='work_draft_dispatch_conflict'){
+        await db.prepare("UPDATE jill_work_commerce_intents SET state='quarantined' WHERE shop=? AND submission_id=?").bind(SHOP,submissionId).run();
+        return {state:'quarantined'};
+      }
       await db.prepare("UPDATE jill_work_commerce_intents SET state='needs_reconciliation' WHERE shop=? AND submission_id=? AND state='creating_draft'").bind(SHOP,submissionId).run();
       return {state:'needs_reconciliation'};
     }

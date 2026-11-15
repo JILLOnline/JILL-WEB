@@ -206,6 +206,15 @@ export async function composeAuthorizedWorkDraftCreateCommand({enabled=false,req
       readAuthorizedSource:()=>canonicalSource({binding,submissionId,sourceRevision,now,makeNonce})});
     const permission=await readWorkMerchantPermission({db,session,action:'quote.calculate'});
     if(!permission.allowed||permission.role!=='owner'||permission.staffId!==accepted.staffId)return held('unavailable');
-    return composeWorkDraftCreateCommand({accepted,bound,nowMs:now()});
+    const composed=composeWorkDraftCreateCommand({accepted,bound,nowMs:now()});
+    return composed.state==='composed'?Object.freeze({...composed,binding:bound}):composed;
   }catch{return held('unavailable');}
+}
+
+// Server-only loader shared by post-claim verification and authenticated reads.
+// The source bridge performs a fresh challenged canonical owner/revision read.
+export function readWorkAcceptedDraftSource({db,submissionId,quoteRevision,operationId,sourceRevision,binding,
+ now=Date.now,makeNonce=()=>randomBytes(24).toString('base64url')}={}){
+ return readAcceptedWorkQuoteForDraft({db,submissionId,revision:quoteRevision,operationId,nowMs:now(),
+  readAuthorizedSource:()=>canonicalSource({binding,submissionId,sourceRevision,now,makeNonce})});
 }

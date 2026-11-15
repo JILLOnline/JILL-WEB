@@ -30,7 +30,7 @@ export const WORK_DRAFT_ORDER_FIND=`query JillWorkDraftFind($query: String!) {
 const outcome=(state,draft=null)=>Object.freeze({state,draft,
  can_create_order:false,can_invoice:false,can_charge_customer:false,can_book_event:false});
 const fail=state=>{throw Error(state);};
-function verifyIdentity(result){
+export function verifyWorkAdminIdentity(result){
  if(typeof result.data?.shop?.myshopifyDomain!=='string'||
   typeof result.data.shop.currencyCode!=='string'||typeof result.data.currentAppInstallation?.app?.apiKey!=='string')fail('upstream_unavailable');
  if(result.data.shop.myshopifyDomain!==SHOP)fail('wrong_shop');
@@ -39,10 +39,13 @@ function verifyIdentity(result){
 }
 // Stream and time bounds apply to both SDK response headers and body; a
 // partial/failed GraphQL response is never absence and raw errors never escape.
-async function query(admin,operation,variables,deadlineMs){
- const controller=new AbortController();let timer,reader;
- try{return await Promise.race([(async()=>{
-  const response=await admin.graphql(operation,{variables,tries:1,signal:controller.signal});
+// Shared bounded response parsing performs no I/O or authorization itself.
+export async function readWorkAdminJsonResponse(response,{signal}={}){
+ let reader;
+ const cancel=()=>{reader?.cancel().catch(()=>{});};
+ if(signal?.aborted)fail('upstream_unavailable');
+ signal?.addEventListener('abort',cancel,{once:true});
+ try{
   if(response?.status===401||response?.status===403)fail('permission_denied');
   if(!response?.ok)fail('upstream_unavailable');
   const length=response.headers?.get('content-length');
@@ -59,7 +62,16 @@ async function query(admin,operation,variables,deadlineMs){
    fail('upstream_unavailable');
   }
   if(!result?.data)fail('upstream_unavailable');return result;
- })(),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reader?.cancel().catch(()=>{});reject(Error('upstream_unavailable'));},deadlineMs);})]);}
+ }finally{signal?.removeEventListener('abort',cancel);cancel();}
+}
+// Reusable read-only SDK transport. Mutation documents cannot use this path.
+export async function readWorkAdminQuery(admin,operation,variables,deadlineMs=10000){
+ if(typeof operation!=='string'||!/^\s*query\b/.test(operation)||/\b(?:mutation|subscription)\b/.test(operation)||
+   !Number.isSafeInteger(deadlineMs)||deadlineMs<1||deadlineMs>10000)fail('upstream_unavailable');
+ const controller=new AbortController();let timer;
+ try{return await Promise.race([(async()=>readWorkAdminJsonResponse(
+   await admin.graphql(operation,{variables,tries:1,signal:controller.signal}),{signal:controller.signal}))(),
+   new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('upstream_unavailable'));},deadlineMs);})]);}
  finally{clearTimeout(timer);controller.abort();}
 }
 function projectDraft({draft,accepted,expectedId,nowMs}){
@@ -114,16 +126,16 @@ export async function readAuthorizedWorkDraftOrder({enabled=false,request,authen
  const access=await authorize();
  if(!access.allowed||access.role!=='owner')return outcome(access.code==='authority_unavailable'?'upstream_unavailable':'permission_denied');
  try{
-  const identity=await query(sdk.admin,WORK_QUOTE_SHOP_QUERY,{},deadlineMs);verifyIdentity(identity);
+  const identity=await readWorkAdminQuery(sdk.admin,WORK_QUOTE_SHOP_QUERY,{},deadlineMs);verifyWorkAdminIdentity(identity);
   const accepted=structuredClone(await readExpected());
   if(!['creating_draft','needs_reconciliation','draft_linked'].includes(accepted.commerceState))fail('mismatch');
   prepareAcceptedWorkDraftCalculation({accepted});
   const expectedId=accepted.draftGid;
   if(expectedId!==null&&!GID.test(expectedId||''))fail('mismatch');
   const correlation=workDraftOrderCorrelation({accepted});
-  const result=await query(sdk.admin,expectedId?WORK_DRAFT_ORDER_READ:WORK_DRAFT_ORDER_FIND,
+  const result=await readWorkAdminQuery(sdk.admin,expectedId?WORK_DRAFT_ORDER_READ:WORK_DRAFT_ORDER_FIND,
    expectedId?{id:expectedId}:{query:'tag:"'+correlation.tag+'"'},deadlineMs);
-  verifyIdentity(result);
+  verifyWorkAdminIdentity(result);
   let draft;
   if(expectedId){if(!Object.hasOwn(result.data,'draftOrder'))fail('upstream_unavailable');draft=result.data.draftOrder;}
   else{

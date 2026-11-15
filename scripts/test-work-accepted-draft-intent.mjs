@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {dispatchAuthorizedWorkDraftOrder,verifyWorkDraftDispatchClaim} from '../services/jill-order-desk/work-draft-order-dispatch.mjs';
+import {JILL_MERCHANT_ACTIONS} from '../backend/jill-merchant-policy.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {createHmac} from 'node:crypto';
@@ -96,6 +98,27 @@ assert.equal(customAttributes.find(a=>a.key==='jill_quote_hash').value,f.frozen.
 assert.doesNotMatch(command.variables_json,/PRIVATE|internal_cost|staff|margin|credential|source_sha256|reservation_id/);
 assert.equal(composeWorkDraftCreateCommand({accepted,bound:ready,nowMs:NOW}).command.create_input_sha256,command.create_input_sha256);
 assert.equal((await composeAuthorized(args(f))).command.create_input_sha256,command.create_input_sha256);
+// Closed canonical policy cannot be overridden by injected transports/options.
+assert.equal(JILL_MERCHANT_ACTIONS['draft.create'].enabled,false);
+assert.equal((await dispatchAuthorizedWorkDraftOrder({enabled:false})).state,'not_enabled');
+const traffic=nativeCalls+proofCalls+historyCalls;
+const blocked=await Promise.all([1,2,3].map(()=>dispatchAuthorizedWorkDraftOrder({...args(f),
+ permission:{allowed:true},policy:{enabled:true},dispatch_enabled:true})));
+assert(blocked.every(x=>x.state==='policy_off'&&x.dispatch_enabled===false));
+assert.equal(nativeCalls+proofCalls+historyCalls,traffic,'OFF policy does not touch private proof, calculation, claim or SDK mutation');
+assert.equal(sql.prepare('SELECT state FROM jill_work_commerce_intents WHERE submission_id=?').get(f.id).state,'accepted_pending_event');
+assert.equal((await dispatchAuthorizedWorkDraftOrder({...args(f),authenticate:{admin:async()=>{throw Error('unauthenticated');}}})).state,'permission_denied');
+assert.equal((await dispatchAuthorizedWorkDraftOrder({...args(f),authenticate:{admin:async()=>({session:{...session,isOnline:false},admin})}})).state,'permission_denied');
+const freshClaim={...accepted,commerceState:'creating_draft',draftGid:null};
+assert.equal(verifyWorkDraftDispatchClaim({accepted:freshClaim,bound:ready,command,nowMs:NOW}),true);
+for(const mutate of [a=>a.commerceState='needs_reconciliation',a=>a.commerceState='draft_linked',
+ a=>a.draftGid='gid://shopify/DraftOrder/111',a=>a.operationId=op(999),a=>a.hash='f'.repeat(64)]){
+ const changed=structuredClone(freshClaim);mutate(changed);
+ assert.throws(()=>verifyWorkDraftDispatchClaim({accepted:changed,bound:ready,command,nowMs:NOW}),/work_draft_dispatch_conflict/);
+}
+assert.throws(()=>verifyWorkDraftDispatchClaim({accepted:freshClaim,bound:ready,command:{...command,shop:'foreign.myshopify.com'},nowMs:NOW}),/work_draft_dispatch_conflict/);
+assert.throws(()=>verifyWorkDraftDispatchClaim({accepted:freshClaim,bound:ready,command,nowMs:NOW+31000}),/work_draft_dispatch_conflict/);
+
 await assert.rejects(()=>composeAuthorized({...args(f),authenticate:{admin:async()=>({session:{...session,isOnline:false},admin})}}));
 for(const mutate of [b=>b.state='pending',b=>b.acceptance.confirmed=false,b=>b.acceptance.operation_id=op(999),
  b=>b.intent.quote_revision=2,b=>b.intent.customer_gid='gid://shopify/Customer/222',
@@ -188,6 +211,11 @@ const wrongEngine={...engine,submissionId:wrong.id,readDraftIntent:async()=>wron
  readDraft:async()=>({...actual(wrong,'gid://shopify/DraftOrder/222'),customer_gid:'gid://shopify/Customer/222'})};
 assert.equal((await advanceWorkCommerce(wrongEngine)).state,'quarantined');assert.equal((await inspect(args(wrong))).state,'conflicting');
 assert.equal((await advanceWorkCommerce(wrongEngine)).state,'quarantined');assert.equal(wrongCreates,1);
+// Conflicting private dispatch proof is quarantined in the existing owner.
+const conflictFixture=await fixture('dispatch-conflict',7),conflictReady=await inspect(args(conflictFixture));
+assert.equal((await advanceWorkCommerce({...engine,submissionId:conflictFixture.id,readDraftIntent:async()=>conflictReady,
+ createDraft:async()=>{throw Error('work_draft_dispatch_conflict');}})).state,'quarantined');
+assert.equal((await dispatchAuthorizedWorkDraftOrder(args(f))).state,'policy_off','restart with an already linked/spent operation cannot dispatch');
 // Freshness can expire while the atomic claim is outstanding. Consume safely
 // into reconciliation without executing the simulated external create.
 const aged=await fixture('claim-expiry',4),agedPrepared=await inspect(args(aged));let agedCreates=0;
@@ -209,5 +237,6 @@ await assert.rejects(()=>readAcceptedWorkQuoteForDraft({db,submissionId:race.id,
  readAuthorizedSource:async()=>sources.get(race.id),nowMs:NOW}),/draft_conflict/);
 assert(sql.prepare('SELECT count(*) n FROM jill_work_commerce_links WHERE order_gid IS NOT NULL').get().n===0);
 sql.close();
+console.log('PASS controlled dispatch eligibility: canonical draft.create OFF cannot be overridden, zero SDK/claim activity, exact fresh claim integrity, spent/expired/mismatched rejection and conflict quarantine; mutation arm remains unactivated.');
 console.log('PASS source-only create-command composition: exact allowlisted native input/correlation, immutable operation/payload, stale/unauthorized/unsupported denial, dispatch OFF; ACK observed ID requires readback, failures retain one spent claim.');
 console.log('PASS accepted agreement → immutable native draft intent: signed acceptance, canonical owner/hash/current revision, fresh exact Shopify preflight, privacy allowlist, stable retry identity; existing single-create claim, lost-response/empty-search holds, concurrent link/readback, expired-claim and late-ID quarantine; only local simulated creates, no provider/invoice/payment/booking execution.');

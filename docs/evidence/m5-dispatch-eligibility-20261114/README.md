@@ -1,0 +1,7 @@
+# M5 controlled dispatch — SOURCE READY
+
+Private default-OFF composition reuses canonical merchant policy, immutable native command, atomic durable claim and concrete authenticated readback. The canonical `draft.create` OFF policy is checked before preparation/claim/SDK and again inside the private single-use callback. Caller policy/transport/permission claims cannot override it. Fresh challenged source ownership is read again after claiming. The exact original operation, current agreement, native input fingerprint, verified calculation lease, WORK store/app and Owner authorization must all match. Spent/restarted attempts remain readback-only; no reset or replacement. Conflicts quarantine. ACK is only an observed ID; authenticated readback remains the confirmation authority. SDK requests have one attempt and bounded abortable responses.
+
+Focused intent/command/dispatch suite PASS; concrete Draft Order readback PASS. Account architecture and Custom Order contract guards PASS. Raw test stdout is retained alongside this file. The final intent suite was rerun after replacing a retained source proof with fresh canonical source verification; unrelated tests were not repeated.
+
+The future policy-ON mutation arm is wired but intentionally cannot execute under current policy and has not been provider/runtime certified. No actual external operations occurred. No route/flag/manifest/schema/Rewards change. M0 runtime, 0003 and authenticated WORK acceptance HOLD; Contact, publication and customer operations OFF.
