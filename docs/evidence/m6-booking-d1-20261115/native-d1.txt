@@ -12,12 +12,12 @@
   }
 
 
-✘ [ERROR] Would have written: 
+✘ [ERROR] Would have written:
 
   --- 2026-11-15T17:29:25.800Z debug
   🪵  Writing logs to "<user-home>/.config/.wrangler/logs/wrangler-2026-11-15_17-29-25_399.log"
   ---
-  
+
 
 
 🪵  Logs were written to "<user-home>/.config/.wrangler/logs/wrangler-2026-11-15_17-29-25_399.log"
