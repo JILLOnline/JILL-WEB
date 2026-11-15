@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {randomUUID} from 'node:crypto';
 import {createTestHarness} from 'wrangler';
+import {prepareWorkQuoteCalculation} from '../../work-quote-calculation.mjs';
+import {prepareAcceptedWorkDraftIntent} from '../../work-quote-commerce-handoff.mjs';
 import {freezeWorkQuote,publishWorkQuote as publishAgreement,acceptWorkQuote,advanceWorkCommerce,
   agreementHash,reconcileWorkOrder,readOwnedWorkQuote,normalizeWorkQuoteAddress} from '../../work-quote-agreement.mjs';
 
@@ -19,6 +21,11 @@ const calculation={shop:SHOP,customer_gid:GID,currency:'USD',
   lines:[{variant_id:'gid://shopify/ProductVariant/111',quantity:2,subtotal_cents:1000,options:'Blue, purple'}],
   fulfillment:'pickup',shipping_cents:0,tax_cents:0,discount_cents:100,total_cents:900,
   reward:{reservation_id:'jill:reward:local-111',code:'LOCAL_REWARD',discount_cents:100,policy:'universal_v1'}};
+const inputHash=c=>prepareWorkQuoteCalculation({customer_gid:c.customer_gid,
+  lines:c.lines.map(line=>({variant_id:line.variant_id,quantity:line.quantity,
+    unit_price_cents:line.subtotal_cents/line.quantity,options:line.options})),
+  fulfillment:c.fulfillment,address:c.address,shipping:{title:c.shipping_title,amount_cents:c.shipping_cents},reward:c.reward}).input_sha256;
+calculation.input_sha256=inputHash(calculation);
 const publishWorkQuote=args=>publishAgreement({...args,readAuthorizedSource:async()=>source,now:()=>now});
 const freeze=(revision=1,overrides={})=>freezeWorkQuote({submissionId:ID,revision,source,
   calculation,expiresAtMs:now+3600000,nowMs:now,staffId:'123',...overrides});
@@ -37,7 +44,9 @@ try{
   assert.throws(()=>freeze(1,{calculation:{...calculation,calculated_at_ms:now-31000}}),/calculation_unverified/);
   assert.throws(()=>freeze(1,{calculation:{...calculation,address:{...address,city:'Changed'}}}),/delivery_unverified/);
   const changedAddress={...address,address2:'Suite 2'};
-  const q2=freeze(2,{calculation:{...calculation,address:changedAddress,address_sha256:agreementHash(changedAddress)}});
+  const changedCalculation={...calculation,address:changedAddress,address_sha256:agreementHash(changedAddress)};
+  changedCalculation.input_sha256=inputHash(changedCalculation);
+  const q2=freeze(2,{calculation:changedCalculation});
   await publishWorkQuote({db,frozen:q2,operationId:randomUUID(),expectedRevision:1});
   const displayed=await readOwnedWorkQuote(read);
   assert.equal(displayed.state,'available');assert.equal(displayed.quote.revision,2);
@@ -84,12 +93,22 @@ try{
   await assert.rejects(()=>publishWorkQuote({db,frozen:freeze(3),operationId:randomUUID(),expectedRevision:2}),/revision_changed/);
   let creates=0,eventConfirmed=false,found=false;
   const args={db,submissionId:ID,nowMs:now,authorizeStaff:async()=>true,
-    confirmPublicAcceptance:async()=>({confirmed:eventConfirmed,operation_id:receipt.operation_id,
-      submission_id:ID,quote_hash:q2.hash}),
+    readDraftIntent:async({submissionId,operationId,revision,hash})=>{
+      if(!eventConfirmed)return {state:'pending'};
+      const row=await db.prepare('SELECT terms_json FROM jill_work_quote_publications WHERE submission_id=? AND revision=?')
+        .bind(submissionId,revision).first();
+      const t=JSON.parse(row.terms_json);
+      const bound=prepareAcceptedWorkDraftIntent({accepted:{terms:t,hash,staffId:'123',operationId,commerceState:'event_confirmed'},
+        calculation:{...calculation,input_sha256:t.calculation_input_sha256,address:t.address,
+          address_sha256:t.address_sha256,shipping_title:t.shipping_title},nowMs:now});
+      return {...bound,acceptance:{confirmed:true,operation_id:operationId,submission_id:submissionId,
+        quote_revision:revision,quote_hash:hash,customer_gid:GID,source_revision:t.source_revision,
+        source_sha256:t.source_sha256,event_revision:t.source_revision+1}};
+    },
     createDraft:async()=>{creates++;throw Error('Timed out AFTER Shopify created draft');},
     findDrafts:async()=>found?[{id:'gid://shopify/DraftOrder/111'}]:[],
     readDraft:async()=>({customer_gid:GID,quote_hash:q2.hash,submission_id:ID,
-      operation_id:receipt.operation_id,input_sha256:calculation.input_sha256,
+      operation_id:receipt.operation_id,input_sha256:q2.terms.calculation_input_sha256,
       address_sha256:q2.terms.address_sha256,currency:'USD',totals:q2.terms.totals,
       address:q2.terms.address,shipping_title:q2.terms.shipping_title,fulfillment:q2.terms.fulfillment,
       lines:q2.terms.lines,reward:q2.terms.reward})};
@@ -133,8 +152,7 @@ try{
       currency:t.currency,totals:t.totals,lines:t.lines,reward:t.reward,address:t.address,
       shipping_title:t.shipping_title,fulfillment:t.fulfillment};
     change(actual);let calls=0;
-    const mismatch={...args,submissionId,confirmPublicAcceptance:async()=>({confirmed:true,
-      operation_id:operationId,submission_id:submissionId,quote_hash:frozen.hash}),
+    const mismatch={...args,submissionId,
       createDraft:async()=>{calls++;return {id:'gid://shopify/DraftOrder/'+(222+index)};},readDraft:async()=>actual};
     assert.equal((await advanceWorkCommerce(mismatch)).state,'quarantined');
     assert.equal((await advanceWorkCommerce(mismatch)).state,'quarantined');

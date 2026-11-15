@@ -281,10 +281,44 @@ export async function reconcileWorkQuoteDecisionHistory({enabled=false,db,submis
   if(head.revision!==quoteRevision)state='stale';
   return model(state,{...context,current_revision:head.revision,event_revision:eventRevision});
 }
+// Private accepted-snapshot read for draft preparation. Signed history and
+// verified merchant authority are composed by the existing source boundary.
+export async function readAcceptedWorkQuoteForDraft({db,submissionId,revision,operationId,
+  readAuthorizedSource,nowMs=Date.now()}={}){
+  key(submissionId,operationId);
+  if(!integer(revision,100)||revision<1)deny('acceptance_unverified');
+  const source=await readAuthorizedSource({submissionId});
+  if(!GID.test(source?.customer_gid)||!HASH.test(source.sha256)||
+    !integer(source.revision,100)||source.revision<1)deny('owner_unverified');
+  const row=await first(db,`SELECT p.*,i.state AS commerce_state,i.draft_gid,
+    l.draft_gid AS linked_draft_gid,l.quote_sha256 AS linked_hash
+    FROM jill_work_quote_publications p JOIN jill_work_quote_heads h
+    ON p.shop=h.shop AND p.submission_id=h.submission_id AND p.revision=h.revision
+    JOIN jill_work_quote_acceptances a ON a.shop=p.shop AND a.submission_id=p.submission_id
+    AND a.quote_revision=p.revision AND a.quote_sha256=p.quote_sha256 AND a.customer_gid=p.customer_gid
+    JOIN jill_work_quote_decisions d ON d.shop=a.shop AND d.submission_id=a.submission_id
+    AND d.quote_revision=a.quote_revision AND d.quote_sha256=a.quote_sha256
+    AND d.customer_gid=a.customer_gid AND d.operation_id=a.operation_id AND d.decision='accept'
+    JOIN jill_work_commerce_intents i ON i.shop=a.shop AND i.submission_id=a.submission_id AND i.operation_id=a.operation_id
+    LEFT JOIN jill_work_commerce_links l ON l.shop=p.shop AND l.submission_id=p.submission_id
+    WHERE p.shop=? AND p.submission_id=? AND p.revision=? AND p.customer_gid=? AND a.operation_id=?`,
+    SHOP,submissionId,revision,source.customer_gid,operationId);
+  if(!row)deny('acceptance_unverified');
+  const terms=verifiedStoredTerms(row,submissionId,source.customer_gid);
+  if(source.sha256!==terms.source_sha256||source.revision<terms.source_revision)deny('owner_unverified');
+  if(!['accepted_pending_event','event_confirmed','creating_draft','needs_reconciliation','draft_linked'].includes(row.commerce_state))
+    deny('draft_conflict');
+  if(!Number.isSafeInteger(nowMs)||
+    (['accepted_pending_event','event_confirmed'].includes(row.commerce_state)&&terms.expires_at_ms<=nowMs))
+    deny('stale_or_expired_quote');
+  if(row.commerce_state==='draft_linked'&&(row.linked_draft_gid!==row.draft_gid||row.linked_hash!==row.quote_sha256||!/^gid:\/\/shopify\/DraftOrder\/[1-9][0-9]*$/.test(row.linked_draft_gid||'')))deny('draft_conflict');
+  return {terms,hash:row.quote_sha256,staffId:row.staff_id,operationId,
+    commerceState:row.commerce_state,draftGid:row.linked_draft_gid??null};
+}
 // One creation claim per request. A lost create response ALWAYS holds. Neither
 // timeout nor a Shopify search returning zero is permission to create again.
-export async function advanceWorkCommerce({db,submissionId,confirmPublicAcceptance,
-  authorizeStaff,createDraft,readDraft,findDrafts,reconcileOnly=false,nowMs=Date.now()}={}){
+export async function advanceWorkCommerce({db,submissionId,
+  authorizeStaff,createDraft,readDraft,findDrafts,readDraftIntent,reconcileOnly=false,nowMs=Date.now(),now=()=>nowMs}={}){
   if(!ID.test(submissionId||''))deny('invalid_key');
   const intent=await first(db,'SELECT * FROM jill_work_commerce_intents WHERE shop=? AND submission_id=?',SHOP,submissionId);
   if(!intent)deny('acceptance_missing');
@@ -301,9 +335,37 @@ export async function advanceWorkCommerce({db,submissionId,confirmPublicAcceptan
   // Expiry blocks a new external create, never read-back of an already claimed create.
   if(terms.expires_at_ms<=nowMs&&['accepted_pending_event','event_confirmed'].includes(state))
     return {state:'needs_reconciliation',reason:'quote_expired'};
+  let draftIntent,draftValidUntil,boundAcceptance;
+  // Fresh claims require verified signed acceptance and native preflight
+  // before either event confirmation or the existing irreversible claim.
+  if(['accepted_pending_event','event_confirmed'].includes(state)){
+    if(reconcileOnly)return {state};
+    if(typeof readDraftIntent!=='function')return {state,reason:'draft_intent_unverified'};
+    try{
+      const prepared=await readDraftIntent({submissionId,operationId:intent.operation_id,
+        revision:publication.revision,hash:publication.quote_sha256});
+      draftIntent=prepared?.intent?Object.freeze(structuredClone(prepared.intent)):null;
+      draftValidUntil=prepared?.valid_until_ms;
+      boundAcceptance=prepared?.acceptance?Object.freeze(structuredClone(prepared.acceptance)):null;
+      if(prepared?.state!=='not_attempted'||!draftIntent||
+        Object.keys(draftIntent).some(k=>!['shop','submission_id','operation_id','quote_revision','quote_hash','customer_gid','input_sha256','address_sha256','shopify_input_json'].includes(k))||
+        boundAcceptance?.confirmed!==true||boundAcceptance.operation_id!==intent.operation_id||
+        boundAcceptance.submission_id!==submissionId||boundAcceptance.quote_revision!==publication.revision||
+        boundAcceptance.quote_hash!==publication.quote_sha256||boundAcceptance.customer_gid!==terms.customer_gid||
+        boundAcceptance.source_sha256!==terms.source_sha256||boundAcceptance.source_revision!==terms.source_revision||
+        !Number.isSafeInteger(boundAcceptance.event_revision)||boundAcceptance.event_revision<=terms.source_revision||
+        boundAcceptance.event_revision>100||draftIntent.shop!==SHOP||draftIntent.submission_id!==submissionId||
+        draftIntent.operation_id!==intent.operation_id||draftIntent.quote_revision!==publication.revision||
+        draftIntent.quote_hash!==publication.quote_sha256||draftIntent.customer_gid!==terms.customer_gid||
+        draftIntent.input_sha256!==terms.calculation_input_sha256||
+        draftIntent.address_sha256!==terms.address_sha256||
+        !Number.isSafeInteger(prepared.valid_until_ms)||prepared.valid_until_ms<=now()||
+        agreementHash({shop:SHOP,input:JSON.parse(draftIntent.shopify_input_json)})!==terms.calculation_input_sha256)
+        return {state,reason:'draft_intent_unverified'};
+    }catch{return {state,reason:'draft_intent_unverified'};}
+  }
   if(state==='accepted_pending_event'){
-    const event=await confirmPublicAcceptance({submissionId,operationId:intent.operation_id,
-      quoteHash:publication.quote_sha256,sourceRevision:publication.source_revision});
+    const event=boundAcceptance;
     if(event?.confirmed!==true||event.operation_id!==intent.operation_id||
       event.submission_id!==submissionId||event.quote_hash!==publication.quote_sha256)return {state};
     await db.prepare("UPDATE jill_work_commerce_intents SET state='event_confirmed' WHERE shop=? AND submission_id=? AND state='accepted_pending_event'").bind(SHOP,submissionId).run();
@@ -311,9 +373,15 @@ export async function advanceWorkCommerce({db,submissionId,confirmPublicAcceptan
   }
   let id=null;
   if(state==='event_confirmed'&&!reconcileOnly){
+    if(terms.expires_at_ms<=now())return {state:'needs_reconciliation',reason:'quote_expired'};
+    if(draftIntent&&draftValidUntil<=now())return {state:'event_confirmed',reason:'draft_intent_unverified'};
     const claimed=await db.prepare("UPDATE jill_work_commerce_intents SET state='creating_draft' WHERE shop=? AND submission_id=? AND state='event_confirmed'").bind(SHOP,submissionId).run();
     if(claimed.meta.changes!==1)return {state:'processing'};
-    try{id=(await createDraft({terms,quoteHash:publication.quote_sha256,operationId:intent.operation_id})).id;}
+    if(draftIntent&&(terms.expires_at_ms<=now()||draftValidUntil<=now())){
+      await db.prepare("UPDATE jill_work_commerce_intents SET state='needs_reconciliation' WHERE shop=? AND submission_id=? AND state='creating_draft'").bind(SHOP,submissionId).run();
+      return {state:'needs_reconciliation'};
+    }
+    try{id=(await createDraft({draftIntent,quoteHash:publication.quote_sha256,operationId:intent.operation_id})).id;}
     catch{
       await db.prepare("UPDATE jill_work_commerce_intents SET state='needs_reconciliation' WHERE shop=? AND submission_id=? AND state='creating_draft'").bind(SHOP,submissionId).run();
       return {state:'needs_reconciliation'};
@@ -328,7 +396,13 @@ export async function advanceWorkCommerce({db,submissionId,confirmPublicAcceptan
   }else return {state};
   if(!/^gid:\/\/shopify\/DraftOrder\/[1-9][0-9]*$/.test(id||''))deny('invalid_draft_reference');
   // Store the observed external ID even if read-back fails, for recovery.
-  await db.prepare('UPDATE jill_work_commerce_intents SET draft_gid=? WHERE shop=? AND submission_id=?').bind(id,SHOP,submissionId).run();
+  await db.prepare("UPDATE jill_work_commerce_intents SET draft_gid=? WHERE shop=? AND submission_id=? AND (draft_gid IS NULL OR draft_gid=?)")
+    .bind(id,SHOP,submissionId,id).run();
+  const observed=await first(db,'SELECT draft_gid FROM jill_work_commerce_intents WHERE shop=? AND submission_id=?',SHOP,submissionId);
+  if(observed?.draft_gid!==id){
+    await db.prepare("UPDATE jill_work_commerce_intents SET state='quarantined' WHERE shop=? AND submission_id=?").bind(SHOP,submissionId).run();
+    return {state:'quarantined'};
+  }
   let actual;
   try{actual=await readDraft(id);}catch{return {state:'needs_reconciliation'};}
   if(actual?.customer_gid!==terms.customer_gid||actual.quote_hash!==publication.quote_sha256||
@@ -344,9 +418,15 @@ export async function advanceWorkCommerce({db,submissionId,confirmPublicAcceptan
     return {state:'quarantined'};
   }
   await db.batch([
-    db.prepare('INSERT INTO jill_work_commerce_links VALUES (?,?,?,?,?)').bind(SHOP,submissionId,id,null,publication.quote_sha256),
-    db.prepare("UPDATE jill_work_commerce_intents SET state='draft_linked' WHERE shop=? AND submission_id=?").bind(SHOP,submissionId),
+    db.prepare('INSERT INTO jill_work_commerce_links VALUES (?,?,?,?,?) ON CONFLICT(shop,submission_id) DO NOTHING').bind(SHOP,submissionId,id,null,publication.quote_sha256),
+    db.prepare("UPDATE jill_work_commerce_intents SET state='draft_linked' WHERE shop=? AND submission_id=? AND state!='quarantined' AND EXISTS (SELECT 1 FROM jill_work_commerce_links WHERE shop=? AND submission_id=? AND draft_gid=? AND quote_sha256=?)").bind(SHOP,submissionId,SHOP,submissionId,id,publication.quote_sha256),
   ]);
+  const linked=await first(db,'SELECT * FROM jill_work_commerce_links WHERE shop=? AND submission_id=?',SHOP,submissionId);
+  const latest=await first(db,'SELECT state FROM jill_work_commerce_intents WHERE shop=? AND submission_id=?',SHOP,submissionId);
+  if(linked?.draft_gid!==id||linked.quote_sha256!==publication.quote_sha256||latest?.state!=='draft_linked'){
+    await db.prepare("UPDATE jill_work_commerce_intents SET state='quarantined' WHERE shop=? AND submission_id=?").bind(SHOP,submissionId).run();
+    return {state:'quarantined'};
+  }
   return {state:'draft_linked',draft_gid:id};
 }
 

@@ -2,6 +2,7 @@
 // No route, network, D1 reads/writes, invoice, checkout, or order creation.
 // Inputs MUST already be verified by existing Owner + canonical source readers;
 // a successful result never grants authorization or publication.
+import {agreementHash,freezeWorkQuote} from './work-quote-agreement.mjs';
 import {hydrateVerifiedWorkQuoteWorksheet}
   from './work-quote-restore-model.mjs';
 import {prepareWorkQuoteCalculation}
@@ -119,4 +120,43 @@ export function inspectWorkQuoteCommerceHandoff({
       can_publish:false,can_invoice:false,can_create_order:false,
     });
   }catch{return hold('native_quote_input_unverified');}
+}
+
+// Reuse the native calculation input owner, not an independent order builder.
+// `accepted` is the private result of readAcceptedWorkQuoteForDraft, never UI
+// data. Restore only the native input covered by its original fingerprint.
+export function prepareAcceptedWorkDraftCalculation({accepted}={}){
+  const {terms:t,hash,operationId}=accepted;
+  if(agreementHash(t)!==hash||t.version!==2||
+    !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(operationId))throw Error();
+  const prepared=prepareWorkQuoteCalculation({customer_gid:t.customer_gid,
+    lines:t.lines.map(line=>({variant_id:line.variant_id,quantity:line.quantity,
+      unit_price_cents:line.subtotal_cents/line.quantity,options:line.options})),
+    fulfillment:t.fulfillment,address:t.address,
+    shipping:{title:t.shipping_title,amount_cents:t.totals.shipping_cents},reward:t.reward});
+  if(prepared.input_sha256!==t.calculation_input_sha256||prepared.address_sha256!==t.address_sha256)throw Error();
+  return prepared;
+}
+// Provider input is immutable JSON; correlation never becomes Shopify input.
+export function prepareAcceptedWorkDraftIntent({accepted,calculation,nowMs=Date.now()}={}){
+  try{
+    const {terms:t,hash,operationId,staffId,commerceState}=accepted;
+    if(!['accepted_pending_event','event_confirmed','creating_draft','needs_reconciliation','draft_linked'].includes(commerceState))throw Error();
+    const prepared=prepareAcceptedWorkDraftCalculation({accepted});
+    const recovery=['creating_draft','needs_reconciliation','draft_linked'].includes(commerceState);
+    if(!recovery){
+      const frozen=freezeWorkQuote({submissionId:t.submission_id,revision:t.revision,
+        source:{customer_gid:t.customer_gid,revision:t.source_revision,sha256:t.source_sha256},
+        calculation,expiresAtMs:t.expires_at_ms,nowMs,staffId});
+      if(frozen.hash!==hash)throw Error();
+    }
+    return Object.freeze({state:commerceState==='draft_linked'?'confirmed':recovery?'pending':'not_attempted',
+      intent:Object.freeze({shop:t.shop,submission_id:t.submission_id,operation_id:operationId,
+        quote_revision:t.revision,quote_hash:hash,customer_gid:t.customer_gid,
+        input_sha256:prepared.input_sha256,address_sha256:prepared.address_sha256,
+        shopify_input_json:JSON.stringify(prepared.variables.input)}),
+      valid_until_ms:recovery?null:Math.min(t.expires_at_ms,calculation.calculated_at_ms+30000),
+      can_create_order:false,can_invoice:false,can_charge_customer:false,can_book_event:false});
+  }catch{return Object.freeze({state:'conflicting',intent:null,valid_until_ms:null,
+    can_create_order:false,can_invoice:false,can_charge_customer:false,can_book_event:false});}
 }

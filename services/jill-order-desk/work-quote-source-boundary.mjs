@@ -2,9 +2,11 @@
 // Configuration and frozen snapshots come from server-owned modules, never a
 // browser request body. The signed Google owner ledger remains source authority.
 import {randomBytes} from 'node:crypto';
+import {calculateAuthorizedWorkQuote} from './work-quote-calculation.mjs';
+import {prepareAcceptedWorkDraftIntent,prepareAcceptedWorkDraftCalculation} from './work-quote-commerce-handoff.mjs';
 import {readWorkGoogleQaOwnerBinding} from './work-google-owner-binding.mjs';
 import {readWorkMerchantPermission} from './merchant-access.mjs';
-import {publishWorkQuote,readOwnedWorkQuote,recordWorkQuoteDecision,reconcileWorkQuoteDecisionHistory} from './work-quote-agreement.mjs';
+import {publishWorkQuote,readOwnedWorkQuote,recordWorkQuoteDecision,reconcileWorkQuoteDecisionHistory,readAcceptedWorkQuoteForDraft} from './work-quote-agreement.mjs';
 import {verifyWorkCustomerAccountSession} from '../../backend/customer-account-work-session.mjs';
 import {projectOwnedWorkQuotePreview} from '../../shared/work-owned-quote-preview.mjs';
 const deny=()=>{throw Error('work_quote_source_access_denied');};
@@ -112,4 +114,62 @@ export async function reconcileAuthorizedWorkQuoteDecisionHistory({
   });
   await authorize();
   return result;
+}
+
+// Acceptance → immutable native input, SOURCE ONLY. No create transport is
+// provided and no commerce executor is called. Real API adapters stay gated.
+export async function inspectAuthorizedAcceptedWorkDraftIntent({
+  enabled=false,request,authenticate,db,submissionId,quoteRevision,operationId,
+  sourceRevision,binding,transport,secret,now=Date.now,
+  makeNonce=()=>randomBytes(24).toString('base64url'),
+}={}){
+  const held=state=>Object.freeze({state,intent:null,valid_until_ms:null,
+    can_create_order:false,can_invoice:false,can_charge_customer:false,can_book_event:false});
+  if(enabled!==true)return held('not_enabled');
+  // The existing verifier performs both signed ACK and authenticated readback.
+  const history=await reconcileAuthorizedWorkQuoteDecisionHistory({enabled:true,request,authenticate,
+    db,submissionId,quoteRevision,operationId,sourceRevision,binding,transport,secret,project:false,now,makeNonce});
+  if(history.state!=='confirmed')return held(history.state==='pending'?'pending':
+    ['stale','conflicting','no_decision'].includes(history.state)?'conflicting':'unavailable');
+  if(history.decision!=='accept'||history.operation_id!==operationId)return held('conflicting');
+  const {session}=await authenticate.admin(request);
+  const authorize=async()=>{
+    const access=await readWorkMerchantPermission({db,session,action:'quote.calculate'});
+    if(!access.allowed||access.role!=='owner')deny();
+    return access;
+  };
+  const readAccepted=()=>readAcceptedWorkQuoteForDraft({db,submissionId,revision:quoteRevision,operationId,nowMs:now(),
+    readAuthorizedSource:async()=>{
+      const source=await canonicalSource({binding,submissionId,sourceRevision,now,makeNonce});
+      await authorize();return source;
+    }});
+  let accepted;
+  try{await authorize();accepted=await readAccepted();}
+  catch(error){return held(['work_agreement_acceptance_unverified','work_agreement_stale_or_expired_quote',
+    'work_agreement_draft_conflict'].includes(error?.message)?'conflicting':'unavailable');}
+  let calculation;
+  if(['accepted_pending_event','event_confirmed'].includes(accepted.commerceState)){
+    const result=await calculateAuthorizedWorkQuote({enabled:true,request,authenticate,db,now,
+      readIntent:async({staffId})=>{
+        if(staffId!==accepted.staffId)deny();
+        return prepareAcceptedWorkDraftCalculation({accepted}).intent;
+      }});
+    if(result.state!=='calculated')return held('unavailable');
+    calculation=result.calculation;
+  }
+  // An authoritative row/owner/permission change during native preflight must
+  // not bind a delayed result. The original operation and snapshot stay fixed.
+  try{
+    const current=await readAccepted();const access=await authorize();
+    if(current.hash!==accepted.hash||current.operationId!==accepted.operationId||access.staffId!==current.staffId)
+      return held('conflicting');
+    accepted=current;
+  }catch{return held('unavailable');}
+  const prepared=prepareAcceptedWorkDraftIntent({accepted,calculation,nowMs:now()});
+  if(!prepared.intent)return prepared;
+  return Object.freeze({...prepared,acceptance:Object.freeze({confirmed:true,
+    submission_id:submissionId,operation_id:operationId,quote_revision:quoteRevision,
+    quote_hash:accepted.hash,customer_gid:accepted.terms.customer_gid,
+    source_revision:accepted.terms.source_revision,source_sha256:accepted.terms.source_sha256,
+    event_revision:history.event_revision})});
 }
