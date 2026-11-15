@@ -426,3 +426,8 @@ composer, excluding unreleased quote work. A NEW one-use profile includes the
 explicit on-open authenticated read and therefore claims `visual_only: false`.
 Fresh provider metadata, exact baseline and unchanged bindings are required
 before mutation; no deployment or authenticated acceptance is claimed locally.
+
+
+## M6 E0 — Reuse verified request provenance; no inferred booking
+
+After the validated M1–M5 source checkpoint `8a9f4dcf`, extend the existing unified inquiry bridge with a versioned custom_product/event_service discovery contract and a verifier-minted product reference projection. Preserve signed v1 custom_order transport and separate Contact ownership. Event intake authority/guest binding, booking storage and payment/contract policy remain unselected; expose that unavailability rather than inventing a connected service. No quote acceptance, invoice or paid Order grants booking/calendar authority. No production capacity scheduler, booking persistence or provider operation is introduced. Full E0 boundaries: `EVENT_SERVICE_DOMAIN_CONTRACT.md`; #192 remains acceptance authority.

@@ -1,0 +1,1 @@
+PASS untrusted/non-string kind rejection without coercion or capability grant

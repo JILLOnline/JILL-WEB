@@ -376,3 +376,8 @@ The Catalog Hub is a discovery and handoff surface, not a fourth product configu
 ## 19. Compatibility rule
 
 When migrating old JILL behavior, preserve the user contract—not the implementation technique. Old code may be inspected as evidence. Compatibility layers are temporary only when an explicit migration decision requires one, and Theme Core's default rule is to avoid them entirely.
+
+
+## Event-service request and booking boundary (M6 E0, source only)
+
+`docs/EVENT_SERVICE_DOMAIN_CONTRACT.md` specifies the version-1 internal request-kind contract under #192. Existing verified Custom Order wire receipts remain product requests. Event inquiries require a selected canonical intake adapter and guest/account-binding contract before they can be read or written as service requests. Estimates, signed customer decisions, native Shopify payment observations and merchant booking confirmation are distinct facts. Only genuinely confirmed bookings may appear as active calendar events; cancellation removes active projection without erasing history, and rescheduling retains one booking identity. Resource/time conflicts and approved payment/contract policies are mandatory future confirmation prerequisites. Nothing in E0 enables intake, confirmation, calendar, financial execution, or a new route.

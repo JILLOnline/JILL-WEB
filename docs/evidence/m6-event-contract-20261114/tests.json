@@ -1,0 +1,6 @@
+{
+  "command": "node scripts/test-work-unified-inquiry-bridge.mjs",
+  "exit_code": 0,
+  "stdout": "PASS WORK unified intake contract: signed source, exact customer owner, HQ visibility, guest Contact Us isolation, no commerce side effects.\nPASS M6 E0 versioned custom_product/event_service contract: canonical product provenance and owner/guest visibility reused, Contact and event relabeling denied, unavailable event intake/guest/booking policy explicit, all inquiry/approval/paid/confirmed lookalikes yield zero calendar authority; no writes, pricing engine or new identity owner.\n",
+  "stderr": ""
+}

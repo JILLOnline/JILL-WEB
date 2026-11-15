@@ -73,3 +73,32 @@ assert.match(contactLiquid,/contact\[email\]/);
 assert.match(customLiquid,/data-verified-submit-endpoint/);
 assert.doesNotMatch(bridgeSource,/sendWorkCustomerReply|draftOrderCreate|draftOrderInvoiceSend|fetch\(|localStorage|customer\.email/);
 console.log('PASS WORK unified intake contract: signed source, exact customer owner, HQ visibility, guest Contact Us isolation, no commerce side effects.');
+
+const {describeWorkCustomRequestKind:describe,planWorkCustomRequestRead:requestRead}=await import('../services/jill-order-desk/work-unified-inquiry-bridge.mjs');
+const product=describe('custom_product'),event=describe('event_service');
+assert.equal(product.version,1);assert.equal(product.request_source,'google_work_qa');assert.equal(product.source_read,'verified_receipt_required');
+assert.equal(event.known,true);assert.equal(event.request_source,null);assert.equal(event.intake_adapter,null);assert.equal(event.source_read,'unavailable');assert.equal(event.authorities.agreement,'work_immutable_agreement');assert.equal(event.authorities.booking_storage,null);assert.equal(event.booking_confirmation_policy,'unselected');assert.equal(event.guest_visibility,'policy_unselected');
+for(const kind of ['custom_product','event_service','contact','mixed','event_service+custom_product','__proto__']){
+ const descriptor=describe(kind);assert.equal(descriptor.calendar_enabled,false);assert.equal(descriptor.can_confirm_booking,false);assert.equal(descriptor.can_invoice,false);assert.equal(descriptor.can_create_order,false);assert.equal(descriptor.can_charge_customer,false);
+ assert(Object.isFrozen(descriptor));assert(Object.isFrozen(descriptor.authorities));
+}
+const mine=requestRead({verified:good,customerAuthenticatedGid:owner});assert.equal(mine.request_kind,'custom_product');assert.equal(mine.request_id,id);assert.equal(mine.source_revision,2);assert.equal(mine.my_jill_visible,true);assert.equal(mine.calendar_event,null);assert.equal(mine.can_confirm_booking,false);
+assert.equal(requestRead({verified:good,customerAuthenticatedGid:foreign}).state,'held');
+assert.equal(requestRead({verified:counterfeit,merchantAuthenticated:true}).state,'held');
+assert.equal(requestRead({verified:contactResult,merchantAuthenticated:true}).state,'held','Contact is not a product or Events source');
+const productGuest=verify(signed({...base,owner_customer_gid:null}));
+assert.equal(requestRead({verified:productGuest,merchantAuthenticated:true}).hq_visible,true);
+assert.equal(requestRead({verified:productGuest,customerAuthenticatedGid:owner}).state,'held');
+assert.equal(requestRead({verified:good,requestKind:'event_service',merchantAuthenticated:true}).reason,'event_intake_authority_and_guest_contract_required');
+assert.equal(verify(signed({...base,kind:'event_service',source:'google_work_qa'})).state,'held','signed legacy receipts cannot invent a new event intake kind');
+for(const state of ['inquiry','estimate_draft','estimate_sent','accepted','invoice_sent','paid','confirmed','completed','cancelled']){
+ const result=requestRead({verified:good,customerAuthenticatedGid:owner,bookingState:state,financialStatus:'PAID',bookingConfirmed:true});
+ assert.equal(result.calendar_event,null);assert.equal(result.can_create_calendar_event,false);assert.equal(result.can_confirm_booking,false);
+}
+assert.doesNotMatch(JSON.stringify(mine),/record_sha256|owner_customer_gid|signature|private|email/);
+assert.doesNotMatch(bridgeSource,/INSERT INTO|CREATE TABLE|CalendarApp|googleapis|booking_confirmed\s*=/);
+console.log('PASS M6 E0 versioned custom_product/event_service contract: canonical product provenance and owner/guest visibility reused, Contact and event relabeling denied, unavailable event intake/guest/booking policy explicit, all inquiry/approval/paid/confirmed lookalikes yield zero calendar authority; no writes, pricing engine or new identity owner.');
+
+assert.equal(describe({toString(){throw Error('Untrusted kind coercion');}}).known,false);
+assert.equal(describe(null).known,false);
+assert.equal(describe(Symbol('event_service')).known,false);

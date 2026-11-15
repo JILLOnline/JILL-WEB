@@ -95,3 +95,47 @@ export function planWorkInquiryVisibility({
   ...noActions,
  });
 }
+
+// Versioned BUSINESS request kinds, not a rewrite of signed v1 wire kinds.
+// Discovery is not authorization and never claims an event intake exists.
+const noBookingActions=Object.freeze({can_confirm_booking:false,
+ can_reschedule_booking:false,can_cancel_booking:false,can_create_calendar_event:false});
+const requestOwners=Object.freeze({
+ agreement:'work_immutable_agreement',commerce:'shopify',customer:'shopify_customer_account',
+ booking:'jill_booking_domain',booking_storage:null,
+});
+const REQUEST_KINDS=Object.freeze({
+ custom_product:Object.freeze({request_kind:'custom_product',request_source:TYPES.custom_order,
+  source_read:'verified_receipt_required',intake_adapter:'existing_custom_order',
+  guest_visibility:'merchant_only_until_verified_claim',blocker:null}),
+ event_service:Object.freeze({request_kind:'event_service',request_source:null,
+  source_read:'unavailable',intake_adapter:null,guest_visibility:'policy_unselected',
+  blocker:'event_intake_authority_and_guest_contract_required'}),
+});
+export function describeWorkCustomRequestKind(kind){
+ const known=typeof kind==='string'&&Object.hasOwn(REQUEST_KINDS,kind);
+ return Object.freeze({version:1,known,...(known?REQUEST_KINDS[kind]:{
+  request_kind:null,request_source:null,source_read:'unavailable',intake_adapter:null,
+  guest_visibility:'unavailable',blocker:'unsupported_request_kind'}),
+  authorities:requestOwners,calendar_rule:'confirmed_bookings_only',calendar_enabled:false,
+  booking_confirmation_policy:'unselected',event_service_quote_adapter:'unavailable',
+  ...noActions,...noBookingActions});
+}
+export function planWorkCustomRequestRead({verified,requestKind='custom_product',
+ merchantAuthenticated=false,customerAuthenticatedGid=null}={}){
+ const descriptor=describeWorkCustomRequestKind(requestKind);
+ const denied=reason=>Object.freeze({version:1,state:'held',reason,
+  request_kind:descriptor.request_kind,calendar_event:null,...noActions,...noBookingActions});
+ if(!descriptor.known)return denied('unsupported_request_kind');
+ if(descriptor.source_read==='unavailable')return denied(descriptor.blocker);
+ // Reuse provenance/ownership; no copied proof, contact receipt or caller's
+ // selected kind can turn existing product history into event-service intake.
+ if(!plain(verified)||!verifiedReceipts.has(verified)||verified.kind!=='custom_order')
+  return denied('canonical_product_request_unverified');
+ const visibility=planWorkInquiryVisibility({verified,merchantAuthenticated,customerAuthenticatedGid});
+ if(visibility.state!=='display_eligible')return denied('request_owner_unverified');
+ return Object.freeze({version:1,state:'display_eligible',request_kind:'custom_product',
+  request_id:verified.submission_id,source_revision:verified.source_revision,
+  hq_visible:visibility.hq_visible,my_jill_visible:visibility.my_jill_visible,
+  calendar_event:null,...noActions,...noBookingActions});
+}
