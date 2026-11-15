@@ -1,0 +1,22 @@
+{
+  "source_commit": "b418443b8af73b485a7a6df1d20ff5591d8e9d7e",
+  "parent_checkpoint": "e329697a7575e7aa57498815cb1eb0ac2714f87d",
+  "event_intake_source": "9c93388b1b827ea37b9a5c9c3b82d9835677905c",
+  "validated_M5_reference": "8a9f4dcfe1abb916f5b9d54ca0b23efda11c9eed",
+  "files": [
+    "backend/jill-merchant-policy.mjs",
+    "docs/DECISIONS.md",
+    "docs/DOMAIN_OWNERSHIP.md",
+    "docs/EVENT_SERVICE_DOMAIN_CONTRACT.md",
+    "docs/FEATURE_CONTRACTS.md",
+    "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+    "docs/evidence/m6-booking-availability-20261115/README.md",
+    "docs/evidence/m6-booking-availability-20261115/gate-integrity.txt",
+    "docs/evidence/m6-booking-availability-20261115/guards.json",
+    "docs/evidence/m6-booking-availability-20261115/tests.json",
+    "scripts/fixtures/event-booking.mjs",
+    "scripts/test-work-event-booking-gate-integrity.mjs",
+    "scripts/test-work-event-booking.mjs",
+    "services/jill-order-desk/work-event-booking.mjs"
+  ]
+}

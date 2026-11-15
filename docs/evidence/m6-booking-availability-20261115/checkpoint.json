@@ -1,0 +1,27 @@
+{
+  "source_commit": "b418443b8af73b485a7a6df1d20ff5591d8e9d7e",
+  "status": "SOURCE READY availability/transaction contract; execution OFF",
+  "validation": "Focused real SQLite multi-connection pass; merchant auth and Custom Order guard pass; narrow calendar gate-integrity pass",
+  "storage": "Only local fixture SQLite; no production adapter or new source migration",
+  "confirmation_policy": "Unresolved; positive kernel proof is a synthetic fixture, never a paid/deposit/contract decision",
+  "calendar": "Confirmed canonical bookings plus exact matching operation/gate receipts only",
+  "remaining_dependencies": [
+    "Production serializable transaction adapter and authoritative protected resource/travel facts",
+    "Approved resource requirement mapping and Owner payment/contract verifier",
+    "Later reschedule/cancel/resource-release audit packages"
+  ],
+  "Owner_decisions_unchanged": [
+    "Guest claim-expiry window",
+    "Booking payment/contract/deposit/cancellation requirements"
+  ],
+  "holds": [
+    "M0 runtime",
+    "0003 migration boundary",
+    "authenticated WORK acceptance",
+    "Contact OFF",
+    "financial/booking execution OFF",
+    "Rewards v13 protected; Levels deferred"
+  ],
+  "live_provider_operations": false,
+  "broad_integration_tests_repeated": false
+}
