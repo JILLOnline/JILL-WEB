@@ -172,4 +172,4 @@ for its OWN new one-use receipts. Neither script owns business commands,
 authorized reads, quote state, payments, customer profiles or LIVE.
 See `docs/WORK_HQ_INBOX_POLISH_RELEASE_2026-10-20.md`.
 
-Shopify paid-order and fulfillment query owner: `services/jill-order-desk/work-order-read.mjs`; native Shopify facts only, bound through the existing accepted agreement and linked Draft Order. No independent financial/fulfillment authority or status persistence.
+Shopify paid-order and fulfillment query owner: `services/jill-order-desk/work-order-read.mjs`; native Shopify facts only, bound through the existing accepted agreement and linked Draft Order. The existing `reconcileWorkOrder` consumer in `work-quote-agreement.mjs` owns compare-and-set resource linkage and sticky quarantine; `work-quote-source-boundary.mjs` composes verified readbacks. No independent financial/fulfillment authority or status persistence.

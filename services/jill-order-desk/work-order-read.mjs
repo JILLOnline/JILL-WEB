@@ -1,5 +1,6 @@
 // Private native Shopify order/fulfillment query. No independent status store,
 // customer route, financial command or fulfillment authority.
+import {JILL_WORK_MERCHANT_SHOP as SHOP} from '../../backend/jill-merchant-auth.mjs';
 import {readWorkMerchantPermission} from './merchant-access.mjs';
 import {readWorkAdminQuery,verifyWorkAdminIdentity} from './work-draft-order-read.mjs';
 import {WORK_QUOTE_SHOP_QUERY,workQuoteMoneyCents} from './work-quote-calculation.mjs';
@@ -8,7 +9,7 @@ const bag='{ shopMoney { amount currencyCode } presentmentMoney { amount currenc
 export const WORK_ORDER_READ=`query JillWorkAcceptedOrderRead($id: ID!) {
  shop { myshopifyDomain currencyCode } currentAppInstallation { app { apiKey } }
  draftOrder(id: $id) { id customer { id } tags customAttributes { key value }
-  order { id customer { id } currencyCode displayFinancialStatus displayFulfillmentStatus
+  order { id customer { id } currencyCode cancelledAt displayFinancialStatus displayFulfillmentStatus
    originalTotalPriceSet ${bag} currentTotalPriceSet ${bag}
    lineItems(first: 21) { nodes { id variant { id } quantity customAttributes { key value }
     originalTotalSet ${bag} } pageInfo { hasNextPage } }
@@ -40,6 +41,7 @@ function project(draft,accepted){
  if(!gid('Order',o.id)||(accepted.orderGid&&o.id!==accepted.orderGid)||o.customer?.id!==t.customer_gid||o.currencyCode!==t.currency||
   !FINANCIAL.has(o.displayFinancialStatus)||!FULFILLMENT.has(o.displayFulfillmentStatus)||
   workQuoteMoneyCents(o.originalTotalPriceSet)!==t.totals.total_cents)fail('mismatch');
+ if(o.cancelledAt!==null&&(typeof o.cancelledAt!=='string'||o.cancelledAt.length>40||!/^\d{4}-\d{2}-\d{2}T/.test(o.cancelledAt)||!Number.isFinite(Date.parse(o.cancelledAt))))fail('mismatch');
  const currentTotal=workQuoteMoneyCents(o.currentTotalPriceSet); // Refund/edit facts stay native; never infer paid from totals.
  const lines=nodes(o.lineItems),seen=new Set();
  if(lines.length!==t.lines.length)fail('mismatch');
@@ -67,7 +69,7 @@ function project(draft,accepted){
   });
   return {id:f.id,status:f.status,tracking,items};
  });
- return Object.freeze({id:o.id,draft_gid:draft.id,customer_gid:t.customer_gid,submission_id:t.submission_id,
+ return Object.freeze({shop:SHOP,quote_revision:t.revision,cancelled_at:o.cancelledAt,id:o.id,draft_gid:draft.id,customer_gid:t.customer_gid,submission_id:t.submission_id,
   quote_hash:accepted.hash,operation_id:accepted.operationId,currency:o.currencyCode,
   financial_status:o.displayFinancialStatus,fulfillment_status:o.displayFulfillmentStatus,
   original_total_cents:t.totals.total_cents,current_total_cents:currentTotal,fulfillments});
@@ -91,4 +93,25 @@ export async function readAuthorizedWorkOrder({enabled=false,request,authenticat
    (current.orderGid&&current.orderGid!==order?.id))fail('mismatch');
   return order?outcome('verified_match',order):outcome('awaiting_order');
  }catch(error){return outcome(['wrong_shop','permission_denied','mismatch'].includes(error?.message)?error.message:'upstream_unavailable');}
+}
+
+// One invocation, one authenticated read snapshot. No process-global cache;
+// concurrent reconciliations cannot overwrite each other's pending readbacks.
+export function workOrderReconciliationReaders({readback}={}){
+ let observed;
+ return {
+  readDraft:async id=>{
+   observed=await readback();
+   if(observed?.state==='mismatch'||observed?.state==='wrong_shop')fail('work_order_read_conflict');
+   if(observed?.state==='awaiting_order')return {id,order_gid:null};
+   if(observed?.state!=='verified_match')fail('work_order_read_unavailable');
+   if(observed.order?.draft_gid!==id)fail('work_order_read_conflict');
+   return {id,order_gid:observed.order.id};
+  },
+  readOrder:async id=>{
+   if(observed?.state!=='verified_match')fail('work_order_read_unavailable');
+   if(observed.order?.id!==id)fail('work_order_read_conflict');
+   return observed.order;
+  },
+ };
 }

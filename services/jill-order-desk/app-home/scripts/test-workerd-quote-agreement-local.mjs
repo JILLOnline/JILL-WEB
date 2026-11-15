@@ -130,8 +130,8 @@ try{
   assert.equal(creates,1);
   const linked=await db.prepare('SELECT * FROM jill_work_commerce_links').first();
   assert.equal(linked.order_gid,null,'Approval/draft never mark paid or complete order');
-  const readDraft=async()=>({order_gid:'gid://shopify/Order/111'});
-  const order={customer_gid:GID,submission_id:ID,quote_hash:q2.hash,
+  const readDraft=async()=>({id:'gid://shopify/DraftOrder/111',order_gid:'gid://shopify/Order/111'});
+  const order={shop:SHOP,id:'gid://shopify/Order/111',draft_gid:'gid://shopify/DraftOrder/111',quote_revision:2,cancelled_at:null,fulfillments:[],customer_gid:GID,submission_id:ID,quote_hash:q2.hash,
     operation_id:receipt.operation_id,financial_status:'PAID',fulfillment_status:'UNFULFILLED'};
   assert.equal((await reconcileWorkOrder({db,submissionId:ID,readDraft,readOrder:async()=>({...order,customer_gid:'gid://shopify/Customer/222'})})).state,'quarantined');
   assert.equal((await db.prepare('SELECT order_gid FROM jill_work_commerce_links').first()).order_gid,null);

@@ -1,0 +1,6 @@
+{
+  "command": "node scripts/test-work-draft-order-read.mjs",
+  "exit_code": 0,
+  "stdout": "PASS authenticated read-only Draft Order adapter: pinned SDK/store/app/Owner scopes, server-owned GID or bounded operation-tag lookup, exact native/correlation readback, not-found vs mismatch/wrong-shop/permission/unavailable, time/body bounds and privacy; canonical source + spent-claim recovery integration never creates on missing/failed reads and quarantines proven mismatch.\nPASS native Shopify paid-order/fulfillment read model: exact linked Draft Order/customer/stamp/immutable lines and original total; native financial/refund/fulfillment facts; bounded tracking, scope denial, unavailable/absent distinction, stale callback and privacy rejection. Mock SDK only; no writes or status authority.\nPASS canonical native Order reconciliation: authenticated source \u2192 SDK readback \u2192 existing consumer/link; paid/pending/partial/refund/cancellation/fulfillment facts, OFF/denial/read outages, exact receipt/revision/shop/GIDs, duplicate/concurrent callbacks, CAS races, late conflicting IDs and sticky quarantine; no financial/status storage or provider writes.\n",
+  "stderr": ""
+}

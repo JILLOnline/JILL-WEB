@@ -1,4 +1,4 @@
-import {readAuthorizedWorkOrder} from './work-order-read.mjs';
+import {readAuthorizedWorkOrder,workOrderReconciliationReaders} from './work-order-read.mjs';
 // Private server composition only. No route, installed consumer or activation.
 // Configuration and frozen snapshots come from server-owned modules, never a
 // browser request body. The signed Google owner ledger remains source authority.
@@ -9,7 +9,7 @@ import {calculateAuthorizedWorkQuote} from './work-quote-calculation.mjs';
 import {prepareAcceptedWorkDraftIntent,prepareAcceptedWorkDraftCalculation} from './work-quote-commerce-handoff.mjs';
 import {readWorkGoogleQaOwnerBinding} from './work-google-owner-binding.mjs';
 import {readWorkMerchantPermission} from './merchant-access.mjs';
-import {publishWorkQuote,readOwnedWorkQuote,recordWorkQuoteDecision,reconcileWorkQuoteDecisionHistory,readAcceptedWorkQuoteForDraft} from './work-quote-agreement.mjs';
+import {publishWorkQuote,readOwnedWorkQuote,recordWorkQuoteDecision,reconcileWorkOrder,reconcileWorkQuoteDecisionHistory,readAcceptedWorkQuoteForDraft} from './work-quote-agreement.mjs';
 import {verifyWorkCustomerAccountSession} from '../../backend/customer-account-work-session.mjs';
 import {projectOwnedWorkQuotePreview} from '../../shared/work-owned-quote-preview.mjs';
 const deny=()=>{throw Error('work_quote_source_access_denied');};
@@ -223,4 +223,21 @@ export function readWorkAcceptedDraftSource({db,submissionId,quoteRevision,opera
 // Native order facts only. The server-owned linked Draft Order selects Order.
 export function readAuthorizedAcceptedWorkOrder(options={}){
  return readAuthorizedWorkOrder({...options,readExpected:()=>readWorkAcceptedDraftSource(options)});
+}
+
+// Read-only Shopify consumer: only the existing D1 resource link is recorded.
+// No route, creation, invoice, payment, booking or fulfillment command.
+export async function reconcileAuthorizedAcceptedWorkOrder(options={}){
+ const held=state=>Object.freeze({state,can_create_order:false,can_invoice:false,can_charge_customer:false,can_book_event:false});
+ if(options.enabled!==true)return held('not_enabled');
+ // Authenticate before the consumer may read private D1 rows. The readback
+ // repeats Owner/scope/source verification around its SDK query.
+ try{
+  const {session}=await options.authenticate.admin(options.request);
+  const access=await readWorkMerchantPermission({db:options.db,session,action:'order.read'});
+  if(!access.allowed||access.role!=='owner')return held(access.code==='authority_unavailable'?'unavailable':'permission_denied');
+  const readers=workOrderReconciliationReaders({readback:()=>readAuthorizedAcceptedWorkOrder(options)});
+  return Object.freeze({...await reconcileWorkOrder({db:options.db,submissionId:options.submissionId,
+    nowMs:(options.now??Date.now)(),...readers}),can_create_order:false,can_invoice:false,can_charge_customer:false,can_book_event:false});
+ }catch{return held('unavailable');}
 }

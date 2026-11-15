@@ -456,24 +456,72 @@ export async function advanceWorkCommerce({db,submissionId,
 }
 
 export async function reconcileWorkOrder({db,submissionId,readDraft,readOrder,nowMs=Date.now()}={}){
-  const intent=await first(db,'SELECT state FROM jill_work_commerce_intents WHERE shop=? AND submission_id=?',SHOP,submissionId);
-  if(intent?.state==='quarantined')return {state:'quarantined'};
-  const link=await first(db,'SELECT * FROM jill_work_commerce_links WHERE shop=? AND submission_id=?',SHOP,submissionId);
-  if(!link)deny('draft_link_missing');
-  const accepted=await first(db,'SELECT customer_gid,operation_id FROM jill_work_quote_acceptances WHERE shop=? AND submission_id=?',SHOP,submissionId);
-  const draft=await readDraft(link.draft_gid);
-  if(!draft?.order_gid)return {state:'awaiting_shopify_checkout'};
-  if(!/^gid:\/\/shopify\/Order\/[1-9][0-9]*$/.test(draft.order_gid))deny('invalid_order_reference');
-  const order=await readOrder(draft.order_gid);
-  if(order?.customer_gid!==accepted.customer_gid||order.submission_id!==submissionId||
-    order.quote_hash!==link.quote_sha256||order.operation_id!==accepted.operation_id||
-    (link.order_gid&&link.order_gid!==draft.order_gid)){
+  if(!ID.test(submissionId||'')||!Number.isSafeInteger(nowMs))return {state:'unavailable'};
+  const quarantine=async()=>{
     await db.prepare("UPDATE jill_work_commerce_intents SET state='quarantined' WHERE shop=? AND submission_id=?").bind(SHOP,submissionId).run();
     return {state:'quarantined'};
-  }
-  await db.prepare('UPDATE jill_work_commerce_links SET order_gid=? WHERE shop=? AND submission_id=? AND (order_gid IS NULL OR order_gid=?)')
-    .bind(draft.order_gid,SHOP,submissionId,draft.order_gid).run();
-  return {state:'shopify_order_verified',order_gid:draft.order_gid,
-    observed_at_ms:nowMs,financial_status:order.financial_status,
-    fulfillment_status:order.fulfillment_status};
+  };
+  // Reuse the immutable publication and receipt owners; no financial/status
+  // persistence. One joined read binds the current head, acceptance and link.
+  const context=()=>first(db,`SELECT p.*,a.operation_id AS acceptance_operation,
+    i.state AS commerce_state,i.operation_id AS intent_operation,i.draft_gid AS intent_draft,
+    l.draft_gid AS linked_draft,l.order_gid AS linked_order,l.quote_sha256 AS linked_hash
+    FROM jill_work_commerce_intents i
+    JOIN jill_work_quote_acceptances a ON a.shop=i.shop AND a.submission_id=i.submission_id
+    JOIN jill_work_quote_publications p ON p.shop=a.shop AND p.submission_id=a.submission_id
+      AND p.revision=a.quote_revision AND p.quote_sha256=a.quote_sha256 AND p.customer_gid=a.customer_gid
+    JOIN jill_work_quote_heads h ON h.shop=p.shop AND h.submission_id=p.submission_id AND h.revision=p.revision
+    JOIN jill_work_commerce_links l ON l.shop=i.shop AND l.submission_id=i.submission_id
+    WHERE i.shop=? AND i.submission_id=?`,SHOP,submissionId);
+  const valid=row=>row&&row.commerce_state==='draft_linked'&&
+    row.acceptance_operation===row.intent_operation&&row.linked_hash===row.quote_sha256&&
+    row.intent_draft===row.linked_draft&&/^gid:\/\/shopify\/DraftOrder\/[1-9][0-9]*$/.test(row.linked_draft||'');
+  try{
+    const row=await context();
+    if(row?.commerce_state==='quarantined')return {state:'quarantined'};
+    if(!valid(row))return {state:'unavailable'};
+    verifiedStoredTerms(row,submissionId,row.customer_gid);
+    let draft,order;
+    try{
+      draft=await readDraft(row.linked_draft);
+      if(!draft||draft.id!==row.linked_draft||!Object.hasOwn(draft,'order_gid'))return {state:'unavailable'};
+      if(draft.order_gid!==null){
+        if(!/^gid:\/\/shopify\/Order\/[1-9][0-9]*$/.test(draft.order_gid||''))return quarantine();
+        order=await readOrder(draft.order_gid);
+      }
+    }catch(error){return error?.message==='work_order_read_conflict'?quarantine():{state:'unavailable'};}
+    // Recheck all durable identities after callbacks, before any link change.
+    const current=await context();
+    if(current?.commerce_state==='quarantined')return {state:'quarantined'};
+    if(!valid(current)||current.revision!==row.revision||current.quote_sha256!==row.quote_sha256||
+      current.customer_gid!==row.customer_gid||current.acceptance_operation!==row.acceptance_operation||
+      current.linked_draft!==row.linked_draft)return quarantine();
+    if(draft.order_gid===null)return current.linked_order?quarantine():{state:'awaiting_shopify_checkout'};
+    if(order?.id!==draft.order_gid||order.shop!==SHOP||order.draft_gid!==row.linked_draft||
+      order.quote_revision!==row.revision||order.customer_gid!==row.customer_gid||
+      order.submission_id!==submissionId||order.quote_hash!==row.quote_sha256||
+      order.operation_id!==row.acceptance_operation||
+      (current.linked_order&&current.linked_order!==order.id))return quarantine();
+    // Never replace a different Order, or write after another callback changed
+    // the current receipt/head/claim. Unique Order ownership remains in D1.
+    try{await db.prepare(`UPDATE jill_work_commerce_links SET order_gid=?
+      WHERE shop=? AND submission_id=? AND draft_gid=? AND quote_sha256=?
+      AND (order_gid IS NULL OR order_gid=?)
+      AND EXISTS (SELECT 1 FROM jill_work_commerce_intents i
+        JOIN jill_work_quote_acceptances a ON a.shop=i.shop AND a.submission_id=i.submission_id
+        JOIN jill_work_quote_heads h ON h.shop=a.shop AND h.submission_id=a.submission_id
+        WHERE i.shop=? AND i.submission_id=? AND i.state='draft_linked' AND i.draft_gid=?
+          AND i.operation_id=? AND a.operation_id=i.operation_id AND a.customer_gid=?
+          AND a.quote_revision=? AND h.revision=a.quote_revision AND a.quote_sha256=?)`)
+      .bind(order.id,SHOP,submissionId,row.linked_draft,row.quote_sha256,order.id,
+        SHOP,submissionId,row.linked_draft,row.acceptance_operation,row.customer_gid,row.revision,row.quote_sha256).run();
+    }catch(error){if(/UNIQUE constraint|SQLITE_CONSTRAINT/.test(error?.message||''))return quarantine();throw error;}
+    const linked=await context();
+    if(!valid(linked)||linked.linked_order!==order.id||linked.linked_draft!==row.linked_draft||
+      linked.revision!==row.revision||linked.quote_sha256!==row.quote_sha256||
+      linked.customer_gid!==row.customer_gid||linked.acceptance_operation!==row.acceptance_operation)return quarantine();
+    return {state:'shopify_order_verified',order_gid:order.id,observed_at_ms:nowMs,
+      financial_status:order.financial_status,fulfillment_status:order.fulfillment_status,
+      cancelled_at:order.cancelled_at,fulfillments:order.fulfillments};
+  }catch{return {state:'unavailable'};}
 }

@@ -1,0 +1,13 @@
+query JillWorkAcceptedOrderRead($id: ID!) {
+ shop { myshopifyDomain currencyCode } currentAppInstallation { app { apiKey } }
+ draftOrder(id: $id) { id customer { id } tags customAttributes { key value }
+  order { id customer { id } currencyCode cancelledAt displayFinancialStatus displayFulfillmentStatus
+   originalTotalPriceSet { shopMoney { amount currencyCode } presentmentMoney { amount currencyCode } } currentTotalPriceSet { shopMoney { amount currencyCode } presentmentMoney { amount currencyCode } }
+   lineItems(first: 21) { nodes { id variant { id } quantity customAttributes { key value }
+    originalTotalSet { shopMoney { amount currencyCode } presentmentMoney { amount currencyCode } } } pageInfo { hasNextPage } }
+   fulfillments(first: 21) { id status trackingInfo(first: 6) { company number }
+    fulfillmentLineItems(first: 21) { nodes { quantity lineItem { id } } pageInfo { hasNextPage } }
+   }
+  }
+ }
+}
