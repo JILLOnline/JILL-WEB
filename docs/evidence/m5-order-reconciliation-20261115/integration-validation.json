@@ -1,0 +1,34 @@
+{
+  "source_commit": "2a42be2f4dbb2853d0a3354cb73e04fa1ab82c8e",
+  "candidate_commit": "2a42be2f4dbb2853d0a3354cb73e04fa1ab82c8e",
+  "candidate_tree": "c99dca234796bb4dddb5f5f36676497b86d77828",
+  "candidate_branch": "jill/m1-m5-integration-candidate-20261115",
+  "source_branch": "jill/m5-order-reconciliation-20261115",
+  "assembly": "Exact checkout of existing ordered descendant; no merge, cherry-pick, rebase or dirty-source copying.",
+  "manifest_sha256": "9df97d6e9a305aa610c88b9035258ca2781778d107cc831341948aa17560316b",
+  "ordered_commits": 26,
+  "overlapping_files": 22,
+  "unresolved_conflicts_within_selected_chain": [],
+  "candidate_git_status": "clean after local generated Wrangler artifacts were preserved outside candidate",
+  "scoped_source_integration": "PASS",
+  "checks_passed": 8,
+  "full_unaffected_suites_repeated": false,
+  "reused_evidence": [
+    "M1 Requests geometry/chevron and Home fixture",
+    "M2/M3 isolated Contact/lifecycle",
+    "unchanged messaging, visual and native calculation contracts"
+  ],
+  "protected_pr209_unchanged": true,
+  "migration_paths_unchanged_since_reference": true,
+  "mutation_policy_changed_by_this_package": false,
+  "source_package": "SOURCE READY",
+  "M5_overall": "IN PROGRESS",
+  "holds": [
+    "M0 runtime",
+    "0003 migration packaging and existing guard failure (not rerun)",
+    "authenticated WORK acceptance"
+  ],
+  "excluded": "Existing primary/reference dirty files and competing/unlisted branches remain untouched and outside candidate.",
+  "runtime_acceptance": false,
+  "provider_operations": false
+}

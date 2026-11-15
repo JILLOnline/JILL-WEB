@@ -1,0 +1,10 @@
+{
+  "node": "24.22.2",
+  "platform": "linux",
+  "architecture": "x64",
+  "hq_manifest_sha256": "c80643548e5b1065181ed68ae0c0ac6a93ab4d36d15ecb942fd6d4092976e1ad",
+  "dependency_source": "Copied into disposable candidate from existing local installation; app package.json byte-identical. No package lifecycle scripts or network install executed.",
+  "exact_dependency_lock": "hq-validation-package-lock.json",
+  "reproduction": "At the exact candidate commit, copy this validation lock to app-home/package-lock.json in a disposable checkout; npm ci --ignore-scripts installs the recorded tree. Native workerd/esbuild binaries must be present for Linux x64; initial registry download is tooling only, never store access. No application manifest was changed.",
+  "integration_scope": "Changed quote/commerce contracts, local workerd/D1, repository guards, HQ compilation; accepted UI/Home/Contact suites reused."
+}

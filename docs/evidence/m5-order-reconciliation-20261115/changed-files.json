@@ -1,0 +1,15 @@
+{
+  "source_commit": "2a42be2f4dbb2853d0a3354cb73e04fa1ab82c8e",
+  "files": [
+    "docs/DOMAIN_OWNERSHIP.md",
+    "docs/evidence/m5-order-reconciliation-20261115/README.md",
+    "docs/evidence/m5-order-reconciliation-20261115/focused-test.json",
+    "docs/evidence/m5-order-reconciliation-20261115/query.graphql",
+    "docs/evidence/m5-order-reconciliation-20261115/schema-validation.json",
+    "scripts/test-work-draft-order-read.mjs",
+    "services/jill-order-desk/app-home/scripts/test-workerd-quote-agreement-local.mjs",
+    "services/jill-order-desk/work-order-read.mjs",
+    "services/jill-order-desk/work-quote-agreement.mjs",
+    "services/jill-order-desk/work-quote-source-boundary.mjs"
+  ]
+}
