@@ -391,3 +391,8 @@ Owner decision selects the signed Google WORK request authority. A versioned eve
 ### M6 booking resource checks (SOURCE)
 
 Crew availability, equipment quantities, venue constraints, setup/teardown and verified directional travel are checked in the same serializable transaction that would commit one booking/operation receipt. Preview alone reserves nothing. Same-day separate or parallel events are allowed when verified resources suffice; no date-wide exclusion is inferred. Missing route/resource proof fails closed. Booking execution remains canonically OFF and an actual payment/contract gate is unresolved. Only confirmed canonical bookings with exact committed receipts become calendar projections. Full storage/authority limits are in `EVENT_SERVICE_DOMAIN_CONTRACT.md`.
+
+
+### HQ-managed booking resource reviews (SOURCE)
+
+Owner or explicitly granted existing merchant staff may source-edit crew, equipment, venue constraints and directional buffered travel using expected revisions and exact operation receipts. Fact/review writes and final resource reservations share the existing guarded D1 transaction mechanism. Changed location/schedule/resource revisions invalidate affected travel review. Missing, stale, unreviewed, superseded or unauthorized proof blocks booking and returns specific HQ-only reasons. This capability activates no route/provider/booking execution and creates no grants automatically. Only confirmed canonical bookings project to calendar.

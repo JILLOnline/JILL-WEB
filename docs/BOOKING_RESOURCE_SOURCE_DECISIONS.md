@@ -1,10 +1,10 @@
 # Booking resource sources — Owner decision packet
 
-Status: sources unselected; no implementation or provider wiring authorized by this packet. Source parent 39940127, with evidence-only descendants through d365c619. Existing WORK D1 storage authority is selected; that selection does not approve operational fact sources or maintainers. Review scope: tracked canonical ownership/contracts, backend and HQ modules, plus Events issue #192 and its comment (read-only). No operational account, spreadsheet, staffing roster or provider was inspected; absence here means no approved source located in these authorities, not proof the business has no offline records.
+Status: Owner approved the four HQ-managed sources for source implementation after d7c1fd6e. Provider/booking execution remains OFF. The table retains the original source findings and approval choices for traceability. Source parent 39940127, with evidence-only descendants through d365c619. Existing WORK D1 storage was selected first; the subsequent Owner instruction approves the four operational sources below, without appointing named staff or activating execution. Review scope: tracked canonical ownership/contracts, backend and HQ modules, plus Events issue #192 and its comment (read-only). No operational account, spreadsheet, staffing roster or provider was inspected; absence here means no approved source located in these authorities, not proof the business has no offline records.
 
-## Existing authority and concrete choices
+## Original findings and approved HQ source model
 
-All maintainer assignments below are proposals, not new grants or existing appointments. The Owner remains accountable unless explicitly delegating through the established merchant authorization boundary. No new role, staff identity, directory or authentication system is proposed.
+Owner or explicitly authorized staff maintain the approved records. This assigns no named maintainer and creates no grants automatically. The Owner remains accountable unless explicitly delegating through the established merchant authorization boundary. No new role, staff identity, directory or authentication system is proposed.
 
 | Required fact | Existing source and maintainer found | One concrete Owner choice | How confirmation must verify currency |
 | --- | --- | --- | --- |
@@ -16,15 +16,15 @@ All maintainer assignments below are proposals, not new grants or existing appoi
 
 No freshness duration, buffer, capacity, named staff member or permission grant is selected here. Every reviewed record must carry explicit validity suitable for the proposed event and current confirmation attempt; the Owner's source choice precedes implementing its review/revocation contract. A timestamp or matching payload hash alone is not proof a source remains current.
 
-## Existing verification boundary to reuse
+## Original verification boundary identified at d7c1fd6e
 
 - `backend/work-event-intake.mjs`: verifier-minted request/source revision, requested date/zone, services and exact venue; shared immutable agreement readers remain the agreement authority.
 - `services/jill-order-desk/migrations/0001_staff_authority.sql` and `merchant-access.mjs`: existing merchant identity/access authority only; no crew schedule.
 - `services/jill-order-desk/work-catalog-read.mjs`: Shopify merchandise authority only; no event-resource units or rental allocation owner.
-- `services/jill-order-desk/work-event-booking-d1.mjs`: existing default-OFF storage adapter verifies exact shop/kind/fact/source/revision/hash/validity via injected server verifier; production verifier is absent. `scripts/fixtures/booking-d1.mjs` attests synthetic facts only and must never become production verification.
+- `services/jill-order-desk/work-event-booking-d1.mjs`: existing default-OFF storage adapter verifies exact shop/kind/fact/source/revision/hash/validity via injected server verifier; the HQ verifier was absent at the original decision checkpoint and is now implemented below. `scripts/fixtures/booking-d1.mjs` attests synthetic facts only and must never become production verification.
 - `services/jill-order-desk/work-event-booking.mjs`: one availability evaluator and exact accepted-agreement reservation kernel. Missing/unverified facts are unavailable, never free capacity. No second calculator is needed.
 
-A future approved source verifier must establish the latest authoritative revision and absence of revocation through authenticated readback, not echo untrusted row fields. For the recommended D1-owned registers, the authorized update/review receipt and resource-plan revision must participate in the existing protected dependency generation and atomic final check. Any additional receipt/plan schema dependency must be explicitly added to that protected read set before commissioning; it is not covered by today's source proposal merely by proximity. No tables, writers, verifiers or migrations are added now.
+A future approved source verifier must establish the latest authoritative revision and absence of revocation through authenticated readback, not echo untrusted row fields. For the recommended D1-owned registers, the authorized update/review receipt and resource-plan revision must participate in the existing protected dependency generation and atomic final check. Any additional receipt/plan schema dependency must be explicitly added to that protected read set before commissioning; it is not covered by today's source proposal merely by proximity. The original decision packet added no tables, writers, verifiers or migrations; the approved implementation below adds source-only review storage and verification.
 
 For an external source, a cached TTL alone cannot close the race between external changes and local confirmation. That source must define its synchronization/lease or authoritative reservation proof before wiring; choosing a provider does not itself solve atomic consistency. The existing D1 final epoch/expiry check is reused, not rerun or replaced.
 
@@ -32,7 +32,7 @@ For an external source, a cached TTL alone cannot close the race between externa
 
 The current booking interface does not require routes, maps, geocoding or provider-derived estimates. An HQ-approved allowance can satisfy its data contract if the Owner selects that authority and the verifier proves current route identity, directional duration, covered time and authorization. This is a proposed operational policy, not an assertion that any manual estimate is already approved or accurate. Traffic/road/vehicle/access changes require review or expiry; no universal minutes-per-mile or safety buffer is invented. If the Owner requires provider calculations, choose the provider/vehicle and freshness requirements before adding a dependency; dispatch remains OFF either way.
 
-## Next implementation after decisions
+## Original implementation recommendation at d7c1fd6e
 
 If approved, extend the existing booking fact/operation contract with authenticated HQ review and current-revision readback (crew first), then one focused local positive/denial/revocation check. Reuse the existing D1 contention/rollback/lost-ACK evidence. Do not add a disconnected register, another booking database, UI or provider client. Payment/contract requirements and guest claim expiry remain separate Owner decisions.
 
@@ -41,5 +41,14 @@ Booking/provider/financial execution and Contact remain OFF. Only canonical conf
 ## Evidence and validation
 
 - Read-only Events authority: https://github.com/JILLOnline/JILL-WEB/issues/192 and https://github.com/JILLOnline/JILL-WEB/issues/192#issuecomment-6799854759. They establish resource/freshness requirements but appoint no resource-source maintainer/provider.
-- Reused adapter evidence: `evidence/m6-booking-d1-20261115/final-checks.json` and `native-d1-final.txt`; source 39940127. No D1/source behavior changed in this packet, so no tests or native runs repeated.
+- Reused adapter evidence: `evidence/m6-booking-d1-20261115/final-checks.json` and `native-d1-final.txt`; source 39940127. The original decision packet changed no D1 behavior; the later implementation has its own focused evidence at evidence/m6-hq-resources-20261115/.
 - Repository checks: relative source/evidence links resolve and `git diff --check` passes. Exact parent/source pin and changed-file list are recorded with the integration checkpoint.
+
+
+## Implemented source handoff after approval
+
+`work-event-resources.mjs` connects Owner/explicit staff edits and review verification to the existing WORK D1 booking adapter. Crew windows/time-off, usable equipment quantities/location windows/downtime, exact venue digest/access capacity plus separate setup/teardown windows, and request-bound directional travel allowances share the existing facts register. Travel stores explicit base duration plus approved buffer, schedule fingerprint, and endpoint/resource revisions; changing a schedule/location/revision invalidates its review. No routing dependency is needed for the approved HQ model.
+
+`booking.resources.manage` uses the existing merchant policy and verified online session ingress. Owner access is intrinsic to that policy; other active staff require that exact explicit capability. There is no grant, route or provider activation. Immutable review receipts and facts update together through the existing guarded atomic batch. The booking verifier checks current receipt/hash/revision, reviewer authorization and expiry inside its protected read set; the final epoch/expiry guard also protects reviews, source facts and merchant authority/grants. Default-OFF composition: createHQWorkBookingStorage. HQ-only results include resource_review_required with per-record reason codes; customer payloads and calendar authority are unchanged.
+
+The separate agreement-bound service resource-plan adapter is not implemented in this four-source package; no service-name staffing/setup defaults are inferred. Venue capacity retains the existing resource contract's concurrent reservation quantity; no unsupported attendee/legal-capacity certification is claimed. Payment/contract gate and guest claim expiry remain Owner decisions. Source review records are not operational approvals until separately commissioned and populated.

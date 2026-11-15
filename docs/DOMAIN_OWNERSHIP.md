@@ -190,3 +190,6 @@ Owner selected the existing WORK D1 boundary for booking storage. `work-event-bo
 
 
 Operational booking source/maintainer choices remain pending, separate from selected WORK D1 storage. `docs/BOOKING_RESOURCE_SOURCE_DECISIONS.md` owns the current decision packet and evidence; it proposes HQ-maintained crew/equipment/venue/travel/resource plans without appointing maintainers or enabling writers. Existing merchant roles, merchandise inventory and customer venue notes remain their original facts, not booking availability authority. Missing or unverified operational facts block confirmation.
+
+
+Owner approved HQ-managed crew, equipment, verified venue and directional buffered travel facts. `services/jill-order-desk/work-event-resources.mjs` owns authenticated edit/review commands and current-receipt verification into the existing D1 reservation adapter. Existing booking facts remain the only current resource register; immutable review receipts share its protected epoch/atomic batch. No route or deployed writer is enabled. Source-only merchant capability requires Owner or explicit existing staff grant; booking.confirm remains disabled.

@@ -34,6 +34,8 @@ export const JILL_MERCHANT_ACTIONS=Object.freeze({
   'draft.create':           {roles:['owner','administrator'],scopes:['write_draft_orders'],enabled:false},
   'invoice.read':           {roles:['owner'],scopes:['read_draft_orders','read_orders','read_customers','read_products'],enabled:true},
   'invoice.send':           {roles:['owner','administrator'],scopes:['write_draft_orders'],enabled:false,explicitGrant:true},
+  // Source-only resource commands; no HTTP/provider ingress. Staff require an explicit grant.
+  'booking.resources.manage':{roles:JILL_MERCHANT_ROLES,scopes:[],enabled:true,explicitGrant:true},
   'booking.read':           {roles:['owner'],scopes:[],enabled:false},
   'booking.confirm':        {roles:['owner'],scopes:[],enabled:false},
   'fulfillment.manage':     {roles:['owner','administrator'],scopes:[],enabled:false},

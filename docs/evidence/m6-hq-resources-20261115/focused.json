@@ -1,0 +1,6 @@
+{
+  "command": "node scripts/test-work-hq-booking-resources.mjs",
+  "exit_code": 1,
+  "stdout": "",
+  "stderr": "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n+ actual - expected\n\n+ 'unavailable'\n- 'reviewed'\n\n    at seedHQResources (file://<isolated-worktree>/scripts/test-work-hq-booking-resources.mjs:17:283)\n    at async fixture (file://<isolated-worktree>/scripts/test-work-hq-booking-resources.mjs:23:315)\n    at async file://<isolated-worktree>/scripts/test-work-hq-booking-resources.mjs:32:8 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 'unavailable',\n  expected: 'reviewed',\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.22.2\n"
+}

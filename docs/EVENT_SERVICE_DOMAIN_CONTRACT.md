@@ -69,3 +69,10 @@ The real booking dispatcher checks the canonical disabled booking.confirm policy
 The internal calendar query projects only canonical state=confirmed bookings with matching committed operation receipts and the same persisted confirmation-gate fingerprint; inquiries, accepted terms, payment observations and cancelled records produce no active Events. A confirmed-looking row lacking proof makes the source unavailable rather than fabricating an empty calendar. Actual booking/calendar/provider execution remains OFF.
 
 Booking storage source adapter and inert schema: see BOOKING_STORAGE_TRANSACTION_CONTRACT.md. No provider binding, migration or execution is activated.
+
+
+## HQ-managed resource source composition (source only)
+
+Owner approved HQ-maintained crew shifts/time-off, usable equipment/location/downtime, verified venue access/capacity/setup/teardown windows and reviewed directional travel. `work-event-resources.mjs` is the canonical authenticated review/edit/verifier owner; it composes the existing D1 adapter. Exact current review receipts, revisions, validity, reviewer authorization and resource/travel dependencies participate in the final serializable reservation check. HQ gets specific private review-denial reasons. An inquiry/acceptance/payment or reviewed availability record still creates no booking/calendar entry.
+
+Travel duration is explicit reviewed base plus explicit approved buffer. The review binds the actual inquiry/agreement schedule, resource requirements, direction and current endpoint/resource revisions; no stale-location or changed-schedule allowance is reused. No provider or numeric buffer default is invented. Source tables remain an inert proposal and default-OFF functions remain unrouted. See BOOKING_STORAGE_TRANSACTION_CONTRACT.md and BOOKING_RESOURCE_SOURCE_DECISIONS.md for source limits and remaining plan/policy dependencies.

@@ -1,0 +1,31 @@
+Error: work_agreement_invalid_terms
+    at deny (file://<isolated-worktree>/services/jill-order-desk/work-quote-agreement.mjs:12:25)
+    at stable (file://<isolated-worktree>/services/jill-order-desk/work-quote-agreement.mjs:20:3)
+    at agreementHash (file://<isolated-worktree>/services/jill-order-desk/work-quote-agreement.mjs:22:63)
+    at Object.transaction (file://<isolated-worktree>/services/jill-order-desk/work-event-booking-d1.mjs:95:8)
+    at async editHQWorkBookingResource (file://<isolated-worktree>/services/jill-order-desk/work-event-resources.mjs:86:13)
+    at async seedHQResources (file://<isolated-worktree>/scripts/test-work-hq-booking-resources.mjs:17:42)
+    at async fixture (file://<isolated-worktree>/scripts/test-work-hq-booking-resources.mjs:23:315)
+    at async file://<isolated-worktree>/scripts/test-work-hq-booking-resources.mjs:32:8
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'unavailable'
+- 'reviewed'
+
+    at seedHQResources (file://<isolated-worktree>/scripts/test-work-hq-booking-resources.mjs:17:283)
+    at async fixture (file://<isolated-worktree>/scripts/test-work-hq-booking-resources.mjs:23:315)
+    at async file://<isolated-worktree>/scripts/test-work-hq-booking-resources.mjs:32:8 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'unavailable',
+  expected: 'reviewed',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.2

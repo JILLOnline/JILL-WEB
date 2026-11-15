@@ -446,3 +446,8 @@ Implement one source-level resource evaluator reused inside the canonical bookin
 ## 2026-11-15 — booking storage authority selected, execution remains OFF
 
 Owner explicitly selected the existing WORK D1 boundary for booking storage. Reuse the existing availability kernel through a guarded atomic D1 batch, not a second conflict engine or calendar ledger. The source-only schema remains an inert proposal outside active migrations. Operational resource/travel owners, payment/contract confirmation requirements and guest claim-expiry policy remain unresolved; no verifier or fallback rule is invented. All provider/booking/financial execution remains OFF and M0/0003/WORK HOLD.
+
+
+## 2026-11-15 — HQ-managed resource sources approved for source implementation
+
+Following d7c1fd6e, Owner approved HQ-managed crew shifts/time-off, usable equipment/location/downtime, verified venue access/capacity/setup/teardown constraints and HQ-reviewed directional travel. Travel requires an explicit approved buffer/expiry and exact schedule/location dependencies; no routing provider is required for this approved model. Existing merchant identity/grants authorize Owner or explicitly capable active staff; source support adds no grants or routes. Current facts plus immutable review receipts share the existing booking D1 epoch/guard. Booking/provider execution remain OFF; payment/contract policy, guest expiry and WORK/0003 commissioning remain separate HOLD items. Rewards v13 untouched and Levels deferred.

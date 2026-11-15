@@ -1,0 +1,1 @@
+PASS native local D1 HQ resource writer: authorized review/fact atomicity, receipt-failure rollback, resource revision racing confirmation, guarded reevaluation and no stale booking. Existing synthetic remote=false bindings only.

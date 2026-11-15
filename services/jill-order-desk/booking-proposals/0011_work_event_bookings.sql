@@ -1,6 +1,8 @@
--- SOURCE PROPOSAL ONLY. Never auto-applied; outside active migrations.
--- Canonical definitions: work-event-booking-d1-schema.mjs
+-- SOURCE ONLY: inert booking proposal; never auto-applied.
+-- booking-statement
+CREATE TABLE jill_work_booking_fact_reviews (shop TEXT NOT NULL CHECK(shop='jill-work.myshopify.com'), operation_id TEXT NOT NULL, input_sha256 TEXT NOT NULL, record_json TEXT NOT NULL CHECK(json_valid(record_json)), PRIMARY KEY(shop,operation_id));
 
+-- booking-statement
 CREATE TABLE jill_work_booking_epoch (shop TEXT PRIMARY KEY CHECK(shop='jill-work.myshopify.com'), version INTEGER NOT NULL CHECK(version>=0 AND version<=9007199254740991));
 
 -- booking-statement
@@ -20,6 +22,15 @@ INSERT INTO jill_work_booking_epoch VALUES ('jill-work.myshopify.com',0);
 
 -- booking-statement
 CREATE VIEW jill_work_event_allocations AS SELECT b.shop,b.booking_id,b.request_id,json_extract(n.value,'$.resource_id') AS resource_id,json_extract(n.value,'$.quantity') AS quantity,json_extract(b.record_json,'$.command.start_ms')-json_extract(b.record_json,'$.command.setup_ms') AS start_ms,json_extract(b.record_json,'$.command.end_ms')+json_extract(b.record_json,'$.command.teardown_ms') AS end_ms FROM jill_work_event_bookings b,json_each(b.record_json,'$.command.needs') n WHERE json_extract(b.record_json,'$.state')='confirmed';
+
+-- booking-statement
+CREATE TRIGGER jill_booking_epoch_jill_work_booking_fact_reviews_insert AFTER INSERT ON jill_work_booking_fact_reviews BEGIN UPDATE jill_work_booking_epoch SET version=version+1 WHERE shop='jill-work.myshopify.com'; END;
+
+-- booking-statement
+CREATE TRIGGER jill_booking_epoch_jill_work_booking_fact_reviews_update AFTER UPDATE ON jill_work_booking_fact_reviews BEGIN UPDATE jill_work_booking_epoch SET version=version+1 WHERE shop='jill-work.myshopify.com'; END;
+
+-- booking-statement
+CREATE TRIGGER jill_booking_epoch_jill_work_booking_fact_reviews_delete AFTER DELETE ON jill_work_booking_fact_reviews BEGIN UPDATE jill_work_booking_epoch SET version=version+1 WHERE shop='jill-work.myshopify.com'; END;
 
 -- booking-statement
 CREATE TRIGGER jill_booking_epoch_jill_work_booking_facts_insert AFTER INSERT ON jill_work_booking_facts BEGIN UPDATE jill_work_booking_epoch SET version=version+1 WHERE shop='jill-work.myshopify.com'; END;
@@ -131,6 +142,12 @@ CREATE TRIGGER jill_booking_immutable_jill_work_event_booking_receipts_update BE
 
 -- booking-statement
 CREATE TRIGGER jill_booking_immutable_jill_work_event_booking_receipts_delete BEFORE DELETE ON jill_work_event_booking_receipts BEGIN SELECT RAISE(ABORT,'jill_booking_immutable'); END;
+
+-- booking-statement
+CREATE TRIGGER jill_booking_immutable_jill_work_booking_fact_reviews_update BEFORE UPDATE ON jill_work_booking_fact_reviews BEGIN SELECT RAISE(ABORT,'jill_booking_immutable'); END;
+
+-- booking-statement
+CREATE TRIGGER jill_booking_immutable_jill_work_booking_fact_reviews_delete BEFORE DELETE ON jill_work_booking_fact_reviews BEGIN SELECT RAISE(ABORT,'jill_booking_immutable'); END;
 
 -- booking-statement
 CREATE TRIGGER jill_booking_epoch_no_delete BEFORE DELETE ON jill_work_booking_epoch BEGIN SELECT RAISE(ABORT,'jill_booking_epoch_immutable'); END;

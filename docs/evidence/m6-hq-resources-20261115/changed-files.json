@@ -1,0 +1,30 @@
+{
+  "parent": "d7c1fd6e",
+  "storage_source_reference": "39940127",
+  "changed_files": [
+    "backend/jill-merchant-policy.mjs",
+    "docs/BOOKING_RESOURCE_SOURCE_DECISIONS.md",
+    "docs/BOOKING_STORAGE_TRANSACTION_CONTRACT.md",
+    "docs/DECISIONS.md",
+    "docs/DOMAIN_OWNERSHIP.md",
+    "docs/EVENT_SERVICE_DOMAIN_CONTRACT.md",
+    "docs/FEATURE_CONTRACTS.md",
+    "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+    "docs/evidence/m6-hq-resources-20261115/README.md",
+    "docs/evidence/m6-hq-resources-20261115/changed-files.json",
+    "docs/evidence/m6-hq-resources-20261115/diagnostic.txt",
+    "docs/evidence/m6-hq-resources-20261115/final-checks.json",
+    "docs/evidence/m6-hq-resources-20261115/focused.json",
+    "docs/evidence/m6-hq-resources-20261115/initial-policy-expectation.txt",
+    "docs/evidence/m6-hq-resources-20261115/native.txt",
+    "scripts/test-work-hq-booking-resources.mjs",
+    "scripts/test-workerd-hq-booking-resources.mjs",
+    "services/jill-order-desk/booking-proposals/0011_work_event_bookings.sql",
+    "services/jill-order-desk/work-event-booking-d1-schema.mjs",
+    "services/jill-order-desk/work-event-booking-d1.mjs",
+    "services/jill-order-desk/work-event-booking.mjs",
+    "services/jill-order-desk/work-event-resources.mjs"
+  ],
+  "tests": "final-checks.json; native.txt",
+  "holds": "booking/provider execution OFF; M0/WORK/0003 HOLD"
+}
