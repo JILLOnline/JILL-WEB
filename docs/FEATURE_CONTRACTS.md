@@ -381,3 +381,8 @@ When migrating old JILL behavior, preserve the user contract—not the implement
 ## Event-service request and booking boundary (M6 E0, source only)
 
 `docs/EVENT_SERVICE_DOMAIN_CONTRACT.md` specifies the version-1 internal request-kind contract under #192. Existing verified Custom Order wire receipts remain product requests. Event inquiries require a selected canonical intake adapter and guest/account-binding contract before they can be read or written as service requests. Estimates, signed customer decisions, native Shopify payment observations and merchant booking confirmation are distinct facts. Only genuinely confirmed bookings may appear as active calendar events; cancellation removes active projection without erasing history, and rescheduling retains one booking identity. Resource/time conflicts and approved payment/contract policies are mandatory future confirmation prerequisites. Nothing in E0 enables intake, confirmation, calendar, financial execution, or a new route.
+
+
+### M6 event intake and explicit guest binding (SOURCE)
+
+Owner decision selects the signed Google WORK request authority. A versioned event adapter preserves the immutable inquiry ID/source digest, requested date/timezone/venue/services and shared Quote Studio source link. No booking or date reservation is created. Guest attachment requires exact-inquiry possession plus the existing signed Shopify account; email never confers ownership. Atomic one-claim receipt, same-operation recovery, expiry and competing-account denial are mandatory. Default-OFF Node and unrouted Google source adapters use only local fixtures until independent provider approval. See `EVENT_SERVICE_DOMAIN_CONTRACT.md`; legacy product/Contact behavior remains intact.

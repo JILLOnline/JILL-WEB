@@ -431,3 +431,8 @@ before mutation; no deployment or authenticated acceptance is claimed locally.
 ## M6 E0 — Reuse verified request provenance; no inferred booking
 
 After the validated M1–M5 source checkpoint `8a9f4dcf`, extend the existing unified inquiry bridge with a versioned custom_product/event_service discovery contract and a verifier-minted product reference projection. Preserve signed v1 custom_order transport and separate Contact ownership. Event intake authority/guest binding, booking storage and payment/contract policy remain unselected; expose that unavailability rather than inventing a connected service. No quote acceptance, invoice or paid Order grants booking/calendar authority. No production capacity scheduler, booking persistence or provider operation is introduced. Full E0 boundaries: `EVENT_SERVICE_DOMAIN_CONTRACT.md`; #192 remains acceptance authority.
+
+
+## M6 event intake owner selected; claim remains explicit
+
+The Owner selected **the existing signed Google WORK request authority** in response to the event-intake authority question. Implement a separate versioned event adapter using the existing source/owner/history ledgers and lock, without rewriting product payloads or guest rules. Reuse Customer Account verification and Contact proof hashing primitives; event proof additionally binds inquiry identity and an operation receipt. Exact same-operation claims may recover after expiry, but proof cannot attach a different account or authorize a new operation. No default claim expiry duration or provider activation was selected. Booking storage/payment/contract/resource confirmation policy remains a distinct future decision and cannot be inferred from intake, approval, invoice or PAID.

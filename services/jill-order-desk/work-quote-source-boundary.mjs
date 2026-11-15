@@ -1,3 +1,4 @@
+import {exchangeWorkEventInquiry,workEventQuoteSource} from '../../backend/work-event-intake.mjs';
 import {readAuthorizedWorkOrder,workOrderReconciliationReaders} from './work-order-read.mjs';
 // Private server composition only. No route, installed consumer or activation.
 // Configuration and frozen snapshots come from server-owned modules, never a
@@ -20,6 +21,13 @@ const off=()=>Object.freeze({state:'not_enabled',can_publish:false,can_accept:fa
 // fingerprint participates. The existing reader verifies signature, one-time
 // challenge, shop, request, revision and receipt age before returning a proof.
 async function canonicalSource({binding,submissionId,sourceRevision,now,makeNonce}){
+  if(binding?.requestKind==='event_service'){
+    const proof=await exchangeWorkEventInquiry({...binding.eventAdapter,action:'read',requestId:submissionId,
+      merchant:true,now,makeNonce});
+    const mapped=workEventQuoteSource(proof,{nowMs:now()});
+    if(mapped.submissionId!==submissionId||mapped.source.revision!==sourceRevision)deny();
+    return mapped.source;
+  }
   const proof=await readWorkGoogleQaOwnerBinding({
     ...binding,enabled:true,submissionId,sourceRevision,now,nonce:makeNonce(),
   });

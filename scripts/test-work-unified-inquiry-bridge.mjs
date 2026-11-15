@@ -77,7 +77,7 @@ console.log('PASS WORK unified intake contract: signed source, exact customer ow
 const {describeWorkCustomRequestKind:describe,planWorkCustomRequestRead:requestRead}=await import('../services/jill-order-desk/work-unified-inquiry-bridge.mjs');
 const product=describe('custom_product'),event=describe('event_service');
 assert.equal(product.version,1);assert.equal(product.request_source,'google_work_qa');assert.equal(product.source_read,'verified_receipt_required');
-assert.equal(event.known,true);assert.equal(event.request_source,null);assert.equal(event.intake_adapter,null);assert.equal(event.source_read,'unavailable');assert.equal(event.authorities.agreement,'work_immutable_agreement');assert.equal(event.authorities.booking_storage,null);assert.equal(event.booking_confirmation_policy,'unselected');assert.equal(event.guest_visibility,'policy_unselected');
+assert.equal(event.known,true);assert.equal(event.request_source,'google_work_qa');assert.equal(event.intake_adapter,'google_work_qa_event_source_only');assert.equal(event.source_read,'unavailable');assert.equal(event.authorities.agreement,'work_immutable_agreement');assert.equal(event.authorities.booking_storage,null);assert.equal(event.booking_confirmation_policy,'unselected');assert.equal(event.guest_visibility,'possession_and_signed_account_required');
 for(const kind of ['custom_product','event_service','contact','mixed','event_service+custom_product','__proto__']){
  const descriptor=describe(kind);assert.equal(descriptor.calendar_enabled,false);assert.equal(descriptor.can_confirm_booking,false);assert.equal(descriptor.can_invoice,false);assert.equal(descriptor.can_create_order,false);assert.equal(descriptor.can_charge_customer,false);
  assert(Object.isFrozen(descriptor));assert(Object.isFrozen(descriptor.authorities));
@@ -89,7 +89,7 @@ assert.equal(requestRead({verified:contactResult,merchantAuthenticated:true}).st
 const productGuest=verify(signed({...base,owner_customer_gid:null}));
 assert.equal(requestRead({verified:productGuest,merchantAuthenticated:true}).hq_visible,true);
 assert.equal(requestRead({verified:productGuest,customerAuthenticatedGid:owner}).state,'held');
-assert.equal(requestRead({verified:good,requestKind:'event_service',merchantAuthenticated:true}).reason,'event_intake_authority_and_guest_contract_required');
+assert.equal(requestRead({verified:good,requestKind:'event_service',merchantAuthenticated:true}).reason,'event_provider_dispatch_off');
 assert.equal(verify(signed({...base,kind:'event_service',source:'google_work_qa'})).state,'held','signed legacy receipts cannot invent a new event intake kind');
 for(const state of ['inquiry','estimate_draft','estimate_sent','accepted','invoice_sent','paid','confirmed','completed','cancelled']){
  const result=requestRead({verified:good,customerAuthenticatedGid:owner,bookingState:state,financialStatus:'PAID',bookingConfirmed:true});

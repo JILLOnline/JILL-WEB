@@ -1,0 +1,1 @@
+PASS canonical UTC/IANA-alias normalization is stable across signed source readback; no market/service promise inferred.

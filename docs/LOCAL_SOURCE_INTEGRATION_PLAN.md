@@ -126,3 +126,10 @@ M6 E0 now defines a version-1 request-kind/capability boundary and signed produc
 **Next blocking source dependency:** event-service intake authority/adapter and explicit guest/account ownership contract must be selected before E1 intake wiring. Booking storage, approved payment/contract/deposit/cancellation policy and atomic staff/equipment/venue/setup/breakdown/travel/timezone allocation remain later prerequisites. No default was invented. The validated M5 reference `8a9f4dcf` remains unchanged and its 12 checks are reused. M0/0003/WORK HOLD; all existing execution and Rewards protections retained.
 
 M6 E0 source pin: `4e7b359e57ddff54a0c0c2f7c30f9e176c97e529`, dependent on validated M5 `8a9f4dcf` plus documentation checkpoints only. Exact files/test evidence: `evidence/m6-event-contract-20261114/changed-files.json`. No new booking or event intake owner was silently commissioned.
+
+
+## M6 event intake and guest binding — current package
+
+Owner selected the existing signed Google WORK request authority. Source-built typed event adapter uses existing canonical intake/owner/history helpers and lock, with exact operation/HMAC/readback, date/timezone/venue/services validation and stable source identity into authorized Quote Studio. Guest proof plus signed account binds one inquiry once; expiry/replay/competing accounts and interrupted writes are covered. Contact digest compatibility and product guest rules preserved. Node/Google provider gates remain OFF/unrouted. Evidence: `evidence/m6-event-intake-claim-20261115/README.md`.
+
+Current package is SOURCE READY only. Claim expiry duration still needs explicit commissioning configuration; no default policy/provider write is inferred. Next source dependency is service-aware Quote Studio/native Shopify mapping, reusing its existing owners. Booking remains separate pending approved payment/contract and atomic resource/travel/timezone confirmation gates. M0/0003/WORK HOLD; Contact/financial execution OFF, invoice sender absent, v13 unchanged/Levels deferred. Validated M5 reference and dirty worktrees untouched.

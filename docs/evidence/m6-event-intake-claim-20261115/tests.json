@@ -1,0 +1,7 @@
+{
+  "command": "node scripts/test-work-event-intake.mjs",
+  "exit_code": 0,
+  "stdout": "PASS event-service intake + exact-inquiry guest binding: date/IANA/offset/DST/venue/service validation; existing signed Google request/owner/history ledgers; immutable same-op retries and readback; account A/B, expired/replayed/competing claims, partial writes and lost responses; unchanged source hash/ID into canonical Quote Studio; no calendar, booking, provider or financial execution.\n",
+  "stderr": "",
+  "note": "Affected package rerun after fixing escaped rejected readback promise; real private Quote Studio event-source composition included."
+}

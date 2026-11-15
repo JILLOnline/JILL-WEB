@@ -1,0 +1,6 @@
+{
+  "command": "node scripts/test-work-event-intake.mjs",
+  "exit_code": 1,
+  "stdout": "",
+  "stderr": "file://<source-checkout>/scripts/test-work-event-intake.mjs:91\nconst writesBefore=count();let ackOnly=false;const noReadback=async p=>{if(ackOnly&&p.mode==='receipt')throw Error('unavailable readback');const r=await transport(p);if(p.mode==='execute')ackOnly=true;return r;};assert.equal((await submit(8,{transport:noReadback})).state,'unavailable');assert.equal((await submit(8)).state,'received');\n                                                                                                             ^\n\nError: unavailable readback\n    at noReadback (file://<source-checkout>/scripts/test-work-event-intake.mjs:91:110)\n    at send (file://<source-checkout>/backend/work-event-intake.mjs:79:25)\n\nNode.js v24.22.2\n"
+}

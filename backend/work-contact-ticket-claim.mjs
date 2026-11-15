@@ -2,7 +2,7 @@
 // Possession of a 256-bit form receipt code AND a verified Shopify customer
 // JWT is necessary. Email, phone, Shopify app-proxy customer ID and a mere
 // ticket_id must NEVER attach a guest inquiry to an account.
-import {createHash,timingSafeEqual} from 'node:crypto';
+import {workRequestClaimDigest,sameWorkClaimDigest,WORK_REQUEST_CLAIM_MAX_AGE_MS} from './work-request-claim.mjs';
 import {verifyWorkCustomerAccountSession}
  from './customer-account-work-session.mjs';
 
@@ -11,7 +11,7 @@ const ID=/^jill:contact:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const GID=/^gid:\/\/shopify\/Customer\/[1-9][0-9]*$/;
 const TOKEN=/^[A-Za-z0-9_-]{43}$/;
 const MAX=512;
-const MAX_AGE_MS=90*24*60*60*1000;
+const MAX_AGE_MS=WORK_REQUEST_CLAIM_MAX_AGE_MS;
 const HEADER={'content-type':'application/json; charset=utf-8',
  'cache-control':'private, no-store, max-age=0',
  'x-content-type-options':'nosniff',
@@ -22,15 +22,8 @@ const respond=(status,code,more={})=>Response.json({
  version:1,operation:'jill.contact.account.claim.result',
  ok:status===200,code,...more,
 },{status,headers:HEADER});
-function hash(token){
- return createHash('sha256')
-  .update('jill_work_contact_claim_v1\n'+token,'utf8').digest('hex');
-}
-function sameDigest(a,b){
- if(typeof a!=='string'||!/^[0-9a-f]{64}$/.test(a))return false;
- const aa=Buffer.from(a,'hex'),bb=Buffer.from(b,'hex');
- return aa.length===bb.length&&timingSafeEqual(aa,bb);
-}
+const hash=token=>workRequestClaimDigest(token);
+const sameDigest=sameWorkClaimDigest;
 async function readSmallJson(request){
  const declared=request.headers.get('content-length');
  if(declared!==null&&(!/^(0|[1-9][0-9]*)$/.test(declared)||

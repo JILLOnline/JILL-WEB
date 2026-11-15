@@ -1,17 +1,17 @@
 # Event-service request and booking boundary — version 1
 
-Authority: active master #152, Events #192 and dashboard #203; approved scope addendum at source commit `580a944e`, `docs/JILL_EVENTS_AND_CONFIRMED_CALENDAR_SCOPE_20261111.md`. Current Owner instruction authorizes source engineering after M5 integration. E0 only: no runtime intake, booking, financial or calendar activation.
+Authority: active master #152, Events #192 and dashboard #203; approved scope addendum at source commit `580a944e`, `docs/JILL_EVENTS_AND_CONFIRMED_CALENDAR_SCOPE_20261111.md`. Current Owner instruction authorizes source engineering after M5 integration. E0 plus the source-only event-intake/claim adapter: no runtime intake, booking, financial or calendar activation.
 
 ## Single owners and compatibility
 
 The existing unified inquiry bridge owns this versioned internal request-kind/capability query. It is not an authentication service or ingress. Legacy signed transport kind `custom_order` remains unchanged and maps to business kind `custom_product` only after the existing receipt verifier minted the source reference. Contact remains a distinct inquiry ledger and cannot be reclassified as either product or event service. Existing product IDs, ownership, revisions, signatures, customer routes and request-event history remain unchanged.
 
-Known business kinds: custom_product and event_service. Unknown/mixed kinds fail closed. The event kind is discoverable but unavailable: no canonical event intake owner/adapter has yet been selected. A product receipt, typed event date, email, customer claim, staff boolean or matching Shopify order cannot manufacture event-service intake provenance. Guest product references retain existing merchant-only visibility; event guest intake/account claim policy is an explicit prerequisite, not guessed.
+Known business kinds: custom_product and event_service. Unknown/mixed kinds fail closed. The Owner selected the existing signed Google WORK request authority for event inquiries. The typed event adapter is source-built but remains unrouted/OFF; discovery therefore reports the selected source/adapter with provider dispatch unavailable. A product receipt, typed event date, email, customer claim, staff boolean or matching Shopify order cannot manufacture event-service intake provenance. Guest product references retain existing merchant-only visibility. Event guests need exact-inquiry proof of possession plus a verified Shopify Customer Account, with one immutable claim operation; submitted email is contact data only.
 
 | Fact | Authority / boundary |
 | --- | --- |
 | Existing product request / customer association | Existing signed Google WORK QA intake and immutable owner proof |
-| Event inquiry | Separate versioned adapter into an explicitly selected canonical request owner; selection pending |
+| Event inquiry | Existing signed Google WORK Submissions/CustomOrderOwners/CustomOrderEvents via the versioned event adapter; no product schema/guest-rule rewrite |
 | Estimate, published terms and customer decision | Existing Quote Studio / immutable agreement owner; event service-line/native calculation support still needs an approved adapter, not another estimator |
 | Customer identity, Order/payment/fulfillment observations | Existing verified Shopify boundaries; no customer/payment directory |
 | Booking confirmation and allocations | One JILL booking domain; storage and approved policy not yet selected |
@@ -30,8 +30,23 @@ Future booking lifecycle: unconfirmed → explicit confirmed → rescheduled und
 - Atomic allocation and conflict check for verified staff/assistants, equipment quantities, venue restrictions, setup/breakdown and travel buffers. Model UTC intervals with retained venue IANA timezone; Jacksonville/Ocala local interpretation is America/New_York. DST, midnight/multi-day, stale availability, concurrent approvals and unavailable resources fail closed. Same-day bookings may coexist only with sufficient verified capacity.
 - Durable booking ID and allocation/audit transaction, exact-operation retry and authenticated readback, stable reschedule identity, cancellation release and payment/availability exception handling. No speculative quote/date lock and no automatic refund/booking on conflict.
 
-No numeric travel buffers, capacity, lead times, rates, deposit/cancellation/weather policies or storage schema is chosen here. The immediate next dependency is selecting the event intake source adapter and approved guest binding contract. Booking storage and payment/contract policy are separate later decisions. Event service pricing/native Shopify mapping is a separate E1 adapter into the existing quote owner.
+No numeric travel buffers, capacity, lead times, rates, deposit/cancellation/weather policies or storage schema is chosen here. The event intake owner and proof/account binding contract are now selected and source-built. Claim expiry must be explicitly configured before commissioning (no duration default); the adapter is bounded by the existing claim primitive maximum. Booking storage and payment/contract policy are separate later decisions. Event service pricing/native Shopify mapping is a separate E1 adapter into the existing quote owner.
 
 ## Executable E0 result
 
 `describeWorkCustomRequestKind` exposes a frozen version-1 capability description. `planWorkCustomRequestRead` reuses the existing minted-receipt visibility boundary, preserves exact verified product request identity/revision and A/B/guest isolation, recognizes event-service unavailability and creates no new truth. No network, storage, route, provider command, media, notification, booking or calendar write is possible. Tests extend the existing focused unified inquiry suite; broader integrated M1–M5 checks remain unchanged and reused.
+
+
+## Source-only event intake and claim protocol
+
+`backend/work-event-intake.mjs` owns the normalized version-1 event inquiry: stable jill:event UUID, original submission operation UUID, explicit-offset requested start/end plus venue IANA zone, venue/address/access notes, allowed selected services, contact fields and notes. Canonical key/service ordering makes same-payload fingerprints deterministic. Local-time/offset agreement rejects invalid dates and DST gaps; explicit offsets distinguish DST folds. Initial Jacksonville/Ocala times use America/New_York; other inquiries retain a valid canonical IANA zone/UTC without promising service coverage. No price, radius, lead time or availability is guessed.
+
+The existing Shopify app-proxy verifier authenticates the submission shop, never its customer. An optional existing Customer Account JWT supplies the only initial signed owner; guests remain unowned. Claim commands always require that JWT. Existing rate-limiting is mandatory, and identity is rechecked after async work. No new public endpoint or default network transport exists. All modes remain default OFF; the separate private Google source function also requires WORK QA and an absent-by-default event flag.
+
+Commands and challenged receipts use domain-separated HMACs with the existing Google gateway secret. They bind exact request/operation/actor/input/claim digest, timestamp and nonce. The source-only Google adapter reuses the existing script lock, original Submissions row, owner ledger and request-event history. It creates no sheets. Operation IDs are checked globally; different input, initial actor or reused ID conflicts fail closed. The first immutable source row includes the original operation, proof digest and fixed expiry. Partial writes recover that same row/operation; a successful ACK alone is not intake or ownership confirmation. Fresh signed readback is mandatory.
+
+The shared claim primitive preserves legacy Contact digest bytes while event proof hashes also bind the exact inquiry ID. Only the first unexpired event-guest claim can attach an account. Its exact receipt is persisted before owner attachment, so interrupted attachment can be completed only by the original account/operation. A second account or a new operation cannot reuse the secret. A completed same-operation retry remains recoverable after expiry; expiry blocks new claims. Product guest retroclaim rules are unchanged. Original source hash/request ID survive binding; new claim events advance the canonical source revision without rewriting the intake.
+
+`workEventQuoteSource` accepts only fresh verifier-minted authorized read proofs and returns the existing immutable Quote Studio source tuple plus read-only requested event context. The shared private quote boundary recognizes this typed binding while preserving its merchant/account authorizers. Guest/unconfirmed, copied, stale or unavailable proofs do not become customer agreements. Tests use an explicitly supplied synthetic native calculation to verify this handoff; event service SKU/pricing/native calculation policy is still a separate next dependency, not inferred from service names.
+
+Booking, calendar, resources, payments and notifications remain disconnected. The required booking policies/atomic allocation gates above are unchanged.

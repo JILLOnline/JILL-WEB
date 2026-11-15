@@ -108,9 +108,9 @@ const REQUEST_KINDS=Object.freeze({
  custom_product:Object.freeze({request_kind:'custom_product',request_source:TYPES.custom_order,
   source_read:'verified_receipt_required',intake_adapter:'existing_custom_order',
   guest_visibility:'merchant_only_until_verified_claim',blocker:null}),
- event_service:Object.freeze({request_kind:'event_service',request_source:null,
-  source_read:'unavailable',intake_adapter:null,guest_visibility:'policy_unselected',
-  blocker:'event_intake_authority_and_guest_contract_required'}),
+ event_service:Object.freeze({request_kind:'event_service',request_source:TYPES.custom_order,
+  source_read:'unavailable',intake_adapter:'google_work_qa_event_source_only',guest_visibility:'possession_and_signed_account_required',
+  blocker:'event_provider_dispatch_off'}),
 });
 export function describeWorkCustomRequestKind(kind){
  const known=typeof kind==='string'&&Object.hasOwn(REQUEST_KINDS,kind);

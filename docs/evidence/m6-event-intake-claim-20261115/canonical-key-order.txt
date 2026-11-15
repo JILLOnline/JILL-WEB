@@ -1,0 +1,1 @@
+PASS exact request fingerprint is independent of object-key order and service selection ordering.
