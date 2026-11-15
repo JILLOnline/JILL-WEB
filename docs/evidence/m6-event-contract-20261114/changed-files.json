@@ -1,0 +1,20 @@
+{
+  "source_commit": "4e7b359e57ddff54a0c0c2f7c30f9e176c97e529",
+  "validated_M5_reference": "8a9f4dcfe1abb916f5b9d54ca0b23efda11c9eed",
+  "source_parent": "ba55e1cf5240b13a166e7180dd7c844de6146dc6",
+  "files": [
+    "docs/DECISIONS.md",
+    "docs/DOMAIN_OWNERSHIP.md",
+    "docs/EVENT_SERVICE_DOMAIN_CONTRACT.md",
+    "docs/FEATURE_CONTRACTS.md",
+    "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+    "docs/evidence/m6-event-contract-20261114/README.md",
+    "docs/evidence/m6-event-contract-20261114/non-string-kind.txt",
+    "docs/evidence/m6-event-contract-20261114/tests.json",
+    "scripts/test-work-unified-inquiry-bridge.mjs",
+    "services/jill-order-desk/work-unified-inquiry-bridge.mjs"
+  ],
+  "source_status": "M6 E0 discovery/provenance contract SOURCE READY; event intake/booking/calendar remains unavailable",
+  "source_test": "Focused unified inquiry/E0 contract PASS; narrow non-string negative PASS",
+  "no_M5_revalidation_after_M6": true
+}
