@@ -162,3 +162,14 @@ Adapter implements protected snapshot/expiry validation plus atomic booking/deri
 Storage adapter is SOURCE READY against local fixtures; operational confirmation remains unavailable. Next dependency is approved authoritative crew/equipment/venue/service-plan/travel fact owners and verifiers, plus Owner payment/contract policy. Guest claim expiry is a separate Owner decision. No schema is added to active migrations and no bindings/routes/flags are enabled. M0/0003/WORK HOLD; Contact/financial/booking execution OFF; Rewards v13 unchanged, Levels deferred.
 
 D1 booking adapter source pin: `39940127c63a385528b71281d6bbcf9432fdeb78`, tree `f7b77a657a2ed6d3923e5a0fe4cb01f247565e9b`. Exact file inventory and native evidence are retained in evidence/m6-booking-d1-20261115/checkpoint.json. The following evidence-only checkpoint adds the native logs and source pin; no runtime change.
+
+
+## M6 operational resource authority decisions
+
+Source-only decision checkpoint descends from 39940127 via evidence-only d365c619; no runtime/source modules changed and D1 passing evidence is reused. Read-only review of the canonical source registry, resource-related modules and Events #192 found no approved operational crew/equipment/venue/travel source or appointed maintainer. Existing merchant grants, Shopify merchandise and customer venue notes do not satisfy these missing facts.
+
+Canonical decision packet: BOOKING_RESOURCE_SOURCE_DECISIONS.md. It proposes Owner-accountable, explicitly authorized HQ maintenance within the selected booking D1 authority for crew availability, event equipment, verified venue constraints and agreement-bound resource/setup/teardown plans. Separate travel choice: HQ-verified directional allowances with explicit validity (recommended) versus a separately chosen routing provider. These are proposals awaiting Owner choice, not selected authority or permission to commission writers. No production verifier exists; required missing/stale/unverified facts continue blocking confirmation.
+
+Next source dependency after selection: authenticated resource review/current revision/revocation/readback using the existing fact/receipt boundary, with any new plan/receipt dependencies protected by the final transaction guard. No source is wired merely because storage was selected. Payment/contract requirements and guest claim expiry remain separate Owner decisions. Only confirmed bookings project to calendar; booking/provider/financial execution OFF, M0/0003/WORK HOLD, Rewards v13 protected and Levels deferred.
+
+Decision checkpoint evidence and exact file inventory: evidence/m6-resource-authorities-20261115/checks.json. Resource-source selections remain pending; no booking module changed versus 39940127.

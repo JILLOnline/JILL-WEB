@@ -1,0 +1,54 @@
+{
+  "parent": "d365c61924b176135cba34ae7959cbf49a56bb3f",
+  "source_reference": "39940127",
+  "source_modules_unchanged": true,
+  "source_sha256": {
+    "backend/work-event-intake.mjs": "70ff31877f89e78dc6cfd9f8b90db7bbfa1ca023f3e260b95cec63dfb909e7cf",
+    "services/jill-order-desk/migrations/0001_staff_authority.sql": "9613dde6e5413a56cbc9b161eb9f5028b52304527ccaefc51519849390de57af",
+    "services/jill-order-desk/merchant-access.mjs": "1e596cd1822ed7b5e5c1ca8ecc4b589ba4e7b494411a6da625f9e299f967941a",
+    "services/jill-order-desk/work-catalog-read.mjs": "a3613400241f61231562381da1c7f7f52f171d00073a7251de6716956e89ec85",
+    "services/jill-order-desk/work-event-booking.mjs": "29b1296e128b6e8bc061fa988d054f14bee3da5223f772b41b2031ecafe08362",
+    "services/jill-order-desk/work-event-booking-d1.mjs": "e5d688379f19908dec6b5f71fe0b0c93bb46d7672de9fa3aee34873afb3bec3f",
+    "services/jill-order-desk/work-event-booking-d1-schema.mjs": "db94cf7d66d212ec69611415eea6e9e504f67e59b8b509de425d111c119ce8e0",
+    "scripts/fixtures/booking-d1.mjs": "0805c243f07e821cc6e9633df068a27242f7d287767f664a2c729ebe27f39f4b"
+  },
+  "existing_evidence_reused": [
+    "docs/evidence/m6-booking-d1-20261115/final-checks.json",
+    "docs/evidence/m6-booking-d1-20261115/native-d1-final.txt"
+  ],
+  "checks": {
+    "referenced_files_exist": "PASS",
+    "source_diff_from_39940127": "PASS unchanged",
+    "git_diff_check": "PASS"
+  },
+  "tests_run": [],
+  "reason": "Documentation-only source-owner decision packet; no approved operational source found to wire.",
+  "reviewed_authorities": [
+    "docs/DOMAIN_OWNERSHIP.md",
+    "docs/EVENT_SERVICE_DOMAIN_CONTRACT.md",
+    "docs/BOOKING_STORAGE_TRANSACTION_CONTRACT.md",
+    "https://github.com/JILLOnline/JILL-WEB/issues/192",
+    "https://github.com/JILLOnline/JILL-WEB/issues/192#issuecomment-6799854759"
+  ],
+  "decisions_pending": [
+    "HQ-maintained crew availability",
+    "HQ-maintained equipment counts/location/downtime",
+    "HQ-verified venue constraints",
+    "HQ-reviewed exact-agreement resource/setup/teardown plan",
+    "HQ-verified directional travel allowance versus routing provider"
+  ],
+  "holds": [
+    "booking execution OFF",
+    "provider execution OFF",
+    "M0/WORK/0003 HOLD",
+    "payment and contract requirements Owner decision",
+    "guest claim expiry Owner decision",
+    "Rewards Levels deferred"
+  ],
+  "changed_files": [
+    "docs/BOOKING_RESOURCE_SOURCE_DECISIONS.md",
+    "docs/DOMAIN_OWNERSHIP.md",
+    "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+    "docs/evidence/m6-resource-authorities-20261115/checks.json"
+  ]
+}
