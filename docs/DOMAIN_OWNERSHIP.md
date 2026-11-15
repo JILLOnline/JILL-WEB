@@ -173,3 +173,5 @@ authorized reads, quote state, payments, customer profiles or LIVE.
 See `docs/WORK_HQ_INBOX_POLISH_RELEASE_2026-10-20.md`.
 
 Shopify paid-order and fulfillment query owner: `services/jill-order-desk/work-order-read.mjs`; native Shopify facts only, bound through the existing accepted agreement and linked Draft Order. The existing `reconcileWorkOrder` consumer in `work-quote-agreement.mjs` owns compare-and-set resource linkage and sticky quarantine; `work-quote-source-boundary.mjs` composes verified readbacks. No independent financial/fulfillment authority or status persistence.
+
+Invoice eligibility, spent-send receipts and ACK/readback reconciliation: existing `work-quote-agreement.mjs` and its inert 0009 proposal. Native invoice proof stays in `work-draft-order-read.mjs`; private permission composition in `work-quote-source-boundary.mjs`. No new SDK/client/database or payment state authority.

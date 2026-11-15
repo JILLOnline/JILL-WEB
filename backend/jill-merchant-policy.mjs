@@ -32,6 +32,7 @@ export const JILL_MERCHANT_ACTIONS=Object.freeze({
   // Private read model only; no installed scope or route activation.
   'order.read':             {roles:['owner'],scopes:['read_draft_orders','read_orders','read_customers','read_products'],enabled:true},
   'draft.create':           {roles:['owner','administrator'],scopes:['write_draft_orders'],enabled:false},
+  'invoice.read':           {roles:['owner'],scopes:['read_draft_orders','read_orders','read_customers','read_products'],enabled:true},
   'invoice.send':           {roles:['owner','administrator'],scopes:['write_draft_orders'],enabled:false,explicitGrant:true},
   'fulfillment.manage':     {roles:['owner','administrator'],scopes:[],enabled:false},
   'refund.approve':         {roles:['owner'],scopes:[],enabled:false},

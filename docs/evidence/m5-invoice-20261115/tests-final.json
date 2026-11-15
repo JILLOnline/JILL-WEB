@@ -1,0 +1,7 @@
+{
+  "command": "node scripts/test-work-invoice.mjs",
+  "exit_code": 0,
+  "stdout": "PASS invoice eligibility/receipts/readback: canonical OFF policy, exact native input/recipient review, one spent claim across concurrency/restart, stale/expired denial, ACK-only and lost-ACK pending, authenticated native confirmation, conflict quarantine and privacy; mock SDK + isolated SQLite only.\n",
+  "stderr": "",
+  "reason": "Pinned schema review required nested Order read scope; only affected package rerun after scope correction."
+}

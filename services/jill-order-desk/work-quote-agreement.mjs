@@ -525,3 +525,97 @@ export async function reconcileWorkOrder({db,submissionId,readDraft,readOrder,no
       cancelled_at:order.cancelled_at,fulfillments:order.fulfillments};
   }catch{return {state:'unavailable'};}
 }
+
+// Invoice eligibility/receipt belongs to this immutable agreement authority.
+// No SDK mutation lives here. Native invoice proof is supplied only by the
+// private authenticated reader, never a customer request or ACK alone.
+export function prepareWorkInvoice({accepted,draft,staffId,nowMs=Date.now()}={}){
+ const t=accepted?.terms,invoice=draft?.invoice;
+ if(accepted?.commerceState!=='draft_linked'||accepted.orderGid||accepted.draftGid!==draft?.id||
+   accepted.hash!==agreementHash(t)||draft?.customer_gid!==t.customer_gid||draft.submission_id!==t.submission_id||
+   draft.quote_hash!==accepted.hash||draft.operation_id!==accepted.operationId||
+   draft.input_sha256!==t.calculation_input_sha256||agreementHash(draft.totals)!==agreementHash(t.totals)||
+   !/^[1-9][0-9]*$/.test(staffId||'')||!Number.isSafeInteger(nowMs)||t.expires_at_ms<=nowMs||
+   invoice?.status!=='OPEN'||invoice.sent_at!==null||invoice.order_gid!==null||
+   typeof invoice.recipient!=='string'||invoice.recipient.length>254||!/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(invoice.recipient))deny('invoice_ineligible');
+ const input={shop:SHOP,submission_id:t.submission_id,quote_revision:t.revision,quote_hash:accepted.hash,
+   acceptance_operation_id:accepted.operationId,draft_gid:draft.id,recipient:invoice.recipient,
+   calculation_input_sha256:t.calculation_input_sha256,currency:t.currency,totals:t.totals};
+ return Object.freeze({...input,input_sha256:agreementHash(input),staff_id:staffId,verified_at_ms:nowMs,dispatch_enabled:false});
+}
+export async function claimWorkInvoice({db,prepared,operationId,reviewedFingerprint,nowMs=Date.now()}={}){
+ key(prepared?.submission_id,operationId);
+ const {input_sha256,staff_id,verified_at_ms,dispatch_enabled,...input}=prepared;
+ if(input.shop!==SHOP||input_sha256!==agreementHash(input)||reviewedFingerprint!==input_sha256||
+   dispatch_enabled!==false||!Number.isSafeInteger(nowMs)||nowMs<verified_at_ms||nowMs-verified_at_ms>30000)deny('invoice_unverified');
+ const old=await first(db,'SELECT * FROM jill_work_invoice_receipts WHERE shop=? AND submission_id=?',SHOP,input.submission_id);
+ const matches=row=>row?.operation_id===operationId&&row.input_sha256===input_sha256&&row.draft_gid===input.draft_gid&&
+   row.quote_revision===input.quote_revision&&row.quote_sha256===input.quote_hash&&row.acceptance_operation_id===input.acceptance_operation_id&&row.staff_id===staff_id;
+ if(old){if(matches(old))return {state:old.state,claimed:false};
+   await db.prepare("UPDATE jill_work_invoice_receipts SET state='quarantined' WHERE shop=? AND submission_id=?").bind(SHOP,input.submission_id).run();
+   return {state:'quarantined',claimed:false};}
+ const row=await db.prepare(`INSERT INTO jill_work_invoice_receipts
+   SELECT ?,?,?,?,?,?,?,?,?,?,NULL,'pending' WHERE EXISTS (
+    SELECT 1 FROM jill_work_quote_acceptances a JOIN jill_work_quote_heads h
+      ON h.shop=a.shop AND h.submission_id=a.submission_id AND h.revision=a.quote_revision
+    JOIN jill_work_quote_publications p ON p.shop=a.shop AND p.submission_id=a.submission_id AND p.revision=a.quote_revision
+    JOIN jill_work_commerce_links l ON l.shop=a.shop AND l.submission_id=a.submission_id
+    JOIN jill_work_commerce_intents i ON i.shop=a.shop AND i.submission_id=a.submission_id
+    WHERE a.shop=? AND a.submission_id=? AND a.operation_id=? AND a.quote_revision=? AND a.quote_sha256=?
+      AND p.expires_at_ms>? AND l.draft_gid=? AND l.quote_sha256=a.quote_sha256 AND l.order_gid IS NULL
+      AND i.state='draft_linked' AND i.operation_id=a.operation_id AND i.draft_gid=l.draft_gid)
+   ON CONFLICT DO NOTHING`).bind(SHOP,input.submission_id,operationId,input.quote_revision,input.quote_hash,
+   input.acceptance_operation_id,input.draft_gid,input_sha256,staff_id,nowMs,SHOP,input.submission_id,
+   input.acceptance_operation_id,input.quote_revision,input.quote_hash,nowMs,input.draft_gid).run();
+ const stored=await first(db,'SELECT * FROM jill_work_invoice_receipts WHERE shop=? AND submission_id=?',SHOP,input.submission_id);
+ if(!stored)return {state:'unavailable',claimed:false};
+ if(!matches(stored)){await db.prepare("UPDATE jill_work_invoice_receipts SET state='quarantined' WHERE shop=? AND submission_id=?").bind(SHOP,input.submission_id).run();return {state:'quarantined',claimed:false};}
+ return {state:stored.state,claimed:row.meta.changes===1};
+}
+export async function reconcileWorkInvoice({db,submissionId,operationId,ack=null,readInvoice}={}){
+ key(submissionId,operationId);
+ const load=()=>first(db,'SELECT * FROM jill_work_invoice_receipts WHERE shop=? AND submission_id=?',SHOP,submissionId);
+ const quarantine=async()=>{await db.prepare("UPDATE jill_work_invoice_receipts SET state='quarantined' WHERE shop=? AND submission_id=?").bind(SHOP,submissionId).run();return {state:'quarantined'};};
+ let row=await load();if(!row)return {state:'not_attempted'};if(row.state==='quarantined')return {state:'quarantined'};
+ if(row.operation_id!==operationId)return quarantine();
+ if(ack){
+  if(ack.operation_id!==operationId||ack.draft_gid!==row.draft_gid||ack.input_sha256!==row.input_sha256||
+     typeof ack.sent_at!=='string'||!Number.isFinite(Date.parse(ack.sent_at))||
+     (row.ack_sent_at&&row.ack_sent_at!==ack.sent_at))return quarantine();
+  await db.prepare(`UPDATE jill_work_invoice_receipts SET ack_sent_at=? WHERE shop=? AND submission_id=?
+    AND operation_id=? AND state!='quarantined' AND (ack_sent_at IS NULL OR ack_sent_at=?)`)
+    .bind(ack.sent_at,SHOP,submissionId,operationId,ack.sent_at).run();
+ }
+ let observed;try{observed=await readInvoice();}catch{return {state:'pending'};}
+ row=await load();if(row.state==='quarantined')return {state:'quarantined'};
+ if(ack&&row.ack_sent_at!==ack.sent_at)return quarantine();
+ if(!observed||observed.state==='unavailable')return {state:'pending'};
+ const accepted=observed.accepted,draft=observed.draft,t=accepted?.terms;
+ if(observed.state!=='verified_match'||accepted.commerceState!=='draft_linked'||t.submission_id!==submissionId||
+   t.revision!==row.quote_revision||accepted.hash!==row.quote_sha256||accepted.operationId!==row.acceptance_operation_id||
+   draft.id!==row.draft_gid||draft.customer_gid!==t.customer_gid||draft.quote_hash!==accepted.hash)return quarantine();
+ // ACK-free uncertain sends stay spent/pending even if Shopify says sent.
+ if(!row.ack_sent_at)return {state:'pending'};
+ const invoice=draft.invoice;
+ if(invoice?.sent_at===null)return {state:'pending'};
+ if(invoice?.sent_at!==row.ack_sent_at||!['INVOICE_SENT','COMPLETED'].includes(invoice.status))return quarantine();
+ const original={shop:SHOP,submission_id:submissionId,quote_revision:t.revision,quote_hash:accepted.hash,
+   acceptance_operation_id:accepted.operationId,draft_gid:draft.id,recipient:invoice.recipient,
+   calculation_input_sha256:t.calculation_input_sha256,currency:t.currency,totals:t.totals};
+ if(agreementHash(original)!==row.input_sha256)return quarantine();
+ await db.prepare(`UPDATE jill_work_invoice_receipts SET state='confirmed' WHERE shop=? AND submission_id=?
+   AND operation_id=? AND ack_sent_at=? AND state!='quarantined'
+   AND EXISTS (SELECT 1 FROM jill_work_quote_heads h WHERE h.shop=? AND h.submission_id=? AND h.revision=?)`)
+   .bind(SHOP,submissionId,operationId,row.ack_sent_at,SHOP,submissionId,row.quote_revision).run();
+ const final=await load(),head=await first(db,'SELECT revision FROM jill_work_quote_heads WHERE shop=? AND submission_id=?',SHOP,submissionId);
+ return final.state==='confirmed'&&final.operation_id===operationId&&head?.revision===row.quote_revision?{state:'confirmed'}:quarantine();
+}
+// Internal SDK ACK parser only. The returned observation is never confirmation.
+export function readWorkInvoiceAcknowledgment({prepared,operationId,result}={}){
+ key(prepared?.submission_id,operationId);
+ const data=result?.data?.draftOrderInvoiceSend,draft=data?.draftOrder;
+ if((result?.errors!==undefined&&(!Array.isArray(result.errors)||result.errors.length))||!Array.isArray(data?.userErrors)||data.userErrors.length||
+   draft?.id!==prepared.draft_gid||typeof draft.invoiceSentAt!=='string'||!Number.isFinite(Date.parse(draft.invoiceSentAt)))deny('invoice_ack_unavailable');
+ return Object.freeze({operation_id:operationId,draft_gid:draft.id,input_sha256:prepared.input_sha256,
+   sent_at:draft.invoiceSentAt,confirmed:false});
+}

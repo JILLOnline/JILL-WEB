@@ -76,3 +76,23 @@ CREATE TABLE jill_work_commerce_links (
   UNIQUE(shop,order_gid),
   FOREIGN KEY(shop,submission_id) REFERENCES jill_work_quote_acceptances(shop,submission_id)
 ) WITHOUT ROWID;
+
+-- Inert invoice command receipt within the existing agreement authority.
+-- No recipient/message content and no payment/fulfillment truth is stored.
+CREATE TABLE jill_work_invoice_receipts (
+ shop TEXT NOT NULL CHECK(shop='jill-work.myshopify.com'),
+ submission_id TEXT NOT NULL,
+ operation_id TEXT NOT NULL,
+ quote_revision INTEGER NOT NULL,
+ quote_sha256 TEXT NOT NULL,
+ acceptance_operation_id TEXT NOT NULL,
+ draft_gid TEXT NOT NULL,
+ input_sha256 TEXT NOT NULL,
+ staff_id TEXT NOT NULL,
+ claimed_at_ms INTEGER NOT NULL,
+ ack_sent_at TEXT,
+ state TEXT NOT NULL CHECK(state IN ('pending','confirmed','quarantined')),
+ PRIMARY KEY(shop,submission_id),
+ UNIQUE(shop,operation_id),
+ FOREIGN KEY(shop,submission_id) REFERENCES jill_work_quote_acceptances(shop,submission_id)
+) WITHOUT ROWID;

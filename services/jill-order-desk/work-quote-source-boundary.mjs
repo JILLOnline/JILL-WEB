@@ -9,7 +9,7 @@ import {calculateAuthorizedWorkQuote} from './work-quote-calculation.mjs';
 import {prepareAcceptedWorkDraftIntent,prepareAcceptedWorkDraftCalculation} from './work-quote-commerce-handoff.mjs';
 import {readWorkGoogleQaOwnerBinding} from './work-google-owner-binding.mjs';
 import {readWorkMerchantPermission} from './merchant-access.mjs';
-import {publishWorkQuote,readOwnedWorkQuote,recordWorkQuoteDecision,reconcileWorkOrder,reconcileWorkQuoteDecisionHistory,readAcceptedWorkQuoteForDraft} from './work-quote-agreement.mjs';
+import {publishWorkQuote,readOwnedWorkQuote,recordWorkQuoteDecision,reconcileWorkOrder,reconcileWorkQuoteDecisionHistory,readAcceptedWorkQuoteForDraft,prepareWorkInvoice,reconcileWorkInvoice} from './work-quote-agreement.mjs';
 import {verifyWorkCustomerAccountSession} from '../../backend/customer-account-work-session.mjs';
 import {projectOwnedWorkQuotePreview} from '../../shared/work-owned-quote-preview.mjs';
 const deny=()=>{throw Error('work_quote_source_access_denied');};
@@ -181,9 +181,9 @@ export async function inspectAuthorizedAcceptedWorkDraftIntent({
 // D1 intent/link. Browser order IDs and URLs are not accepted as selectors.
 export async function readAuthorizedAcceptedWorkDraftOrder({enabled=false,request,authenticate,db,
   submissionId,quoteRevision,operationId,sourceRevision,binding,now=Date.now,
-  makeNonce=()=>randomBytes(24).toString('base64url'),deadlineMs=10000,
+  makeNonce=()=>randomBytes(24).toString('base64url'),deadlineMs=10000,includeInvoice=false,
 }={}){
-  return readAuthorizedWorkDraftOrder({enabled,request,authenticate,db,now,deadlineMs,
+  return readAuthorizedWorkDraftOrder({enabled,request,authenticate,db,now,deadlineMs,includeInvoice,
     readExpected:()=>readAcceptedWorkQuoteForDraft({db,submissionId,revision:quoteRevision,operationId,nowMs:now(),
       readAuthorizedSource:()=>canonicalSource({binding,submissionId,sourceRevision,now,makeNonce})}),
   });
@@ -240,4 +240,42 @@ export async function reconcileAuthorizedAcceptedWorkOrder(options={}){
   return Object.freeze({...await reconcileWorkOrder({db:options.db,submissionId:options.submissionId,
     nowMs:(options.now??Date.now)(),...readers}),can_create_order:false,can_invoice:false,can_charge_customer:false,can_book_event:false});
  }catch{return held('unavailable');}
+}
+
+// Invoice preparation/recovery only. No SDK mutation, message or customer URL.
+export async function inspectAuthorizedWorkInvoice(options={}){
+ if(options.enabled!==true)return {state:'not_enabled',dispatch_enabled:false};
+ try{
+  const {session}=await options.authenticate.admin(options.request);
+  const access=await readWorkMerchantPermission({db:options.db,session,action:'invoice.read'});
+  if(!access.allowed||access.role!=='owner')return {state:'unavailable',dispatch_enabled:false};
+  const accepted=await readWorkAcceptedDraftSource(options);
+  const read=await readAuthorizedAcceptedWorkDraftOrder({...options,includeInvoice:true});
+  if(read.state!=='verified_match')return {state:'unavailable',dispatch_enabled:false};
+  const prepared=prepareWorkInvoice({accepted,draft:read.draft,staffId:access.staffId,nowMs:(options.now??Date.now)()});
+  return {state:'eligible',prepared,dispatch_enabled:false};
+ }catch{return {state:'ineligible',dispatch_enabled:false};}
+}
+export async function reconcileAuthorizedWorkInvoice(options={}){
+ if(options.enabled!==true)return {state:'not_enabled',dispatch_enabled:false};
+ try{
+  const {session}=await options.authenticate.admin(options.request);
+  const access=await readWorkMerchantPermission({db:options.db,session,action:'invoice.read'});
+  if(!access.allowed||access.role!=='owner')return {state:'unavailable',dispatch_enabled:false};
+  return {...await reconcileWorkInvoice({db:options.db,submissionId:options.submissionId,operationId:options.invoiceOperationId,
+   ack:options.ack,readInvoice:async()=>{
+    const read=await readAuthorizedAcceptedWorkDraftOrder({...options,includeInvoice:true});
+    if(read.state!=='verified_match')return {state:read.state==='mismatch'?'conflicting':'unavailable'};
+    const accepted=await readWorkAcceptedDraftSource(options);
+    return {state:'verified_match',accepted,draft:read.draft};
+   }}),dispatch_enabled:false};
+ }catch{return {state:'unavailable',dispatch_enabled:false};}
+}
+export async function dispatchAuthorizedWorkInvoice(options={}){
+ if(options.enabled!==true)return {state:'not_enabled',dispatch_enabled:false};
+ try{
+  const {session}=await options.authenticate.admin(options.request);
+  const access=await readWorkMerchantPermission({db:options.db,session,action:'invoice.send'});
+  return {state:access.allowed?'execution_unavailable':access.code==='feature_not_enabled'?'policy_off':'permission_denied',dispatch_enabled:false};
+ }catch{return {state:'permission_denied',dispatch_enabled:false};}
 }

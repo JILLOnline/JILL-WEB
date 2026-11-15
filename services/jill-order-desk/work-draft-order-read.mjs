@@ -22,6 +22,9 @@ const fields=`id ready currencyCode presentmentCurrencyCode customer { id }
 export const WORK_DRAFT_ORDER_READ=`query JillWorkDraftRead($id: ID!) {
  ${identity} draftOrder(id: $id) { ${fields} }
 }`;
+export const WORK_DRAFT_INVOICE_READ=`query JillWorkDraftInvoiceRead($id: ID!) {
+ ${identity} draftOrder(id: $id) { ${fields} status email invoiceSentAt order { id } }
+}`;
 export const WORK_DRAFT_ORDER_FIND=`query JillWorkDraftFind($query: String!) {
  ${identity} draftOrders(first: 2, query: $query, sortKey: ID) {
   nodes { ${fields} } pageInfo { hasNextPage }
@@ -117,12 +120,12 @@ function projectDraft({draft,accepted,expectedId,nowMs}){
 }
 
 export async function readAuthorizedWorkDraftOrder({enabled=false,request,authenticate,db,
- readExpected,now=Date.now,deadlineMs=10000}={}){
+ readExpected,now=Date.now,deadlineMs=10000,includeInvoice=false}={}){
  if(enabled!==true)return outcome('not_enabled');
  if(!Number.isSafeInteger(deadlineMs)||deadlineMs<1||deadlineMs>10000)return outcome('upstream_unavailable');
  let sdk;
  try{sdk=await authenticate.admin(request);}catch{return outcome('permission_denied');}
- const authorize=()=>readWorkMerchantPermission({db,session:sdk.session,action:'draft.read'});
+ const authorize=()=>readWorkMerchantPermission({db,session:sdk.session,action:includeInvoice?'invoice.read':'draft.read'});
  const access=await authorize();
  if(!access.allowed||access.role!=='owner')return outcome(access.code==='authority_unavailable'?'upstream_unavailable':'permission_denied');
  try{
@@ -133,7 +136,7 @@ export async function readAuthorizedWorkDraftOrder({enabled=false,request,authen
   const expectedId=accepted.draftGid;
   if(expectedId!==null&&!GID.test(expectedId||''))fail('mismatch');
   const correlation=workDraftOrderCorrelation({accepted});
-  const result=await readWorkAdminQuery(sdk.admin,expectedId?WORK_DRAFT_ORDER_READ:WORK_DRAFT_ORDER_FIND,
+  const result=await readWorkAdminQuery(sdk.admin,expectedId?(includeInvoice?WORK_DRAFT_INVOICE_READ:WORK_DRAFT_ORDER_READ):WORK_DRAFT_ORDER_FIND,
    expectedId?{id:expectedId}:{query:'tag:"'+correlation.tag+'"'},deadlineMs);
   verifyWorkAdminIdentity(result);
   let draft;
@@ -147,6 +150,14 @@ export async function readAuthorizedWorkDraftOrder({enabled=false,request,authen
   let projected;
   if(draft!==null){try{projected=projectDraft({draft,accepted,expectedId,nowMs:now()});}
    catch(error){if(error?.message==='upstream_unavailable')throw error;fail('mismatch');}}
+  if(includeInvoice){
+   if(!expectedId||!projected||!['OPEN','INVOICE_SENT','COMPLETED'].includes(draft.status)||
+     typeof draft.email!=='string'||draft.email.length>254||!/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(draft.email)||
+     (draft.invoiceSentAt!==null&&(typeof draft.invoiceSentAt!=='string'||!Number.isFinite(Date.parse(draft.invoiceSentAt))))||
+     !(draft.order===null||/^gid:\/\/shopify\/Order\/[1-9][0-9]*$/.test(draft.order?.id||'')))fail('mismatch');
+   projected=Object.freeze({...projected,invoice:Object.freeze({status:draft.status,recipient:draft.email,
+    sent_at:draft.invoiceSentAt,order_gid:draft.order?.id??null})});
+  }
   const current=await readExpected();
   prepareAcceptedWorkDraftCalculation({accepted:current});
   if(!['creating_draft','needs_reconciliation','draft_linked'].includes(current.commerceState))fail('mismatch');
