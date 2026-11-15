@@ -7,7 +7,7 @@
   "selected_chain_conflicts": [],
   "assembly": "Existing linear descendant checkout only; no merge/cherry-pick/rebase/dirty source copied",
   "scoped_checks_passed": 12,
-  "candidate_git_status": "clean; generated local validation logs retained outside candidate",
+  "candidate_git_status": "clean; no generated root Wrangler directory was present in this run",
   "M5_source_checkpoint": "INTEGRATED SOURCE READY for completed packages",
   "invoice_sdk_sender": "ABSENT / OFF by design",
   "runtime_acceptance": false,
