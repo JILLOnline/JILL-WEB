@@ -1,0 +1,1 @@
+PASS calendar requires the exact persisted confirmation-gate fingerprint on both booking and operation receipt; missing/conflicting gate is unavailable.

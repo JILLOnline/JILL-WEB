@@ -436,3 +436,8 @@ After the validated M1–M5 source checkpoint `8a9f4dcf`, extend the existing un
 ## M6 event intake owner selected; claim remains explicit
 
 The Owner selected **the existing signed Google WORK request authority** in response to the event-intake authority question. Implement a separate versioned event adapter using the existing source/owner/history ledgers and lock, without rewriting product payloads or guest rules. Reuse Customer Account verification and Contact proof hashing primitives; event proof additionally binds inquiry identity and an operation receipt. Exact same-operation claims may recover after expiry, but proof cannot attach a different account or authorize a new operation. No default claim expiry duration or provider activation was selected. Booking storage/payment/contract/resource confirmation policy remains a distinct future decision and cannot be inferred from intake, approval, invoice or PAID.
+
+
+## M6 availability is transactional; execution and policy stay OFF
+
+Implement one source-level resource evaluator reused inside the canonical booking reservation transaction. Retain existing minted event and immutable accepted-agreement references; require explicit resource plans and verified windows/travel facts rather than guessed buffers or same-day locks. Serializable fixture storage proves competing confirmations cannot reserve the same scarce resources, and same-operation retries retain one booking. Production persistence remains unselected/unwired; no D1 transaction capability is assumed. The real booking.confirm/read policy remains disabled and no payment/contract verifier is implemented. Local positive gates are synthetic fixtures only; guest claim expiry and booking policies remain for the Owner.

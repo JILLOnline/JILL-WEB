@@ -1,0 +1,6 @@
+{
+  "command": "node scripts/test-work-event-booking.mjs",
+  "exit_code": 0,
+  "stdout": "PASS M6 booking availability: true competing SQLite connections recheck within confirmation transaction; crew/equipment peak limits, venue constraints, setup/teardown/directional travel, missing-proof denial, same-op races/retries, rollback/lost ACK, same-day sufficient capacity and confirmed-only calendar. Policy and provider execution OFF; positive gates/records are synthetic local fixtures only.\n",
+  "stderr": ""
+}

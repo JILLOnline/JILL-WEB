@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {agreementHash} from '../services/jill-order-desk/work-quote-agreement.mjs';
+import {readWorkEventBookingCalendar} from '../services/jill-order-desk/work-event-booking.mjs';
+const command={shop:'jill-work.myshopify.com',booking_id:'synthetic-booking',operation_id:'synthetic-op',request_id:'synthetic-request',start_ms:1794744000000,end_ms:1794747600000,time_zone:'America/New_York'};
+const booking={state:'confirmed',booking_id:command.booking_id,operation_id:command.operation_id,command,input_sha256:agreementHash(command),gate_receipt_sha256:'a'.repeat(64)};
+const receipt={state:'confirmed',booking_id:command.booking_id,operation_id:command.operation_id,input_sha256:booking.input_sha256,gate_receipt_sha256:'b'.repeat(64)};
+const storage={transaction:async fn=>fn({readSnapshot:async()=>({complete:true,bookings:[booking],receipts:[receipt]})})};
+const authorize=async()=>({allowed:true,staffId:'123'});
+assert.equal((await readWorkEventBookingCalendar({storage,authorize})).state,'unavailable');
+receipt.gate_receipt_sha256=booking.gate_receipt_sha256;assert.equal((await readWorkEventBookingCalendar({storage,authorize})).events.length,1);
+delete booking.gate_receipt_sha256;assert.equal((await readWorkEventBookingCalendar({storage,authorize})).events,null);
+console.log('PASS calendar requires the exact persisted confirmation-gate fingerprint on both booking and operation receipt; missing/conflicting gate is unavailable.');

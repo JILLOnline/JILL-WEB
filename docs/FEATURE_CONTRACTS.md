@@ -386,3 +386,8 @@ When migrating old JILL behavior, preserve the user contract—not the implement
 ### M6 event intake and explicit guest binding (SOURCE)
 
 Owner decision selects the signed Google WORK request authority. A versioned event adapter preserves the immutable inquiry ID/source digest, requested date/timezone/venue/services and shared Quote Studio source link. No booking or date reservation is created. Guest attachment requires exact-inquiry possession plus the existing signed Shopify account; email never confers ownership. Atomic one-claim receipt, same-operation recovery, expiry and competing-account denial are mandatory. Default-OFF Node and unrouted Google source adapters use only local fixtures until independent provider approval. See `EVENT_SERVICE_DOMAIN_CONTRACT.md`; legacy product/Contact behavior remains intact.
+
+
+### M6 booking resource checks (SOURCE)
+
+Crew availability, equipment quantities, venue constraints, setup/teardown and verified directional travel are checked in the same serializable transaction that would commit one booking/operation receipt. Preview alone reserves nothing. Same-day separate or parallel events are allowed when verified resources suffice; no date-wide exclusion is inferred. Missing route/resource proof fails closed. Booking execution remains canonically OFF and an actual payment/contract gate is unresolved. Only confirmed canonical bookings with exact committed receipts become calendar projections. Full storage/authority limits are in `EVENT_SERVICE_DOMAIN_CONTRACT.md`.
