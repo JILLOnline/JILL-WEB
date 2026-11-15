@@ -1,0 +1,20 @@
+{
+  "source_commit": "be4540bbd05c217c769afd2c912ff3f608b25e49",
+  "source_tree": "9f3ff25572e8019c14f8754c8f054b7a78d33793",
+  "parent": "d7c1fd6e",
+  "status": "HQ resource source composition SOURCE READY; execution OFF",
+  "focused_checks": "final-checks.json",
+  "native_check": "native.txt",
+  "remaining_dependencies": [
+    "agreement-bound service resource-plan readback",
+    "Owner payment/contract policy",
+    "Owner guest claim expiry",
+    "separately approved runtime/schema commissioning and authenticated WORK acceptance"
+  ],
+  "holds": [
+    "M0/WORK/0003 HOLD",
+    "booking/provider/financial execution OFF",
+    "Contact OFF",
+    "Rewards v13 unchanged; Levels deferred"
+  ]
+}
