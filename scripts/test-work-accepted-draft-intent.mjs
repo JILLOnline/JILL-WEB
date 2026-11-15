@@ -5,7 +5,8 @@ import {createHmac} from 'node:crypto';
 import {prepareWorkQuoteCalculation,projectWorkQuoteCalculation,WORK_QUOTE_SHOP_QUERY,WORK_QUOTE_CALCULATE} from '../services/jill-order-desk/work-quote-calculation.mjs';
 import {freezeWorkQuote,publishWorkQuote,recordWorkQuoteDecision,advanceWorkCommerce,
  readAcceptedWorkQuoteForDraft} from '../services/jill-order-desk/work-quote-agreement.mjs';
-import {inspectAuthorizedAcceptedWorkDraftIntent as inspect} from '../services/jill-order-desk/work-quote-source-boundary.mjs';
+import {composeWorkDraftCreateCommand,readWorkDraftCreateAcknowledgment,WORK_DRAFT_ORDER_CREATE} from '../services/jill-order-desk/work-draft-order-create-command.mjs';
+import {inspectAuthorizedAcceptedWorkDraftIntent as inspect,composeAuthorizedWorkDraftCreateCommand as composeAuthorized} from '../services/jill-order-desk/work-quote-source-boundary.mjs';
 const SHOP='jill-work.myshopify.com',APP='f8e1ebdbae84490dc8ea5b133637e6c0',GID='gid://shopify/Customer/111';
 const NOW=1794657600000,SECRET='synthetic-accepted-intent-key-not-a-credential';
 let clock=NOW,nonce=0,authCalls=0,proofCalls=0,nativeCalls=0,historyCalls=0;
@@ -70,7 +71,7 @@ async function fixture(name,index,decision='accept'){
 }
 const args=f=>({enabled:true,request:new Request('https://synthetic.invalid/quote'),authenticate,db,submissionId:f.id,
  quoteRevision:1,operationId:f.operationId,sourceRevision:4,binding,transport,secret:SECRET,now,makeNonce});
-assert.equal((await inspect({enabled:false})).state,'not_enabled');assert.equal(authCalls+proofCalls+nativeCalls+historyCalls,0);
+assert.equal((await inspect({enabled:false})).state,'not_enabled');assert.equal((await composeAuthorized({enabled:false})).state,'not_enabled');assert.equal(authCalls+proofCalls+nativeCalls+historyCalls,0);
 const f=await fixture('main',1);
 const ready=await inspect(args(f));assert.equal(ready.state,'not_attempted');assert.equal(ready.can_create_order,false);
 assert(ready.acceptance.confirmed);assert(Object.isFrozen(ready.intent));
@@ -78,6 +79,51 @@ assert.equal(ready.intent.operation_id,f.operationId);assert.equal(ready.intent.
 assert.deepEqual(JSON.parse(ready.intent.shopify_input_json),prepared.variables.input);
 assert.doesNotMatch(ready.intent.shopify_input_json,/PRIVATE|internal_cost|staff|source_sha|quote_hash|reservation_id/);
 assert.deepEqual((await inspect(args(f))).intent,ready.intent,'fresh preflight never changes immutable intent identity');
+// Source-only create composition uses the existing verified intent/fixtures.
+const accepted=await readAcceptedWorkQuoteForDraft({db,submissionId:f.id,revision:1,operationId:f.operationId,
+ readAuthorizedSource:async()=>sources.get(f.id),nowMs:NOW});
+const composition=composeWorkDraftCreateCommand({accepted,bound:ready,nowMs:NOW});
+assert.equal(composition.state,'composed');assert.equal(composition.dispatch_enabled,false);
+const command=composition.command,variables=JSON.parse(command.variables_json);
+assert(Object.isFrozen(command));assert.equal(command.query,WORK_DRAFT_ORDER_CREATE);assert.equal(command.dispatch_enabled,false);
+assert.equal(command.operation_id,f.operationId);assert.equal(command.quote_hash,f.frozen.hash);
+assert.deepEqual(Object.keys(variables),['input']);
+assert.deepEqual(Object.keys(variables.input).sort(),[...Object.keys(prepared.variables.input),'customAttributes','tags'].sort());
+const {customAttributes,tags,...nativeInput}=variables.input;
+assert.deepEqual(nativeInput,prepared.variables.input,'exact native customer/variant/quantity/personalization/delivery/price/currency/discount input survives');
+assert.deepEqual(tags,['jill-op-'+f.operationId]);
+assert.equal(customAttributes.find(a=>a.key==='jill_quote_hash').value,f.frozen.hash);
+assert.doesNotMatch(command.variables_json,/PRIVATE|internal_cost|staff|margin|credential|source_sha256|reservation_id/);
+assert.equal(composeWorkDraftCreateCommand({accepted,bound:ready,nowMs:NOW}).command.create_input_sha256,command.create_input_sha256);
+assert.equal((await composeAuthorized(args(f))).command.create_input_sha256,command.create_input_sha256);
+await assert.rejects(()=>composeAuthorized({...args(f),authenticate:{admin:async()=>({session:{...session,isOnline:false},admin})}}));
+for(const mutate of [b=>b.state='pending',b=>b.acceptance.confirmed=false,b=>b.acceptance.operation_id=op(999),
+ b=>b.intent.quote_revision=2,b=>b.intent.customer_gid='gid://shopify/Customer/222',
+ b=>b.valid_until_ms=NOW,b=>b.valid_until_ms=NOW+30001,
+ b=>b.intent.shopify_input_json=JSON.stringify({...JSON.parse(b.intent.shopify_input_json),note:'PRIVATE'}),
+ b=>b.intent.private_note='PRIVATE',b=>b.acceptance.credentials='PRIVATE']){
+ const changed=structuredClone(ready);mutate(changed);
+ const denied=composeWorkDraftCreateCommand({accepted,bound:changed,nowMs:NOW});assert.equal(denied.state,'conflicting');assert.equal(denied.command,null);
+}
+assert.equal(composeWorkDraftCreateCommand({accepted:{...accepted,commerceState:'creating_draft'},bound:ready,nowMs:NOW}).state,'conflicting');
+assert.equal(composeWorkDraftCreateCommand({accepted,bound:ready,nowMs:NOW+31000}).state,'conflicting');
+assert.equal(sql.prepare('SELECT state FROM jill_work_commerce_intents WHERE submission_id=?').get(f.id).state,'accepted_pending_event',
+ 'composition never consumes a claim or changes durable lifecycle');
+const acknowledgment=(cmd,id='gid://shopify/DraftOrder/111')=>{const input=JSON.parse(cmd.variables_json).input;return {data:{draftOrderCreate:{userErrors:[],
+ draftOrder:{id,customer:{id:input.purchasingEntity.customerId},customAttributes:input.customAttributes,tags:input.tags,internal_cost:'PRIVATE'}}}};};
+const ack=readWorkDraftCreateAcknowledgment({command,result:acknowledgment(command)});
+assert.equal(ack.id,'gid://shopify/DraftOrder/111');assert.equal(ack.confirmed,false);assert.equal(ack.requires_readback,true);
+assert.doesNotMatch(JSON.stringify(ack),/PRIVATE|internal_cost/);
+for(const mutate of [r=>r.errors=[{message:'PRIVATE'}],r=>r.data.draftOrderCreate.userErrors=[{field:['input'],message:'PRIVATE'}],
+ r=>r.data.draftOrderCreate.draftOrder=null,r=>r.data.draftOrderCreate.draftOrder.id='gid://shopify/Order/111',
+ r=>r.data.draftOrderCreate.draftOrder.customer.id='gid://shopify/Customer/222',
+ r=>r.data.draftOrderCreate.draftOrder.tags=[],r=>r.data.draftOrderCreate.draftOrder.customAttributes[0].value='wrong-request']){
+ const result=structuredClone(acknowledgment(command));mutate(result);
+ assert.throws(()=>readWorkDraftCreateAcknowledgment({command,result}),/^Error: work_draft_create_unconfirmed$/);
+}
+assert.throws(()=>readWorkDraftCreateAcknowledgment({command,result:undefined}),/work_draft_create_unconfirmed/);
+assert.throws(()=>readWorkDraftCreateAcknowledgment({command,result:{...acknowledgment(command),diagnostics:'x'.repeat(65537)}}),/work_draft_create_unconfirmed/);
+
 let before=nativeCalls;historyMode='missing';assert.equal((await inspect(args(f))).state,'pending');assert.equal(nativeCalls,before);historyMode='present';
 for(const mode of ['unavailable','wrong_customer','slow']){nativeMode=mode;assert.equal((await inspect(args(f))).state,'unavailable');clock=NOW;}
 nativeMode='changed_tax';assert.equal((await inspect(args(f))).state,'conflicting');nativeMode='matching';
@@ -121,6 +167,20 @@ const recovered=await Promise.all([advanceWorkCommerce(engine),advanceWorkCommer
 assert(recovered.every(x=>x.state==='draft_linked'),'concurrent authenticated same-ID readbacks link idempotently');
 const confirmed=await inspect(args(f));assert.equal(confirmed.state,'confirmed');assert.deepEqual(confirmed.intent,ready.intent);assert.equal(creates,1);
 assert.equal(sql.prepare('SELECT count(*) n FROM jill_work_commerce_links WHERE submission_id=?').get(f.id).n,1);clock=NOW;
+// Advance the next established dependency: a create ACK is only an observed
+// ID. A failed authenticated readback keeps the same spent operation pending.
+const ackFixture=await fixture('ack-handoff',6),ackReady=await inspect(args(ackFixture));
+const ackAccepted=await readAcceptedWorkQuoteForDraft({db,submissionId:ackFixture.id,revision:1,operationId:ackFixture.operationId,
+ readAuthorizedSource:async()=>sources.get(ackFixture.id),nowMs:NOW});
+const ackCommand=composeWorkDraftCreateCommand({accepted:ackAccepted,bound:ackReady,nowMs:NOW}).command;
+let ackCreates=0,readbackAvailable=false;
+const ackEngine={...engine,submissionId:ackFixture.id,readDraftIntent:async()=>ackReady,
+ createDraft:async()=>{ackCreates++;return readWorkDraftCreateAcknowledgment({command:ackCommand,result:acknowledgment(ackCommand,'gid://shopify/DraftOrder/666')});},
+ readDraft:async()=>{if(!readbackAvailable)throw Error('local unavailable readback');return actual(ackFixture,'gid://shopify/DraftOrder/666');}};
+assert.equal((await advanceWorkCommerce(ackEngine)).state,'needs_reconciliation');
+assert.equal(sql.prepare('SELECT count(*) n FROM jill_work_commerce_links WHERE submission_id=?').get(ackFixture.id).n,0);
+assert.equal((await composeAuthorized(args(ackFixture))).state,'pending','spent operation cannot compose a fresh create command');
+readbackAvailable=true;assert.equal((await advanceWorkCommerce(ackEngine)).state,'draft_linked');assert.equal(ackCreates,1);
 // A matching metadata marker with the wrong actual customer is quarantined.
 const wrong=await fixture('wrong-readback',3),wrongPrepared=await inspect(args(wrong));let wrongCreates=0;
 const wrongEngine={...engine,submissionId:wrong.id,readDraftIntent:async()=>wrongPrepared,
@@ -149,4 +209,5 @@ await assert.rejects(()=>readAcceptedWorkQuoteForDraft({db,submissionId:race.id,
  readAuthorizedSource:async()=>sources.get(race.id),nowMs:NOW}),/draft_conflict/);
 assert(sql.prepare('SELECT count(*) n FROM jill_work_commerce_links WHERE order_gid IS NOT NULL').get().n===0);
 sql.close();
+console.log('PASS source-only create-command composition: exact allowlisted native input/correlation, immutable operation/payload, stale/unauthorized/unsupported denial, dispatch OFF; ACK observed ID requires readback, failures retain one spent claim.');
 console.log('PASS accepted agreement → immutable native draft intent: signed acceptance, canonical owner/hash/current revision, fresh exact Shopify preflight, privacy allowlist, stable retry identity; existing single-create claim, lost-response/empty-search holds, concurrent link/readback, expired-claim and late-ID quarantine; only local simulated creates, no provider/invoice/payment/booking execution.');

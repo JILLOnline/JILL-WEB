@@ -315,6 +315,36 @@ export async function readAcceptedWorkQuoteForDraft({db,submissionId,revision,op
   return {terms,hash:row.quote_sha256,staffId:row.staff_id,operationId,
     commerceState:row.commerce_state,draftGid:row.linked_draft_gid??row.draft_gid??null};
 }
+// One binding validator shared by command composition and the atomic claim.
+// Inputs are private canonical snapshots, never browser authorization claims.
+export function verifyWorkDraftIntentBinding({bound,terms,hash,operationId,nowMs=Date.now()}={}){
+  const intent=bound?.intent?Object.freeze(structuredClone(bound.intent)):null;
+  const acceptance=bound?.acceptance?Object.freeze(structuredClone(bound.acceptance)):null;
+  if(!Number.isSafeInteger(nowMs)||nowMs<1||terms?.shop!==SHOP||
+    !ID.test(terms.submission_id||'')||!GID.test(terms.customer_gid||'')||
+    !HASH.test(hash||'')||agreementHash(terms)!==hash||!UUID.test(operationId||'')||
+    !HASH.test(terms.source_sha256||'')||!integer(terms.revision,100)||terms.revision<1||
+    !integer(terms.source_revision,100)||terms.source_revision<1||
+    !Number.isSafeInteger(terms.expires_at_ms))deny('draft_intent_unverified');
+  if(bound?.state!=='not_attempted'||!intent||
+    Object.keys(intent).some(k=>!['shop','submission_id','operation_id','quote_revision','quote_hash','customer_gid','input_sha256','address_sha256','shopify_input_json'].includes(k))||
+    acceptance?.confirmed!==true||Object.keys(acceptance).some(k=>!['confirmed','submission_id','operation_id','quote_revision','quote_hash','customer_gid','source_revision','source_sha256','event_revision'].includes(k))||
+    acceptance.operation_id!==operationId||
+    acceptance.submission_id!==terms.submission_id||acceptance.quote_revision!==terms.revision||
+    acceptance.quote_hash!==hash||acceptance.customer_gid!==terms.customer_gid||
+    acceptance.source_sha256!==terms.source_sha256||acceptance.source_revision!==terms.source_revision||
+    !Number.isSafeInteger(acceptance.event_revision)||acceptance.event_revision<=terms.source_revision||
+    acceptance.event_revision>100||intent.shop!==SHOP||intent.submission_id!==terms.submission_id||
+    intent.operation_id!==operationId||intent.quote_revision!==terms.revision||
+    intent.quote_hash!==hash||intent.customer_gid!==terms.customer_gid||
+    intent.input_sha256!==terms.calculation_input_sha256||
+    intent.address_sha256!==terms.address_sha256||
+    !Number.isSafeInteger(bound.valid_until_ms)||bound.valid_until_ms<=nowMs||
+    agreementHash({shop:SHOP,input:JSON.parse(intent.shopify_input_json)})!==terms.calculation_input_sha256)
+    deny('draft_intent_unverified');
+  if(bound.valid_until_ms>terms.expires_at_ms||bound.valid_until_ms>nowMs+30000)deny('draft_intent_unverified');
+  return Object.freeze({intent,acceptance,valid_until_ms:bound.valid_until_ms});
+}
 // One creation claim per request. A lost create response ALWAYS holds. Neither
 // timeout nor a Shopify search returning zero is permission to create again.
 export async function advanceWorkCommerce({db,submissionId,
@@ -344,24 +374,9 @@ export async function advanceWorkCommerce({db,submissionId,
     try{
       const prepared=await readDraftIntent({submissionId,operationId:intent.operation_id,
         revision:publication.revision,hash:publication.quote_sha256});
-      draftIntent=prepared?.intent?Object.freeze(structuredClone(prepared.intent)):null;
-      draftValidUntil=prepared?.valid_until_ms;
-      boundAcceptance=prepared?.acceptance?Object.freeze(structuredClone(prepared.acceptance)):null;
-      if(prepared?.state!=='not_attempted'||!draftIntent||
-        Object.keys(draftIntent).some(k=>!['shop','submission_id','operation_id','quote_revision','quote_hash','customer_gid','input_sha256','address_sha256','shopify_input_json'].includes(k))||
-        boundAcceptance?.confirmed!==true||boundAcceptance.operation_id!==intent.operation_id||
-        boundAcceptance.submission_id!==submissionId||boundAcceptance.quote_revision!==publication.revision||
-        boundAcceptance.quote_hash!==publication.quote_sha256||boundAcceptance.customer_gid!==terms.customer_gid||
-        boundAcceptance.source_sha256!==terms.source_sha256||boundAcceptance.source_revision!==terms.source_revision||
-        !Number.isSafeInteger(boundAcceptance.event_revision)||boundAcceptance.event_revision<=terms.source_revision||
-        boundAcceptance.event_revision>100||draftIntent.shop!==SHOP||draftIntent.submission_id!==submissionId||
-        draftIntent.operation_id!==intent.operation_id||draftIntent.quote_revision!==publication.revision||
-        draftIntent.quote_hash!==publication.quote_sha256||draftIntent.customer_gid!==terms.customer_gid||
-        draftIntent.input_sha256!==terms.calculation_input_sha256||
-        draftIntent.address_sha256!==terms.address_sha256||
-        !Number.isSafeInteger(prepared.valid_until_ms)||prepared.valid_until_ms<=now()||
-        agreementHash({shop:SHOP,input:JSON.parse(draftIntent.shopify_input_json)})!==terms.calculation_input_sha256)
-        return {state,reason:'draft_intent_unverified'};
+      const verified=verifyWorkDraftIntentBinding({bound:prepared,terms,hash:publication.quote_sha256,
+        operationId:intent.operation_id,nowMs:now()});
+      draftIntent=verified.intent;draftValidUntil=verified.valid_until_ms;boundAcceptance=verified.acceptance;
     }catch{return {state,reason:'draft_intent_unverified'};}
   }
   if(state==='accepted_pending_event'){

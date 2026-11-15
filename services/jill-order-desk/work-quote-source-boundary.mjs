@@ -2,6 +2,7 @@
 // Configuration and frozen snapshots come from server-owned modules, never a
 // browser request body. The signed Google owner ledger remains source authority.
 import {randomBytes} from 'node:crypto';
+import {composeWorkDraftCreateCommand} from './work-draft-order-create-command.mjs';
 import {readAuthorizedWorkDraftOrder} from './work-draft-order-read.mjs';
 import {calculateAuthorizedWorkQuote} from './work-quote-calculation.mjs';
 import {prepareAcceptedWorkDraftIntent,prepareAcceptedWorkDraftCalculation} from './work-quote-commerce-handoff.mjs';
@@ -185,4 +186,26 @@ export async function readAuthorizedAcceptedWorkDraftOrder({enabled=false,reques
     readExpected:()=>readAcceptedWorkQuoteForDraft({db,submissionId,revision:quoteRevision,operationId,nowMs:now(),
       readAuthorizedSource:()=>canonicalSource({binding,submissionId,sourceRevision,now,makeNonce})}),
   });
+}
+
+// Preparation only. Reuse the verified acceptance/native preflight boundary;
+// never enable draft.create, call a mutation or consume a create claim here.
+export async function composeAuthorizedWorkDraftCreateCommand({enabled=false,request,authenticate,db,
+  submissionId,quoteRevision,operationId,sourceRevision,binding,transport,secret,now=Date.now,
+  makeNonce=()=>randomBytes(24).toString('base64url'),
+}={}){
+  const held=state=>Object.freeze({state,command:null,dispatch_enabled:false,
+    can_create_order:false,can_invoice:false,can_charge_customer:false,can_book_event:false});
+  if(enabled!==true)return held('not_enabled');
+  const bound=await inspectAuthorizedAcceptedWorkDraftIntent({enabled:true,request,authenticate,db,
+    submissionId,quoteRevision,operationId,sourceRevision,binding,transport,secret,now,makeNonce});
+  if(bound.state!=='not_attempted')return held(bound.state);
+  try{
+    const {session}=await authenticate.admin(request);
+    const accepted=await readAcceptedWorkQuoteForDraft({db,submissionId,revision:quoteRevision,operationId,nowMs:now(),
+      readAuthorizedSource:()=>canonicalSource({binding,submissionId,sourceRevision,now,makeNonce})});
+    const permission=await readWorkMerchantPermission({db,session,action:'quote.calculate'});
+    if(!permission.allowed||permission.role!=='owner'||permission.staffId!==accepted.staffId)return held('unavailable');
+    return composeWorkDraftCreateCommand({accepted,bound,nowMs:now()});
+  }catch{return held('unavailable');}
 }
