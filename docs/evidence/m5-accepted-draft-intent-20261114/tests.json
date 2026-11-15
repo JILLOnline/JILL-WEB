@@ -1,0 +1,56 @@
+[
+  {
+    "command": "node scripts/test-work-accepted-draft-intent.mjs",
+    "exit": 0,
+    "output": "PASS accepted agreement → immutable native draft intent: signed acceptance, canonical owner/hash/current revision, fresh exact Shopify preflight, privacy allowlist, stable retry identity; existing single-create claim, lost-response/empty-search holds, concurrent link/readback, expired-claim and late-ID quarantine; only local simulated creates, no provider/invoice/payment/booking execution.\n",
+    "phase": "initial local acceptance/intent/recovery simulation"
+  },
+  {
+    "command": "node scripts/test-work-accepted-draft-intent.mjs",
+    "exit": 0,
+    "output": "PASS accepted agreement → immutable native draft intent: signed acceptance, canonical owner/hash/current revision, fresh exact Shopify preflight, privacy allowlist, stable retry identity; existing single-create claim, lost-response/empty-search holds, concurrent link/readback, expired-claim and late-ID quarantine; only local simulated creates, no provider/invoice/payment/booking execution.\n",
+    "phase": "affected regression checks after fixture housekeeping"
+  },
+  {
+    "command": "node scripts/test-work-quote-decision-history.mjs",
+    "exit": 0,
+    "output": "PASS signed quote-decision request history + HQ reconciliation: actual canonical GS append/read helpers, exact ACK and separate authenticated readback, lost ACK/readback failures, remount/concurrent deduplication, ownership/fingerprint/conflict/order denial, delayed-head protection, public-field allowlist and all HQ states; no commerce/mail/booking execution.\n",
+    "phase": "affected regression checks after fixture housekeeping"
+  },
+  {
+    "command": "node scripts/test-work-quote-calculation.mjs",
+    "exit": 0,
+    "output": "PASS canonical WORK quote calculation: exact integer prices/totals/personalization/customer, address-required hold, reservation discount read-back, non-stacking inputs, fail-closed online Owner/app/shop authority, no create/invoice/retry.\n",
+    "phase": "affected regression checks after fixture housekeeping"
+  },
+  {
+    "command": "node scripts/test-work-quote-commerce-handoff.mjs",
+    "exit": 0,
+    "output": "PASS WORK quote handoff: lossless bounded item-wide customizations to native Shopify customAttribute, verified draft prices; complex P1/P2, references, fees/tax/discount/address held; no invoice/create/network.\n",
+    "phase": "affected regression checks after fixture housekeeping"
+  },
+  {
+    "command": "node scripts/test-work-quote-source-boundary.mjs",
+    "exit": 0,
+    "output": "PASS default-OFF private quote composition: verified Owner/account boundaries, signed canonical revision/fingerprint, tamper/replay/wrong-owner/outage/expiry denial, immutable publication/readback; Accept/Request Changes/Decline exact-operation receipts, revision conflicts, no external commerce actions.\n",
+    "phase": "affected regression checks after fixture housekeeping"
+  },
+  {
+    "command": "node scripts/test-work-accepted-draft-intent.mjs",
+    "exit": 0,
+    "output": "PASS accepted agreement → immutable native draft intent: signed acceptance, canonical owner/hash/current revision, fresh exact Shopify preflight, privacy allowlist, stable retry identity; existing single-create claim, lost-response/empty-search holds, concurrent link/readback, expired-claim and late-ID quarantine; only local simulated creates, no provider/invoice/payment/booking execution.\n",
+    "phase": "focused rerun after making bound intent mandatory for every fresh claim"
+  },
+  {
+    "command": "node scripts/test-work-accepted-draft-intent.mjs",
+    "phase": "final focused regression including exclusion of raw terms from create callback",
+    "exit": 0,
+    "output": "PASS accepted agreement → immutable native draft intent: signed acceptance, canonical owner/hash/current revision, fresh exact Shopify preflight, privacy allowlist, stable retry identity; existing single-create claim, lost-response/empty-search holds, concurrent link/readback, expired-claim and late-ID quarantine; only local simulated creates, no provider/invoice/payment/booking execution.\n"
+  },
+  {
+    "command": "env WRANGLER_LOG_PATH=/tmp/jill-m5-accepted-intent-wrangler.log WRANGLER_SEND_METRICS=false node services/jill-order-desk/app-home/scripts/test-workerd-quote-agreement-local.mjs",
+    "phase": "local workerd/D1 changed claim/link SQL and strict callback regression",
+    "exit": 0,
+    "output": "PASS real LOCAL D1 exact address/shipping terms and private owner projection, A/B/foreign-shop denial before reads, read outages, tamper detection, immutable revisions, stale/expired denial, atomic rollback, one acceptance/intent, lost-create reconciliation and customer mismatch quarantine.\n"
+  }
+]
