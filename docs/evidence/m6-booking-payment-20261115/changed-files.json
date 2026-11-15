@@ -1,0 +1,31 @@
+{
+  "parent": "80314cbf",
+  "source_reference": "f4cc9416",
+  "changed_files": [
+    "docs/BOOKING_STORAGE_TRANSACTION_CONTRACT.md",
+    "docs/DECISIONS.md",
+    "docs/DOMAIN_OWNERSHIP.md",
+    "docs/EVENT_BOOKING_PAYMENT_POLICY.md",
+    "docs/FEATURE_CONTRACTS.md",
+    "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+    "docs/evidence/m6-booking-payment-20261115/README.md",
+    "docs/evidence/m6-booking-payment-20261115/changed-files.json",
+    "docs/evidence/m6-booking-payment-20261115/final-checks.json",
+    "docs/evidence/m6-booking-payment-20261115/final-focused.json",
+    "docs/evidence/m6-booking-payment-20261115/initial-focused.json",
+    "docs/evidence/m6-booking-payment-20261115/query.graphql",
+    "docs/evidence/m6-booking-payment-20261115/results.json",
+    "docs/evidence/m6-booking-payment-20261115/schema-validation.txt",
+    "docs/evidence/m6-booking-payment-20261115/shared-contract-checks.json",
+    "scripts/test-work-event-payment.mjs",
+    "scripts/test-work-hq-booking-resources.mjs",
+    "services/jill-order-desk/work-event-booking-d1.mjs",
+    "services/jill-order-desk/work-event-booking.mjs",
+    "services/jill-order-desk/work-event-payment.mjs",
+    "services/jill-order-desk/work-order-read.mjs",
+    "services/jill-order-desk/work-quote-agreement.mjs",
+    "services/jill-order-desk/work-quote-decision-history.mjs"
+  ],
+  "schema_changed": false,
+  "provider_execution": "OFF"
+}

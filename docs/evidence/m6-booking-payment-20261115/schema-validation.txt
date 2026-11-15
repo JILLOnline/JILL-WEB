@@ -1,0 +1,15 @@
+## Validation Summary
+
+**Overall Status:** ✅ VALID
+**Total Code Blocks:** 1
+
+## Detailed Results
+
+### Code Block 1
+**Artifact ID:** m6-booking-payment
+**Revision:** 1
+*Use same ID & increment revision when retrying on an improvement of this artifact*
+
+**Status:** ✅ SUCCESS
+**Details:** Successfully validated GraphQL query against schema.
+Required scopes: read_draft_orders, read_quick_sale, read_customers, read_orders, read_marketplace_orders, read_buyer_membership_orders, read_products, read_assigned_fulfillment_orders, read_merchant_managed_fulfillment_orders, read_third_party_fulfillment_orders, read_marketplace_fulfillment_orders

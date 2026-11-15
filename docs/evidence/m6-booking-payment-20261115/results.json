@@ -1,0 +1,44 @@
+[
+  {
+    "command": "node scripts/test-work-event-payment.mjs",
+    "exit_code": 0,
+    "stdout": "PASS M6 payment source: 50% half-cent-up, setup-local seven-calendar-day 17:00 cutoff/DST, before/at cutoff deposit/full checks, exact signed terms and superseded signature denial, no stale setup signature, full-before-setup, one-time consent/failed and pending follow-up, early-payment charge skip, paid/resource-conflict HQ reconciliation, confirmed-only calendar and execution OFF. Mock SDK and signed local authority transport only.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-work-owned-order.mjs",
+    "exit_code": 0,
+    "stdout": "PASS signed native Order projection: A/B isolation before private reads, expired token and pending expiry/ownership races, exact linked native customer/GID/receipt, public allowlist and unavailable denial, existing My JILL parser/default-OFF and aborted-session late-response rejection; mock SDK only.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-work-owned-order-lifecycle.mjs",
+    "exit_code": 0,
+    "stdout": "PASS actual My JILL CustomOrders lifecycle with existing account scope: A\u2192B\u2192A, sign-out, token expiry, 401 invalidation, stale pending response suppression; default-OFF unchanged reader, no new route, UI or auth system. No screenshots/provider operations.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-jill-merchant-auth.mjs",
+    "exit_code": 0,
+    "stdout": "JILL WORK merchant online identity, protected owner bootstrap, roles, revocation, cross-shop denial and D1 contract tests passed.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/check-custom-order-contract.mjs",
+    "exit_code": 0,
+    "stdout": "JILL Custom Order contract guard passed: API v1 supports stable native-variant allocation and closed request/response schemas.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-work-quote-decision-history.mjs",
+    "exit_code": 0,
+    "stdout": "PASS signed quote-decision request history + HQ reconciliation: actual canonical GS append/read helpers, exact ACK and separate authenticated readback, lost ACK/readback failures, remount/concurrent deduplication, ownership/fingerprint/conflict/order denial, delayed-head protection, public-field allowlist and all HQ states; no commerce/mail/booking execution.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-work-quote-publication.mjs",
+    "exit_code": 0,
+    "stdout": "PASS quote publication/readback: source/staff callback required before writes; exact revision/hash, privacy allowlist, concurrent retries, stale/conflicting operations, mutation races, owned/expired reads, atomic rollback; no acceptance or commerce.\n",
+    "stderr": ""
+  }
+]

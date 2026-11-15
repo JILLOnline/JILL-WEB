@@ -1,0 +1,32 @@
+[
+  {
+    "command": "node scripts/test-work-event-payment.mjs",
+    "exit_code": 0,
+    "stdout": "PASS M6 payment source: 50% half-cent-up, setup-local seven-calendar-day 17:00 cutoff/DST, before/at cutoff deposit/full checks, exact signed terms and superseded signature denial, no stale setup signature, full-before-setup, one-time consent/failed and pending follow-up, early-payment charge skip, paid/resource-conflict HQ reconciliation, confirmed-only calendar and execution OFF. Mock SDK and signed local authority transport only.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-work-owned-order.mjs",
+    "exit_code": 0,
+    "stdout": "PASS signed native Order projection: A/B isolation before private reads, expired token and pending expiry/ownership races, exact linked native customer/GID/receipt, public allowlist and unavailable denial, existing My JILL parser/default-OFF and aborted-session late-response rejection; mock SDK only.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-work-owned-order-lifecycle.mjs",
+    "exit_code": 1,
+    "stdout": "",
+    "stderr": "node:internal/modules/package_json_reader:331\n  throw new ERR_MODULE_NOT_FOUND(packageName, fileURLToPath(base), null);\n        ^\n\nError [ERR_MODULE_NOT_FOUND]: Cannot find package 'esbuild' imported from <isolated-worktree>/scripts/test-work-owned-order-lifecycle.mjs\n    at Object.getPackageJSONURL (node:internal/modules/package_json_reader:331:9)\n    at packageResolve (node:internal/modules/esm/resolve:784:25)\n    at moduleResolve (node:internal/modules/esm/resolve:873:18)\n    at defaultResolve (node:internal/modules/esm/resolve:1006:11)\n    at #cachedDefaultResolve (node:internal/modules/esm/loader:705:20)\n    at #resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:725:38)\n    at ModuleLoader.resolveSync (node:internal/modules/esm/loader:763:56)\n    at #resolve (node:internal/modules/esm/loader:687:17)\n    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:607:35)\n    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33) {\n  code: 'ERR_MODULE_NOT_FOUND'\n}\n\nNode.js v24.22.2\n"
+  },
+  {
+    "command": "node scripts/test-jill-merchant-auth.mjs",
+    "exit_code": 0,
+    "stdout": "JILL WORK merchant online identity, protected owner bootstrap, roles, revocation, cross-shop denial and D1 contract tests passed.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/check-custom-order-contract.mjs",
+    "exit_code": 0,
+    "stdout": "JILL Custom Order contract guard passed: API v1 supports stable native-variant allocation and closed request/response schemas.\n",
+    "stderr": ""
+  }
+]

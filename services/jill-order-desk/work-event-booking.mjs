@@ -106,6 +106,9 @@ function requestFields(options,mapped,accepted,staffId){
 export function prepareWorkEventBookingCommand(options,accepted,staffId){
  return requestFields(options,workEventQuoteSource(options.eventProof,{nowMs:(options.now??Date.now)()}),accepted,staffId);
 }
+function validGate(gate,command,staffId){return gate?.state==='verified'&&/^([a-f0-9]{64})$/.test(gate.receipt_sha256||'')&&gate.request_id===command.request_id&&gate.agreement_revision===command.agreement_revision&&gate.agreement_hash===command.agreement_hash&&gate.staff_id===staffId;}
+function policyFailure(gate){return {...out('policy_unresolved'),...(typeof gate?.reason==='string'?{reason:gate.reason}:{})};}
+function resourceFailure(result,gate){return gate?.payment_verified===true?{...result,state:'needs_reconciliation',reason:'payment_received_resources_unavailable',hq_follow_up:true}:result;}
 async function actor(authorize){const a=await authorize();if(a?.allowed!==true||!/^[1-9][0-9]*$/.test(a.staffId||''))fail();return a;}
 // Private canonical kernel. Storage MUST execute callback on one serializable
 // read/write transaction, rollback on throw, and enforce unique op/booking/request.
@@ -128,20 +131,20 @@ export async function reserveWorkEventBooking(options={}){
    }
    if(await tx.findRequestBooking(command.request_id)||await tx.readBooking(command.booking_id))return out('conflicting');
    if(typeof verifyConfirmationGate!=='function')return out('policy_unresolved');
-   const gate=await verifyConfirmationGate({tx,command});
+   let gate=await verifyConfirmationGate({tx,command});
    // Opaque policy/contract proof, never a local payment state or default rule.
-   if(gate?.state!=='verified'||!/^([a-f0-9]{64})$/.test(gate.receipt_sha256||'')||
-    gate.request_id!==command.request_id||gate.agreement_revision!==command.agreement_revision||gate.agreement_hash!==command.agreement_hash||gate.staff_id!==initial.staffId)return out('policy_unresolved');
+   if(!validGate(gate,command,initial.staffId))return policyFailure(gate);
    // Resources and agreement are reread in the same serializable transaction/read set as insert.
    const current=await readAcceptedWorkQuoteForDraft({db:tx.db,submissionId:command.request_id,
     revision:agreementRevision,operationId:acceptanceOperationId,readAuthorizedSource:async()=>mapped.source,nowMs:now()});
    if(current.hash!==accepted.hash||(await actor(authorize)).staffId!==initial.staffId)fail();
    workEventQuoteSource(eventProof,{nowMs:now()});
    const snapshot=await tx.readSnapshot(command);
-   if(snapshot.review_issues?.length)return {...out('unavailable','resource_review_required'),review_issues:snapshot.review_issues};
-   if(typeof tx.readResourcePlan==='function'){const plan=await tx.readResourcePlan(command,snapshot);if(plan.state!=='verified')return {...out('unavailable','resource_plan_review_required'),review_issues:plan.review_issues};}
+   if(snapshot.review_issues?.length)return resourceFailure({...out('unavailable','resource_review_required'),review_issues:snapshot.review_issues},gate);
+   if(typeof tx.readResourcePlan==='function'){const plan=await tx.readResourcePlan(command,snapshot);if(plan.state!=='verified')return resourceFailure({...out('unavailable','resource_plan_review_required'),review_issues:plan.review_issues},gate);}
    const availability=inspectWorkEventAvailability(command,snapshot);
-   if(availability.state!=='available')return availability;
+   if(availability.state!=='available')return resourceFailure(availability,gate);
+   if(gate.payment_verified===true){gate=await verifyConfirmationGate({tx,command});if(!validGate(gate,command,initial.staffId))return policyFailure(gate);}
    const booking={booking_id:command.booking_id,operation_id:command.operation_id,state:'confirmed',command,input_sha256:inputHash,gate_receipt_sha256:gate.receipt_sha256};
    await tx.insertBooking(booking);
    await tx.insertReceipt({operation_id:command.operation_id,booking_id:command.booking_id,input_sha256:inputHash,gate_receipt_sha256:gate.receipt_sha256,state:'confirmed'});

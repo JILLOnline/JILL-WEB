@@ -2,7 +2,7 @@
 // Shopify API credentials here. Runtime adapters/activation need separate
 // owner/session/scope, canonical-event and actual Shopify read-back proof.
 import {createHash} from 'node:crypto';
-import {exchangeWorkQuoteDecisionHistory} from './work-quote-decision-history.mjs';
+import {exchangeWorkQuoteDecisionHistory,exchangeWorkQuoteAuthorityEvidence} from './work-quote-decision-history.mjs';
 import {projectWorkQuoteDecisionHistory} from './work-quote-preflight-view.mjs';
 const SHOP='jill-work.myshopify.com';
 const ID=/^[A-Za-z0-9._:-]{8,128}$/;
@@ -619,3 +619,16 @@ export function readWorkInvoiceAcknowledgment({prepared,operationId,result}={}){
  return Object.freeze({operation_id:operationId,draft_gid:draft.id,input_sha256:prepared.input_sha256,
    sent_at:draft.invoiceSentAt,confirmed:false});
 }
+
+// Immutable agreement-bound document/consent receipt query. A customer decision
+// alone is NOT a document signature. Source execution is absent by default.
+const eventEvidence=new WeakSet();
+export async function readWorkEventAgreementEvidence({kind,binding,secret,transport,now=Date.now}={}){
+ const r=await exchangeWorkQuoteAuthorityEvidence({kind,binding,secret,transport,now});
+ if(r.state!=='present')return Object.freeze({state:r.state});
+ const e=r.evidence,fields=['receipt_id','signer_subject','authorized_customer_gid','agreement_revision','agreement_hash','document_sha256','payment_terms_sha256','signed_at_ms',...(kind==='event_autopay_consent'?['amount_cents','currency','charge_at_ms','one_time','charge_state']:[])];
+ if(!e||Object.keys(e).length!==fields.length||!fields.every(k=>Object.hasOwn(e,k))||typeof e.receipt_id!=='string'||e.receipt_id.length<8||e.receipt_id.length>128||typeof e.signer_subject!=='string'||e.signer_subject.length<3||e.signer_subject.length>128||e.authorized_customer_gid!==binding.customer_gid||e.agreement_revision!==binding.agreement_revision||e.agreement_hash!==binding.agreement_hash||e.document_sha256!==binding.document_sha256||e.payment_terms_sha256!==binding.payment_terms_sha256||!Number.isSafeInteger(e.signed_at_ms)||e.signed_at_ms<1||e.signed_at_ms>r.verified_at_ms)deny('event_signature_unverified');
+ if(kind==='event_autopay_consent'&&(e.amount_cents!==binding.amount_cents||e.currency!==binding.currency||e.charge_at_ms!==binding.charge_at_ms||e.one_time!==true||!['not_attempted','pending','succeeded','failed'].includes(e.charge_state)))deny('event_consent_unverified');
+ const proof=Object.freeze({state:'verified',kind,binding:Object.freeze(structuredClone(binding)),evidence:Object.freeze(e),verified_at_ms:r.verified_at_ms,valid_until_ms:r.verified_at_ms+60000});eventEvidence.add(proof);return proof;
+}
+export function isVerifiedWorkEventAgreementEvidence(proof){return eventEvidence.has(proof);}

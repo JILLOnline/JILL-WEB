@@ -1,0 +1,20 @@
+[
+  {
+    "command": "node scripts/test-work-owned-order-lifecycle.mjs",
+    "exit_code": 0,
+    "stdout": "PASS actual My JILL CustomOrders lifecycle with existing account scope: A\u2192B\u2192A, sign-out, token expiry, 401 invalidation, stale pending response suppression; default-OFF unchanged reader, no new route, UI or auth system. No screenshots/provider operations.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-work-quote-decision-history.mjs",
+    "exit_code": 0,
+    "stdout": "PASS signed quote-decision request history + HQ reconciliation: actual canonical GS append/read helpers, exact ACK and separate authenticated readback, lost ACK/readback failures, remount/concurrent deduplication, ownership/fingerprint/conflict/order denial, delayed-head protection, public-field allowlist and all HQ states; no commerce/mail/booking execution.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-work-quote-publication.mjs",
+    "exit_code": 0,
+    "stdout": "PASS quote publication/readback: source/staff callback required before writes; exact revision/hash, privacy allowlist, concurrent retries, stale/conflicting operations, mutation races, owned/expired reads, atomic rollback; no acceptance or commerce.\n",
+    "stderr": ""
+  }
+]

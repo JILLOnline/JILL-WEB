@@ -401,3 +401,8 @@ Owner or explicitly granted existing merchant staff may source-edit crew, equipm
 ### Reviewed event resource plan and HQ readback (SOURCE)
 
 An explicit HQ-reviewed plan binds the exact authenticated request/current accepted immutable agreement, source fingerprint, event schedule and venue, resource requirements and reviewed crew/equipment/venue/travel revisions. Expected review revisions and operation receipts use the existing protected D1 review store. HQ readback is read-only evidence with specific re-review reasons, never booking status. Reservation rechecks current plan expiry/revisions/resources and capacity in its existing transaction; no stale preview grants confirmation. The composition stays default-OFF and unrouted, with payment/contract policy and guest expiry still separate Owner decisions.
+
+
+### Approved M6 booking payment boundary (SOURCE)
+
+Owner approved half-cent-up 50% deposit, exact remainder, and balance due at venue-local 17:00 seven calendar days before first setup. At/after cutoff, unconfirmed bookings require full verified payment; full payment is required before setup. Exact signature/document/accepted-revision proof and explicit HQ action remain mandatory. Optional one-time autopay requires exact amount/date/revision consent, reminders two calendar dates before, early-paid skip and failed-charge HQ follow-up. Dispatch remains OFF. Canonical details/remaining source dependencies: EVENT_BOOKING_PAYMENT_POLICY.md; existing D1 plan/capacity/final guards are reused without a financial ledger or automatic booking.

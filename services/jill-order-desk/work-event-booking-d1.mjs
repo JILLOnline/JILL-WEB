@@ -31,6 +31,7 @@ export function createWorkBookingD1Storage({enabled=false,db,verifyFact,reviewSn
    const readFact=async(kind,id)=>{if(stagedFact?.kind===kind&&stagedFact.fact_id===id)return stagedFact;const row=await session.prepare('SELECT * FROM jill_work_booking_facts WHERE shop=? AND kind=? AND fact_id=?').bind(SHOP,kind,id).first();return row?{...row}:null;};
    const readReview=async id=>stagedReview?.operation_id===id?stagedReview:parse(await session.prepare('SELECT record_json FROM jill_work_booking_fact_reviews WHERE shop=? AND operation_id=?').bind(SHOP,id).first());
    const tx={db:readDb,readBooking,readReceipt,readFact,readReview,
+    restrictDeadline:ms=>{if(!Number.isSafeInteger(ms)||ms<=now())fail();deadline=Math.min(deadline,ms);},
     readPlan:async requestId=>parse(await session.prepare("SELECT record_json FROM jill_work_booking_fact_reviews WHERE shop=? AND json_extract(record_json,'$.kind')='resource_plan' AND json_extract(record_json,'$.request_id')=? ORDER BY CAST(json_extract(record_json,'$.revision') AS INTEGER) DESC LIMIT 1").bind(SHOP,requestId).first()),
     stagePlan:async review=>{if(stagedPlan||stagedFact||stagedBooking||stagedReceipt)fail();stagedPlan=structuredClone(review);},
     ...(typeof reviewPlan==='function'?{readResourcePlan:async(command,snapshot)=>{const result=await reviewPlan({tx,command,snapshot,nowMs:now()});if(result.state==='verified')observe(result);return result;}}:{}),

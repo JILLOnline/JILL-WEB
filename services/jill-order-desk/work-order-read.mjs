@@ -20,6 +20,10 @@ export const WORK_ORDER_READ=`query JillWorkAcceptedOrderRead($id: ID!) {
   }
  }
 }`;
+// Opt-in amount observation; legacy order/fulfillment projections stay unchanged.
+export const WORK_ORDER_PAYMENT_READ=WORK_ORDER_READ.replace('originalTotalPriceSet',`netPaymentSet ${bag} totalOutstandingSet ${bag} updatedAt originalTotalPriceSet`);
+const paymentProofs=new WeakMap();
+export function verifiedWorkOrderPayment(result){return paymentProofs.get(result)??null;}
 const FINANCIAL=new Set(WORK_ORDER_FINANCIAL);
 const FULFILLMENT=new Set(WORK_ORDER_FULFILLMENT);
 const STATUS=new Set(WORK_FULFILLMENT_STATUS);
@@ -75,7 +79,7 @@ function project(draft,accepted){
   financial_status:o.displayFinancialStatus,fulfillment_status:o.displayFulfillmentStatus,
   original_total_cents:t.totals.total_cents,current_total_cents:currentTotal,fulfillments});
 }
-export async function readAuthorizedWorkOrder({enabled=false,request,authenticate,db,readExpected,deadlineMs=10000}={}){
+export async function readAuthorizedWorkOrder({enabled=false,request,authenticate,db,readExpected,deadlineMs=10000,includePaymentAmounts=false,now=Date.now}={}){
  if(enabled!==true)return outcome('not_enabled');
  let sdk;try{sdk=await authenticate.admin(request);}catch{return outcome('permission_denied');}
  const authorize=()=>readWorkMerchantPermission({db,session:sdk.session,action:'order.read'});
@@ -85,14 +89,20 @@ export async function readAuthorizedWorkOrder({enabled=false,request,authenticat
   const expected=structuredClone(await readExpected());
   if(expected.commerceState!=='draft_linked'||!gid('DraftOrder',expected.draftGid))fail('mismatch');
   prepareAcceptedWorkDraftCalculation({accepted:expected});
-  const result=await readWorkAdminQuery(sdk.admin,WORK_ORDER_READ,{id:expected.draftGid},deadlineMs);verifyWorkAdminIdentity(result);
+  const result=await readWorkAdminQuery(sdk.admin,includePaymentAmounts?WORK_ORDER_PAYMENT_READ:WORK_ORDER_READ,{id:expected.draftGid},deadlineMs);verifyWorkAdminIdentity(result);
   if(!Object.hasOwn(result.data,'draftOrder')||result.data.draftOrder===null)fail('upstream_unavailable');
   let order;try{order=project(result.data.draftOrder,expected);}catch(error){if(error?.message==='upstream_unavailable')throw error;fail('mismatch');}
   const current=await readExpected(),permission=await authorize();
   if(!permission.allowed||permission.role!=='owner'||permission.staffId!==access.staffId)fail('permission_denied');
   if(current.commerceState!=='draft_linked'||current.hash!==expected.hash||current.operationId!==expected.operationId||current.draftGid!==expected.draftGid||
    (current.orderGid&&current.orderGid!==order?.id))fail('mismatch');
-  return order?outcome('verified_match',order):outcome('awaiting_order');
+  const response=order?outcome('verified_match',order):outcome('awaiting_order');
+  if(includePaymentAmounts&&order){
+   const native=result.data.draftOrder.order,net=workQuoteMoneyCents(native.netPaymentSet),outstanding=workQuoteMoneyCents(native.totalOutstandingSet);
+   if(order.cancelled_at!==null||order.current_total_cents!==order.original_total_cents||net+outstanding!==order.original_total_cents||!Number.isSafeInteger(Date.parse(native.updatedAt)))fail('mismatch');
+   paymentProofs.set(response,Object.freeze({...order,net_paid_cents:net,outstanding_cents:outstanding,updated_at_ms:Date.parse(native.updatedAt),observed_at_ms:now()}));
+  }
+  return response;
  }catch(error){return outcome(['wrong_shop','permission_denied','mismatch'].includes(error?.message)?error.message:'upstream_unavailable');}
 }
 

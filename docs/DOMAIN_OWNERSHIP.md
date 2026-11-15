@@ -196,3 +196,6 @@ Owner approved HQ-managed crew, equipment, verified venue and directional buffer
 
 
 Agreement-bound resource plan review/readback extends `work-event-resources.mjs` and the existing immutable HQ review receipt owner. The reviewed plan binds exact accepted request/source/agreement/schedule/venue and resource review revisions; it owns no booking state. The existing D1 epoch serializes receipt revisions and reservation checks. No new table, route, authentication, booking lifecycle or capacity algorithm is introduced.
+
+
+M6 approved booking payment policy is owned by `services/jill-order-desk/work-event-payment.mjs`, consuming the immutable agreement authority, existing signed WORK history transport, native Shopify readback and existing D1 reservation kernel. It derives revision-bound signed terms (no rewrite of historical quotes), checks authoritative document-signature/one-time-consent receipts, and models autopay without dispatch. Shopify remains the only financial truth; no balance/payment database is introduced. Missing authoritative signature/consent proof fails closed. Booking/provider/autopay dispatch remain OFF.

@@ -1,0 +1,6 @@
+{
+  "command": "node scripts/test-work-event-payment.mjs",
+  "exit_code": 0,
+  "stdout": "PASS M6 payment source: 50% half-cent-up, setup-local seven-calendar-day 17:00 cutoff/DST, before/at cutoff deposit/full checks, exact signed terms and superseded signature denial, no stale setup signature, full-before-setup, one-time consent/failed and pending follow-up, early-payment charge skip, paid/resource-conflict HQ reconciliation, confirmed-only calendar and execution OFF. Mock SDK and signed local authority transport only.\n",
+  "stderr": ""
+}

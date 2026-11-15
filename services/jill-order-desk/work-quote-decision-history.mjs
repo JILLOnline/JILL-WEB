@@ -51,3 +51,18 @@ export async function exchangeWorkQuoteDecisionHistory({command,mode,secret,tran
   if(!timingSafeEqual(Buffer.from(expected,'hex'),Buffer.from(response.signature,'hex')))fail();
   return Object.freeze({state:response.state,event_revision:response.event_revision});
 }
+
+// Read-only extension of the same signed WORK authority transport. No provider
+// handler or signing/charging endpoint is commissioned by this source protocol.
+export async function exchangeWorkQuoteAuthorityEvidence({kind,binding,secret,transport,now=Date.now,makeNonce=()=>randomBytes(24).toString('base64url')}={}){
+ if(!['event_signature','event_autopay_consent'].includes(kind)||typeof transport!=='function'||typeof secret!=='string'||secret.length<32||binding?.shop!==SHOP||!HASH.test(binding.agreement_hash||''))fail();
+ binding=structuredClone(binding);const timestamp=now(),nonce=makeNonce();
+ const request={version:1,mode:'read',kind,binding,timestamp,nonce};
+ request.signature=mac(secret,['quote_authority_evidence_request_v1',kind,binding,timestamp,nonce]);
+ const r=await transport(Object.freeze(request)),ended=now();
+ const fields=['version','kind','nonce','state','verified_at_ms','evidence','signature'];
+ if(!r||JSON.stringify(r).length>4096||Object.keys(r).length!==fields.length||!fields.every(k=>Object.hasOwn(r,k))||r.version!==1||r.kind!==kind||r.nonce!==nonce||!['present','missing','superseded','revoked','unavailable'].includes(r.state)||!Number.isSafeInteger(r.verified_at_ms)||r.verified_at_ms<timestamp||r.verified_at_ms>ended||ended-timestamp>60000||!HASH.test(r.signature||''))fail();
+ const expected=mac(secret,['quote_authority_evidence_response_v1',kind,binding,nonce,r.state,r.verified_at_ms,r.evidence]);
+ if(!timingSafeEqual(Buffer.from(expected,'hex'),Buffer.from(r.signature,'hex')))fail();
+ return Object.freeze({state:r.state,evidence:structuredClone(r.evidence),verified_at_ms:r.verified_at_ms});
+}

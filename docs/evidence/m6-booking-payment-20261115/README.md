@@ -1,0 +1,24 @@
+# M6 approved payment policy/gate — source implementation
+
+Parent f4cc9416 via evidence-only 80314cbf. Owner-approved policy is recorded in ../../EVENT_BOOKING_PAYMENT_POLICY.md. Isolated source only: no actual booking/provider/financial/autopay action, grant, migration, customer message or calendar event occurred.
+
+The new canonical event-payment module binds exact immutable accepted agreement and reviewed setup/venue to half-cent-up 50% deposit, exact balance, venue-local 17:00 seven-calendar-day deadline and two-calendar-day reminder. Signed document/one-time consent receipts are queried through a read-only extension to the existing signed WORK agreement history authority. It cannot substitute Accept for a document signature. Historical quote/public/customer payloads are not rewritten; signature must cover the exact combined agreement/payment terms fingerprint.
+
+The existing authenticated Order reader has an opt-in amount query; only its verified native result mints usable payment evidence. Legacy read/public projections are unchanged. New policy handles sufficient deposit before cutoff, full amount at/after cutoff, full-before-setup, exact one-time consent, failed/pending follow-up and early-paid skip. It has no SDK mutation, charge scheduler, reminder sender or link generator. Secure-link fallback is an OFF descriptor for future commissioning.
+
+The existing booking transaction rechecks plan/resources/capacity and refreshes the payment gate before staging records. Evidence expiry/cutoff restrict the existing final batch deadline. Paid-but-resource-unavailable returns needs_reconciliation and HQ follow-up without another booking. Canonical booking.confirm stays disabled. D1 does not lock external Shopify payment state: fresh point-in-time readback and later reconciliation remain necessary, not a fabricated distributed financial transaction.
+
+## Checks
+
+- results.json / final-focused.json: focused actual-adapter PASS for 100001-cent and one-cent splits, prior-calendar-day setup, DST, instant before/at cutoff and cutoff crossing during read, insufficient payment, superseded/wrong-revision signature, changed setup/consent, full-before-setup, failed/pending one-time status, early full payment skipping even the consent read, and paid/resource-conflict HQ reconciliation. Calendar contains only the separate fixture-confirmed booking; public execution stays permission_denied.
+- Affected shared native customer Order/account lifecycle, immutable publication, signed decision history, merchant authorization and Custom Order guard PASS. Shared checks expanded only because agreement/history/native read boundaries changed. No full build or visual suite.
+- query.graphql / schema-validation.txt: opt-in read query VALID against pinned Shopify Admin 2026-07. Public documentation only; no store query. Net-paid/refund/outstanding semantics source: https://shopify.dev/docs/api/admin-graphql/2026-07/objects/Order . Toolkit instrumentation disabled.
+- final-checks.json retains one initial account-lifecycle runner failure due to missing local esbuild. Existing installed esbuild/linkedom/preact were reused through ignored links; that affected test then passed in shared-contract-checks.json. No dependency manifest/install changed.
+- Initial focused evidence is retained. The final focused pass strengthens the stale-signature fixture to use its own exact original document before changing setup, adds stale consent/cutoff-crossing checks, and follows compatibility housekeeping that preserves legacy policy-failure output. No assertion weakened and no business window loosened.
+- Prior D1/resource/plan evidence is reused from ../m6-booking-d1-20261115/, ../m6-hq-resources-20261115/ and ../m6-resource-plan-20261115/. No unchanged native D1 or capacity suite repeated.
+
+## Remaining source/commissioning dependency
+
+The policy and fail-closed reader/gate/model are source-implemented, but no canonical source producer yet issues these document-signature or autopay-consent receipts. A real producer must attest verified signer/delegation, exact document/terms and current receipt state through the existing authority; missing producer/transport blocks confirmation. Local signed fixtures are not deployed signature acceptance. Future actual autopay/link/reminder commissioning additionally requires real provider one-use claims/receipts and authenticated acceptance; there is no executable charge path in this package.
+
+Guest claim expiry remains an Owner decision. Reschedule/cancel/release and event native service pricing remain separately scoped M6/E1 dependencies. Booking/provider/autopay/financial execution and Contact OFF; M0/WORK/0003 HOLD; Rewards v13 untouched and Levels deferred. Only confirmed bookings project to HQ calendar. No pushes, merges, deployments, active migrations or LIVE/KEEP operations occurred.

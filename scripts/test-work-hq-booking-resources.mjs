@@ -12,9 +12,9 @@ const start=Date.parse('2027-02-20T10:00:00Z'),end=Date.parse('2027-02-21T03:00:
 const window=(origin='venue:a',destination=origin)=>({start_ms:start,end_ms:end,origin_venue_id:origin,destination_venue_id:destination});
 const range={start_ms:start,end_ms:end};
 let sequence=300000;
-export async function seedHQResources(db,{location='venue:a'}={}){
+export async function seedHQResources(db,{location='venue:a',now=Date.now}={}){
  const records=[{kind:'crew',resource_id:'crew:one',capacity:1,windows:[window(location)],unavailable:[]},{kind:'equipment',resource_id:'equipment:pool',capacity:2,windows:[window(location)],unavailable:[]},...['a','b'].map(v=>({kind:'venue',resource_id:'venue:'+v,capacity:2,windows:[window('venue:'+v)],unavailable:[],venue_sha256:agreementHash(VENUES[v]),setup_windows:[range],teardown_windows:[range]}))];
- for(const data of records){const result=await editHQWorkBookingResource({enabled:true,db,session:session(),operationId:uuid(++sequence),kind:data.kind,factId:data.resource_id,expectedRevision:0,data,reviewed:true,validFromMs:Date.now()-1000,expiresAtMs:Date.now()+3600000});assert.equal(result.state,'reviewed');}
+ for(const data of records){const result=await editHQWorkBookingResource({enabled:true,db,session:{...session(),expires:new Date(Math.max(Date.now(),now())+3600000)},operationId:uuid(++sequence),kind:data.kind,factId:data.resource_id,expectedRevision:0,data,reviewed:true,validFromMs:now()-1000,expiresAtMs:now()+3600000,now});assert.equal(result.state,'reviewed');}
  return records;
 }
 // Native runner imports helpers without executing this SQLite test module.
