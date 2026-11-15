@@ -313,7 +313,7 @@ export async function readAcceptedWorkQuoteForDraft({db,submissionId,revision,op
     deny('stale_or_expired_quote');
   if(row.commerce_state==='draft_linked'&&(row.linked_draft_gid!==row.draft_gid||row.linked_hash!==row.quote_sha256||!/^gid:\/\/shopify\/DraftOrder\/[1-9][0-9]*$/.test(row.linked_draft_gid||'')))deny('draft_conflict');
   return {terms,hash:row.quote_sha256,staffId:row.staff_id,operationId,
-    commerceState:row.commerce_state,draftGid:row.linked_draft_gid??null};
+    commerceState:row.commerce_state,draftGid:row.linked_draft_gid??row.draft_gid??null};
 }
 // One creation claim per request. A lost create response ALWAYS holds. Neither
 // timeout nor a Shopify search returning zero is permission to create again.
@@ -404,7 +404,13 @@ export async function advanceWorkCommerce({db,submissionId,
     return {state:'quarantined'};
   }
   let actual;
-  try{actual=await readDraft(id);}catch{return {state:'needs_reconciliation'};}
+  try{actual=await readDraft(id);}catch(error){
+    if(error?.message==='work_draft_read_mismatch'){
+      await db.prepare("UPDATE jill_work_commerce_intents SET state='quarantined' WHERE shop=? AND submission_id=?").bind(SHOP,submissionId).run();
+      return {state:'quarantined'};
+    }
+    return {state:'needs_reconciliation'};
+  }
   if(actual?.customer_gid!==terms.customer_gid||actual.quote_hash!==publication.quote_sha256||
     actual.submission_id!==submissionId||actual.operation_id!==intent.operation_id||
     actual.input_sha256!==terms.calculation_input_sha256||

@@ -160,3 +160,16 @@ export function prepareAcceptedWorkDraftIntent({accepted,calculation,nowMs=Date.
   }catch{return Object.freeze({state:'conflicting',intent:null,valid_until_ms:null,
     can_create_order:false,can_invoice:false,can_charge_customer:false,can_book_event:false});}
 }
+
+// Echo-only native correlation contract for a future separately authorized
+// create adapter. These are not ownership proof; all native facts are reread.
+export function workDraftOrderCorrelation({accepted}={}){
+  prepareAcceptedWorkDraftCalculation({accepted});
+  const t=accepted.terms;
+  return Object.freeze({tag:'jill-op-'+accepted.operationId,
+    customAttributes:Object.freeze(Object.entries({jill_submission_id:t.submission_id,
+      jill_quote_revision:String(t.revision),jill_quote_hash:accepted.hash,
+      jill_operation_id:accepted.operationId,jill_input_sha256:t.calculation_input_sha256,
+      jill_address_sha256:t.address_sha256,jill_fulfillment:t.fulfillment})
+      .map(([key,value])=>Object.freeze({key,value})))});
+}

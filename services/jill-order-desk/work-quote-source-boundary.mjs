@@ -2,6 +2,7 @@
 // Configuration and frozen snapshots come from server-owned modules, never a
 // browser request body. The signed Google owner ledger remains source authority.
 import {randomBytes} from 'node:crypto';
+import {readAuthorizedWorkDraftOrder} from './work-draft-order-read.mjs';
 import {calculateAuthorizedWorkQuote} from './work-quote-calculation.mjs';
 import {prepareAcceptedWorkDraftIntent,prepareAcceptedWorkDraftCalculation} from './work-quote-commerce-handoff.mjs';
 import {readWorkGoogleQaOwnerBinding} from './work-google-owner-binding.mjs';
@@ -172,4 +173,16 @@ export async function inspectAuthorizedAcceptedWorkDraftIntent({
     quote_hash:accepted.hash,customer_gid:accepted.terms.customer_gid,
     source_revision:accepted.terms.source_revision,source_sha256:accepted.terms.source_sha256,
     event_revision:history.event_revision})});
+}
+
+// Readback only: derive the expected Draft Order ID from the existing owned
+// D1 intent/link. Browser order IDs and URLs are not accepted as selectors.
+export async function readAuthorizedAcceptedWorkDraftOrder({enabled=false,request,authenticate,db,
+  submissionId,quoteRevision,operationId,sourceRevision,binding,now=Date.now,
+  makeNonce=()=>randomBytes(24).toString('base64url'),deadlineMs=10000,
+}={}){
+  return readAuthorizedWorkDraftOrder({enabled,request,authenticate,db,now,deadlineMs,
+    readExpected:()=>readAcceptedWorkQuoteForDraft({db,submissionId,revision:quoteRevision,operationId,nowMs:now(),
+      readAuthorizedSource:()=>canonicalSource({binding,submissionId,sourceRevision,now,makeNonce})}),
+  });
 }

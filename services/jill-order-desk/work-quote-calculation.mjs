@@ -22,6 +22,8 @@ function money(bag){
  });
  check(values[0]===values[1],'currency_conversion');return values[0];
 }
+// Shared native money validation for the concrete readback owner.
+export {money as workQuoteMoneyCents};
 const bag='{ shopMoney { amount currencyCode } presentmentMoney { amount currencyCode } }';
 export const WORK_QUOTE_SHOP_QUERY=`query JillWorkQuoteShop {
  shop { myshopifyDomain currencyCode }
