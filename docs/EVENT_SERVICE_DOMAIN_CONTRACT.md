@@ -14,7 +14,7 @@ Known business kinds: custom_product and event_service. Unknown/mixed kinds fail
 | Event inquiry | Existing signed Google WORK Submissions/CustomOrderOwners/CustomOrderEvents via the versioned event adapter; no product schema/guest-rule rewrite |
 | Estimate, published terms and customer decision | Existing Quote Studio / immutable agreement owner; event service-line/native calculation support still needs an approved adapter, not another estimator |
 | Customer identity, Order/payment/fulfillment observations | Existing verified Shopify boundaries; no customer/payment directory |
-| Booking confirmation and allocations | One JILL booking domain; storage and approved policy not yet selected |
+| Booking confirmation and allocations | One JILL booking domain; existing WORK D1 storage selected, approved policy/resource feed owners still unresolved |
 | Calendar | Read-only projection of that booking authority, never a parallel event ledger |
 
 ## Separate facts; no automatic transitions
@@ -67,3 +67,5 @@ No production storage adapter or new migration/schema is provided. SQLite is a t
 The real booking dispatcher checks the canonical disabled booking.confirm policy and never reaches storage or gate verification. The private kernel additionally requires an opaque current agreement-bound confirmation-gate receipt from a future approved policy verifier; that verifier is absent. Local tests supply a clearly synthetic gate, not a rule that PAID, a deposit or a signed contract is sufficient. Guest claim-expiry, payment/contract requirements and their actual verification remain Owner decisions.
 
 The internal calendar query projects only canonical state=confirmed bookings with matching committed operation receipts and the same persisted confirmation-gate fingerprint; inquiries, accepted terms, payment observations and cancelled records produce no active Events. A confirmed-looking row lacking proof makes the source unavailable rather than fabricating an empty calendar. Actual booking/calendar/provider execution remains OFF.
+
+Booking storage source adapter and inert schema: see BOOKING_STORAGE_TRANSACTION_CONTRACT.md. No provider binding, migration or execution is activated.

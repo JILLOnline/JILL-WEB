@@ -16,12 +16,12 @@ export function eventFixture(n,start=0,duration=60,venue='a'){
   requested:{start_at:local(start),end_at:local(start+duration),time_zone:'America/New_York'},venue:VENUES[venue],services:['balloons'],contact:{name:'Fixture',email:'fixture@example.invalid',phone:'',organization:''},notes:''});
  return {inquiry,sourceHash:sha('canonical synthetic event '+JSON.stringify(inquiry)),acceptanceOperationId:uuid(n+200),agreementRevision:1};
 }
-export async function proofFor(event){
- const t=Math.floor(NOW/1000),h=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),p=Buffer.from(JSON.stringify({aud:APP,dest:SHOP,sub:A,iat:t-60,nbf:t-60,exp:t+240,jti:'synthetic-booking-reference'})).toString('base64url');
+export async function proofFor(event,clock=NOW){
+ const t=Math.floor(clock/1000),h=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),p=Buffer.from(JSON.stringify({aud:APP,dest:SHOP,sub:A,iat:t-60,nbf:t-60,exp:t+240,jti:'synthetic-booking-reference'})).toString('base64url');
  const jwt=h+'.'+p+'.'+createHmac('sha256',appSecret).update(h+'.'+p).digest('base64url');
  return exchangeWorkEventInquiry({enabled:true,action:'read',request:new Request('https://synthetic.invalid',{headers:{Authorization:'Bearer '+jwt}}),appSecret,secret,rateLimit:async()=>true,
-  requestId:event.inquiry.request_id,operationId:uuid(99999),now:()=>NOW,makeNonce:()=>('N'.repeat(32)),transport:async command=>{
-   const r={version:1,operation:'event_service.receipt',state:'present',shop:SHOP,request_id:command.request_id,operation_id:command.operation_id,input_sha256:sha(JSON.stringify(event.inquiry)),record_sha256:event.sourceHash,owner_customer_gid:A,source_revision:2,issued_at_ms:NOW,nonce:command.nonce,inquiry:event.inquiry};
+  requestId:event.inquiry.request_id,operationId:uuid(99999),now:()=>clock,makeNonce:()=>('N'.repeat(32)),transport:async command=>{
+   const r={version:1,operation:'event_service.receipt',state:'present',shop:SHOP,request_id:command.request_id,operation_id:command.operation_id,input_sha256:sha(JSON.stringify(event.inquiry)),record_sha256:event.sourceHash,owner_customer_gid:A,source_revision:2,issued_at_ms:clock,nonce:command.nonce,inquiry:event.inquiry};
    const fields=['version','operation','state','shop','request_id','operation_id','input_sha256','record_sha256','owner_customer_gid','source_revision','issued_at_ms','nonce','inquiry'];
    return {...r,signature:createHmac('sha256',secret).update('jill_work_event_receipt_v1\n'+JSON.stringify(fields.map(k=>r[k]))).digest('hex')};
   }});
@@ -52,16 +52,16 @@ export function openBookingStore(path,{initialize=false}={}){
   catch(error){if(!committed)sqlite.exec('ROLLBACK');throw error;}
  }};return store;
 }
-export async function seedAgreement(store,event){
- const proof=await proofFor(event),source=workEventQuoteSource(proof,{nowMs:NOW}).source,t=priceFixture.terms;
- const calculation={shop:SHOP,customer_gid:A,currency:'USD',calculated_at_ms:NOW,input_sha256:t.calculation_input_sha256,address_sha256:t.address_sha256,address:t.address,shipping_title:t.shipping_title,fulfillment:t.fulfillment,lines:t.lines,shipping_cents:t.totals.shipping_cents,tax_cents:t.totals.tax_cents,discount_cents:t.totals.discount_cents,total_cents:t.totals.total_cents,reward:t.reward};
- const frozen=freezeWorkQuote({submissionId:event.inquiry.request_id,revision:1,source,calculation,expiresAtMs:NOW+3600000,nowMs:NOW,staffId:'123'});
+export async function seedAgreement(store,event,{clock=NOW}={}){
+ const proof=await proofFor(event,clock),source=workEventQuoteSource(proof,{nowMs:clock}).source,t=priceFixture.terms;
+ const calculation={shop:SHOP,customer_gid:A,currency:'USD',calculated_at_ms:clock,input_sha256:t.calculation_input_sha256,address_sha256:t.address_sha256,address:t.address,shipping_title:t.shipping_title,fulfillment:t.fulfillment,lines:t.lines,shipping_cents:t.totals.shipping_cents,tax_cents:t.totals.tax_cents,discount_cents:t.totals.discount_cents,total_cents:t.totals.total_cents,reward:t.reward};
+ const frozen=freezeWorkQuote({submissionId:event.inquiry.request_id,revision:1,source,calculation,expiresAtMs:clock+3600000,nowMs:clock,staffId:'123'});
  await store.transaction(async()=>{
-  await publishWorkQuote({db:store.db,frozen,operationId:event.inquiry.operation_id,expectedRevision:0,readAuthorizedSource:async()=>source,now:()=>NOW});
-  await recordWorkQuoteDecision({db:store.db,submissionId:event.inquiry.request_id,operationId:event.acceptanceOperationId,revision:1,hash:frozen.hash,decision:'accept',identity:{shop:SHOP,customerGid:A},readOwnedSource:async()=>source,nowMs:NOW});
+  await publishWorkQuote({db:store.db,frozen,operationId:event.inquiry.operation_id,expectedRevision:0,readAuthorizedSource:async()=>source,now:()=>clock});
+  await recordWorkQuoteDecision({db:store.db,submissionId:event.inquiry.request_id,operationId:event.acceptanceOperationId,revision:1,hash:frozen.hash,decision:'accept',identity:{shop:SHOP,customerGid:A},readOwnedSource:async()=>source,nowMs:clock});
  });return frozen;
 }
 export const authorize=async()=>({allowed:true,staffId:'123'});
 // Deliberately synthetic opaque future-policy proof, NOT a chosen paid/deposit rule.
 export const gate=async({command})=>({state:'verified',receipt_sha256:sha('synthetic policy fixture '+command.agreement_hash),request_id:command.request_id,agreement_revision:command.agreement_revision,agreement_hash:command.agreement_hash,staff_id:command.staff_id});
-export async function optionsFor(store,event,extra={}){return {storage:store,authorize,verifyConfirmationGate:gate,eventProof:await proofFor(event),agreementRevision:1,acceptanceOperationId:event.acceptanceOperationId,bookingId:'jill:booking:'+uuid(10000+Number(event.inquiry.operation_id.slice(-12))),operationId:uuid(20000+Number(event.inquiry.operation_id.slice(-12))),venueId:'venue:a',setupMs:0,teardownMs:0,needs:[{resource_id:'crew:one',quantity:1},{resource_id:'venue:a',quantity:1}],now:()=>NOW,...extra};}
+export async function optionsFor(store,event,extra={}){return {storage:store,authorize,verifyConfirmationGate:gate,eventProof:await proofFor(event,extra.now?extra.now():NOW),agreementRevision:1,acceptanceOperationId:event.acceptanceOperationId,bookingId:'jill:booking:'+uuid(10000+Number(event.inquiry.operation_id.slice(-12))),operationId:uuid(20000+Number(event.inquiry.operation_id.slice(-12))),venueId:'venue:a',setupMs:0,teardownMs:0,needs:[{resource_id:'crew:one',quantity:1},{resource_id:'venue:a',quantity:1}],now:()=>NOW,...extra};}

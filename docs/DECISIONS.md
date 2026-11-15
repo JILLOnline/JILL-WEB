@@ -441,3 +441,8 @@ The Owner selected **the existing signed Google WORK request authority** in resp
 ## M6 availability is transactional; execution and policy stay OFF
 
 Implement one source-level resource evaluator reused inside the canonical booking reservation transaction. Retain existing minted event and immutable accepted-agreement references; require explicit resource plans and verified windows/travel facts rather than guessed buffers or same-day locks. Serializable fixture storage proves competing confirmations cannot reserve the same scarce resources, and same-operation retries retain one booking. Production persistence remains unselected/unwired; no D1 transaction capability is assumed. The real booking.confirm/read policy remains disabled and no payment/contract verifier is implemented. Local positive gates are synthetic fixtures only; guest claim expiry and booking policies remain for the Owner.
+
+
+## 2026-11-15 — booking storage authority selected, execution remains OFF
+
+Owner explicitly selected the existing WORK D1 boundary for booking storage. Reuse the existing availability kernel through a guarded atomic D1 batch, not a second conflict engine or calendar ledger. The source-only schema remains an inert proposal outside active migrations. Operational resource/travel owners, payment/contract confirmation requirements and guest claim-expiry policy remain unresolved; no verifier or fallback rule is invented. All provider/booking/financial execution remains OFF and M0/0003/WORK HOLD.

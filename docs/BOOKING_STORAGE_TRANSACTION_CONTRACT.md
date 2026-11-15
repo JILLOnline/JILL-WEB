@@ -1,6 +1,6 @@
 # Booking storage: required atomic contract
 
-Authority is pending an explicit Owner choice. Existing event intake remains signed Google WORK; that decision did not select booking storage. Current provider dependencies, routes and booking policy remain OFF.
+Owner selected the existing WORK D1 boundary on 2026-11-15. Existing event intake remains signed Google WORK. The source adapter is isolated; provider wiring, booking policies and execution remain OFF. This selects storage only, not resource-feed owners or payment/contract policy.
 
 ## Transaction that must be supported
 
@@ -8,13 +8,13 @@ One consistent resource/allocation snapshot plus current immutable agreement/hea
 
 An unchanged operation recovers the existing booking after a lost commit acknowledgment. A changed input cannot reuse the operation. A failed/unknown response is not evidence of rollback; read the original receipt before considering any retry. Readback must verify exact booking/input/gate identities. An available preview creates no reservation or calendar row.
 
-## Existing WORK D1 candidate — not selected by this document
+## Selected WORK D1 source adapter
 
 The current generic kernel uses an interactive transaction callback; D1 exposes atomic prepared-statement batches rather than that callback. Its public batch contract is transactional rollback on a failed statement: [Cloudflare D1 batch](https://developers.cloudflare.com/d1/worker-api/d1-database/#batch).
 
-A candidate adaptation can retain the single JavaScript availability evaluator using optimistic serializability: capture a protected dependency generation, run all reads/checks against that generation, then atomically compare it in the write batch. Any booking/resource/travel/agreement/authorization dependency change must invalidate the generation. Failed comparison rejects the entire write set; a fresh bounded reevaluation can return the actual conflict. No same-day lock or second conflict algorithm is needed.
+The source adapter retains the single JavaScript availability evaluator using optimistic serializability: capture a protected dependency generation, run all reads/checks against that generation, then atomically compare it in the write batch. Any booking/resource/travel/agreement/authorization dependency change must invalidate the generation. Failed comparison rejects the entire write set; a fresh bounded reevaluation can return the actual conflict. No same-day lock or second conflict algorithm is needed.
 
-The generation guard alone is insufficient if any relevant write can omit invalidation. A D1 implementation therefore needs storage-owned triggers/constraints, exact immutable read-set checks or equivalent enforced change tracking, plus a primary-consistent readback. D1 sessions can start at the primary and preserve sequential consistency; that alone is not an interactive transaction or capacity lock: [D1 sessions](https://developers.cloudflare.com/d1/worker-api/d1-database/#withsession). Resource reservations may be canonical booking-owned rows/projections, not a second order/payment ledger. This is a source design proposal only; no SQL/migration is applied.
+The generation guard alone is insufficient if any relevant write can omit invalidation. A D1 implementation therefore needs storage-owned triggers/constraints, exact immutable read-set checks or equivalent enforced change tracking, plus a primary-consistent readback. D1 sessions can start at the primary and preserve sequential consistency; that alone is not an interactive transaction or capacity lock: [D1 sessions](https://developers.cloudflare.com/d1/worker-api/d1-database/#withsession). Resource reservations may be canonical booking-owned rows/projections, not a second order/payment ledger. The inert schema proposal is under services/jill-order-desk/booking-proposals/0011_work_event_bookings.sql, outside active migrations. Only disposable local fixture databases are initialized; no WORK SQL/migration is applied.
 
 ## Resource-source review
 
@@ -30,3 +30,11 @@ The generation guard alone is insufficient if any relevant write can omit invali
 | Payment/contract confirmation gate | Owner policy/verifier unselected | Remains blocking/OFF |
 
 Any future fact adapter must identify its authority and source revision, bounded completeness, validity interval, verified shop/resource identity and authenticated readback. Missing, expired, ambiguous or unverified facts must block confirmation. Expiry must also be guarded at transaction commit time: an unchanged generation cannot keep an expired fact valid. Local fixtures are synthetic, not operational facts. Guest claim expiry remains an independent Owner decision.
+
+## Implemented commit and failure boundary
+
+Canonical adapter: services/jill-order-desk/work-event-booking-d1.mjs; exact schema/trigger definitions: work-event-booking-d1-schema.mjs. Existing reservation kernel is the only availability evaluator. A first-primary session reads the protected epoch and dependencies. The final atomic batch validates that epoch, exact required schema/trigger bodies (and absence of unknown protected-table triggers), and the earliest observed source/agreement/fact expiry using database time. It then inserts the immutable booking and exact receipt and removes the transient guard. Allocations are a read-only projection of the booking's needs/occupied interval, so no independently editable reservation copy exists. Calendar still requires a matching committed receipt.
+
+Every relevant fact, booking, receipt, agreement/head/decision/acceptance, commerce intent/link and merchant authority/grant write advances the protected epoch. Confirmations invalidate each other even on independent connections; a bounded fresh reevaluation is permitted only after the named guard proves rollback and a changed epoch is observed. Unknown failures never automatically replay the write batch. Same-operation readback recovers a committed booking after a lost ACK without a second batch. Native D1 counts trigger updates in changes: the four statements must report 1/2/2/1 and fresh primary readback must exactly match booking and receipt hashes.
+
+The adapter is default-OFF and has no default binding, credentials, route or production fact verifier. Resource envelopes require server verification of exact shop/kind/resource/source/revision/hash and validity interval. Missing, stale or unverifiable facts block confirmation. Current resource/source owners remain unresolved in the table above. Proposed schema is not commissioned and the existing 0003 boundary is unchanged. No rescheduling/cancellation/release writer is introduced; confirmed records are immutable.

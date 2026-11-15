@@ -109,7 +109,7 @@ export function prepareWorkEventBookingCommand(options,accepted,staffId){
 async function actor(authorize){const a=await authorize();if(a?.allowed!==true||!/^[1-9][0-9]*$/.test(a.staffId||''))fail();return a;}
 // Private canonical kernel. Storage MUST execute callback on one serializable
 // read/write transaction, rollback on throw, and enforce unique op/booking/request.
-// No production adapter/gate verifier is provided; caller flags are no proof.
+// No production adapter wiring/gate verifier is enabled; caller flags are no proof.
 export async function reserveWorkEventBooking(options={}){
  const {storage,authorize,verifyConfirmationGate,eventProof,agreementRevision,acceptanceOperationId,now=Date.now}=options;
  if(typeof storage?.transaction!=='function'||typeof authorize!=='function')return out('unavailable');
@@ -132,7 +132,7 @@ export async function reserveWorkEventBooking(options={}){
    // Opaque policy/contract proof, never a local payment state or default rule.
    if(gate?.state!=='verified'||!/^([a-f0-9]{64})$/.test(gate.receipt_sha256||'')||
     gate.request_id!==command.request_id||gate.agreement_revision!==command.agreement_revision||gate.agreement_hash!==command.agreement_hash||gate.staff_id!==initial.staffId)return out('policy_unresolved');
-   // Resources and agreement are reread here under the same write lock as insert.
+   // Resources and agreement are reread in the same serializable transaction/read set as insert.
    const current=await readAcceptedWorkQuoteForDraft({db:tx.db,submissionId:command.request_id,
     revision:agreementRevision,operationId:acceptanceOperationId,readAuthorizedSource:async()=>mapped.source,nowMs:now()});
    if(current.hash!==accepted.hash||(await actor(authorize)).staffId!==initial.staffId)fail();
@@ -146,7 +146,7 @@ export async function reserveWorkEventBooking(options={}){
    if(!stored||!validStoredBooking(stored,[storedReceipt])||stored.input_sha256!==inputHash)fail();
    if((await actor(authorize)).staffId!==initial.staffId)fail();
    return {...out('confirmed'),booking_id:stored.booking_id,retry:false};
-  });
+  },{validUntilMs:eventProof?.verified_at_ms+120000});
  }catch{return out('unavailable');}
 }
 export async function readWorkEventBookingCalendar({storage,authorize}={}){

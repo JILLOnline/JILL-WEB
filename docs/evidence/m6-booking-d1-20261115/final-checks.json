@@ -1,0 +1,20 @@
+[
+  {
+    "command": "node scripts/test-work-booking-d1.mjs",
+    "exit_code": 0,
+    "stdout": "PASS actual D1 booking adapter with independent SQLite clients: atomic final dependency/expiry guard, booking/allocation/receipt commit, same-day capacity, contention, same-operation race, rollback and lost-ACK readback; missing/stale/unverified facts and trigger drift deny. Production flags/sources remain OFF.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-jill-merchant-auth.mjs",
+    "exit_code": 0,
+    "stdout": "JILL WORK merchant online identity, protected owner bootstrap, roles, revocation, cross-shop denial and D1 contract tests passed.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/check-custom-order-contract.mjs",
+    "exit_code": 0,
+    "stdout": "JILL Custom Order contract guard passed: API v1 supports stable native-variant allocation and closed request/response schemas.\n",
+    "stderr": ""
+  }
+]

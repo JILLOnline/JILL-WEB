@@ -1,0 +1,6 @@
+{
+  "command": "node scripts/test-work-booking-d1.mjs",
+  "exit_code": 0,
+  "stdout": "PASS actual D1 booking adapter with independent SQLite clients: atomic final dependency/expiry guard, booking/allocation/receipt commit, same-day capacity, contention, same-operation race, rollback and lost-ACK readback; missing/stale/unverified facts and trigger drift deny. Production flags/sources remain OFF.\n",
+  "stderr": ""
+}
