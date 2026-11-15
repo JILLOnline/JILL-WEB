@@ -1,0 +1,6 @@
+mutation JillWorkDraftCreate($input: DraftOrderInput!) {
+  draftOrderCreate(input: $input) {
+    draftOrder { id customer { id } customAttributes { key value } tags }
+    userErrors { field message }
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "input": {
+    "purchasingEntity": {
+      "customerId": "gid://shopify/Customer/111"
+    },
+    "presentmentCurrencyCode": "USD",
+    "useCustomerDefaultAddress": false,
+    "acceptAutomaticDiscounts": false,
+    "allowDiscountCodesInCheckout": false,
+    "discountCodes": [
+      "ORIGINAL_V13_CODE"
+    ],
+    "lineItems": [
+      {
+        "variantId": "gid://shopify/ProductVariant/111",
+        "quantity": 2,
+        "priceOverride": {
+          "amount": "5.00",
+          "currencyCode": "USD"
+        },
+        "customAttributes": [
+          {
+            "key": "JILL personalization",
+            "value": "Blue / Maya"
+          }
+        ]
+      }
+    ],
+    "shippingLine": {
+      "title": "Approved shipping",
+      "priceWithCurrency": {
+        "amount": "1.00",
+        "currencyCode": "USD"
+      }
+    },
+    "shippingAddress": {
+      "address1": "1 Synthetic Way",
+      "address2": "",
+      "city": "Test",
+      "provinceCode": "FL",
+      "zip": "32218",
+      "countryCode": "US",
+      "firstName": "",
+      "lastName": ""
+    },
+    "customAttributes": [
+      {
+        "key": "jill_submission_id",
+        "value": "jill:synthetic-create-schema-111"
+      },
+      {
+        "key": "jill_quote_revision",
+        "value": "1"
+      },
+      {
+        "key": "jill_quote_hash",
+        "value": "97184702dfde77a2c3287889ef6eae42210815bb1e48a871c26e2fd4291087ed"
+      },
+      {
+        "key": "jill_operation_id",
+        "value": "00000000-0000-0000-0000-000000000111"
+      },
+      {
+        "key": "jill_input_sha256",
+        "value": "321fee220d04d217453b5b99a09bd53161890f8fc5b6d1e18837afb688a24ad9"
+      },
+      {
+        "key": "jill_address_sha256",
+        "value": "69d21ea0010054db5b22b371d49174e2a042bb79924cbe3ddef6b5c281f76d99"
+      },
+      {
+        "key": "jill_fulfillment",
+        "value": "shipping"
+      }
+    ],
+    "tags": [
+      "jill-op-00000000-0000-0000-0000-000000000111"
+    ]
+  }
+}

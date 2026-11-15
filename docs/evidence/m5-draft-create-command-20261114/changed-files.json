@@ -1,0 +1,21 @@
+{
+  "source_commit": "7d9044b4baf0cf89cb993dd20b1eb75348c9e35d",
+  "source_files": [
+    "docs/DOMAIN_OWNERSHIP.md",
+    "docs/JILL_HQ_MY_JILL_CUSTOMER_HANDOFF.md",
+    "scripts/test-work-accepted-draft-intent.mjs",
+    "services/jill-order-desk/work-draft-order-create-command.mjs",
+    "services/jill-order-desk/work-quote-agreement.mjs",
+    "services/jill-order-desk/work-quote-source-boundary.mjs"
+  ],
+  "checkpoint_files": [
+    "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+    "docs/evidence/m5-draft-create-command-20261114/README.md",
+    "docs/evidence/m5-draft-create-command-20261114/changed-files.json",
+    "docs/evidence/m5-draft-create-command-20261114/tests.json",
+    "docs/evidence/m5-draft-create-command-20261114/schema-validation.json",
+    "docs/evidence/m5-draft-create-command-20261114/create-command.graphql",
+    "docs/evidence/m5-draft-create-command-20261114/schema-contract.graphql",
+    "docs/evidence/m5-draft-create-command-20261114/synthetic-variables.json"
+  ]
+}
