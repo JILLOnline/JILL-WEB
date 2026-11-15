@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import {createHmac} from 'node:crypto';
+import {SHOP,APP,GID,ID,DRAFT,NOW,OP,source,rawDraft,db,sql,seed} from './fixtures/work-commerce.mjs';
+import {readAuthenticatedWorkOrder,readAuthenticatedWorkQuote} from '../services/jill-order-desk/work-quote-source-boundary.mjs';
+import {WORK_ORDER_READ} from '../services/jill-order-desk/work-order-read.mjs';
+import {WORK_QUOTE_SHOP_QUERY} from '../services/jill-order-desk/work-quote-calculation.mjs';
+import {projectOwnedWorkOrderPreview} from '../shared/work-owned-quote-preview.mjs';
+import {loadWorkCustomerCustomOrders} from '../shared/customer-custom-orders.mjs';
+await seed();const ORDER='gid://shopify/Order/111',secret='synthetic-customer-account-secret-at-least-32';let clock=NOW,proofCustomer=GID,nonce=0,sdkCalls=0,after=()=>{};
+sql.prepare('UPDATE jill_work_commerce_links SET order_gid=?').run(ORDER);
+const token=(sub=GID,expires=300)=>{
+ const h=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url'),p=Buffer.from(JSON.stringify({aud:APP,dest:SHOP,sub,iat:Math.floor(NOW/1000),nbf:Math.floor(NOW/1000),exp:Math.floor(NOW/1000)+expires,jti:'synthetic-order-session'})).toString('base64url');
+ return h+'.'+p+'.'+createHmac('sha256',secret).update(h+'.'+p).digest('base64url');
+};
+const binding={approvedEndpoint:'https://script.google.com/macros/s/AKfycbSyntheticDraftReadOwnerProof12345/exec',secret,backendFetch:async(_,{body})=>{
+ const p=new URLSearchParams(body),proof={version:1,operation:'custom_order.merchant.owner_binding.result',ok:true,shop:SHOP,submission_id:ID,source_revision:3,owner_status:'signed_shopify_customer',owner_customer_gid:proofCustomer,raw_payload_sha256:source.sha256,verified_at_ms:clock,nonce:p.get('jill_hq_read_nonce')};
+ proof.signature=createHmac('sha256',secret).update(['work_quote_owner_binding_v1',SHOP,ID,'3',proofCustomer,source.sha256,String(clock),proof.nonce].join('\n')).digest('hex');return Response.json(proof);
+}};
+const scopes='read_draft_orders,read_orders,read_customers,read_products';
+const session={shop:SHOP,isOnline:true,scope:scopes,expires:new Date(Date.now()+3600000),onlineAccessInfo:{associated_user:{id:123,account_owner:true},associated_user_scope:scopes}};
+const identity={shop:{myshopifyDomain:SHOP,currencyCode:'USD'},currentAppInstallation:{app:{apiKey:APP}}};
+let nativeOrder={id:ORDER,customer:{id:GID},currencyCode:'USD',cancelledAt:null,displayFinancialStatus:'PARTIALLY_PAID',displayFulfillmentStatus:'PARTIALLY_FULFILLED',originalTotalPriceSet:rawDraft.totalPriceSet,currentTotalPriceSet:rawDraft.totalPriceSet,
+ lineItems:{nodes:rawDraft.lineItems.nodes.map((l,i)=>({...l,id:'gid://shopify/LineItem/'+(i+1)})),pageInfo:{hasNextPage:false}},fulfillments:[],internal_cost:999,note:'PRIVATE'};
+const merchant={request:new Request('https://synthetic.invalid/merchant'),authenticate:{admin:async()=>({session,admin:{graphql:async q=>{
+ sdkCalls++;assert(!/\bmutation\b/.test(q));assert([WORK_QUOTE_SHOP_QUERY,WORK_ORDER_READ].includes(q));
+ if(q===WORK_QUOTE_SHOP_QUERY)return Response.json({data:identity});const response={data:{...identity,draftOrder:{id:DRAFT,customer:{id:GID},tags:rawDraft.tags,customAttributes:rawDraft.customAttributes,order:structuredClone(nativeOrder)}}};await after();return Response.json(response);
+}}})}};
+const request=(sub=GID,expires=300)=>new Request('https://synthetic.invalid/customer?order_id=foreign',{headers:{Authorization:'Bearer '+token(sub,expires)}});
+const args={enabled:true,request:request(),appSecret:secret,db,submissionId:ID,sourceRevision:3,binding,now:()=>clock,makeNonce:()=>String(++nonce).padStart(32,'0'),merchant};
+assert.equal((await readAuthenticatedWorkOrder({...args,enabled:false})).state,'unavailable');assert.equal(sdkCalls,0);
+let privateReads=0;const countedDb={...db,prepare(q){privateReads++;return db.prepare(q);}};
+await assert.rejects(readAuthenticatedWorkOrder({...args,request:request('gid://shopify/Customer/222'),db:countedDb}));assert.equal(privateReads,0);assert.equal(sdkCalls,0);
+await assert.rejects(readAuthenticatedWorkOrder({...args,request:request(GID,-1)}));assert.equal(sdkCalls,0);
+const result=await readAuthenticatedWorkOrder(args);assert.equal(result.state,'verified_match');assert.equal(result.order.id,ORDER);assert.equal(result.order.financial_status,'PARTIALLY_PAID');assert.equal(result.order.orders_url,'shopify:customer-account/orders');
+assert.doesNotMatch(JSON.stringify(result),/PRIVATE|internal_cost|customer_gid|operation_id|quote_hash|source_sha256|draft_gid/);
+assert.equal((await readAuthenticatedWorkQuote({...args,includeNativeOrder:true})).native_order.order.id,ORDER);
+assert.equal((await readAuthenticatedWorkOrder({...args,merchant:undefined})).state,'unavailable');
+const before=sdkCalls;after=()=>{clock=NOW+301000;};await assert.rejects(readAuthenticatedWorkOrder(args));clock=NOW;after=()=>{};assert(sdkCalls>before);
+after=()=>{proofCustomer='gid://shopify/Customer/222';};await assert.rejects(readAuthenticatedWorkOrder(args));proofCustomer=GID;after=()=>{};
+const original=nativeOrder;nativeOrder={...nativeOrder,customer:{id:'gid://shopify/Customer/222'}};assert.equal((await readAuthenticatedWorkOrder(args)).state,'unavailable');nativeOrder=original;
+const payload={version:1,operation:'custom_order.account.list.result',ok:true,orders:[{submission_id:ID,status:'received',revision:1,updated_at:'',timeline:[{status:'received',note:'',occurred_at:''}],native_order:{...result,order:{...result.order,internal_cost:888,note:'PRIVATE'}}}]};
+const lease=new AbortController();const loadArgs={sessionToken:{get:async()=>token()},signal:lease.signal,nativeOrdersEnabled:true,request:async()=>Response.json(payload)};
+assert.equal((await loadWorkCustomerCustomOrders(loadArgs))[0].native_order.order.id,ORDER);assert.doesNotMatch(JSON.stringify(await loadWorkCustomerCustomOrders(loadArgs)),/PRIVATE|internal_cost/);
+assert.equal((await loadWorkCustomerCustomOrders({...loadArgs,nativeOrdersEnabled:false}))[0].native_order,undefined);
+let resolve;const pending=loadWorkCustomerCustomOrders({...loadArgs,request:()=>new Promise(r=>resolve=r)});await new Promise(r=>setTimeout(r,0));lease.abort();resolve(Response.json(payload));await assert.rejects(pending,'a prior account response cannot repopulate the new lease');
+assert.equal(projectOwnedWorkOrderPreview({state:'unavailable',order:{internal_cost:1}}).order,null);
+const {handleWorkCustomOrderAccountRead}=await import('../backend/custom-order-account-read.mjs');
+const at='2026-11-14T12:00:00Z';const publicList={...payload,orders:payload.orders.map(o=>({...o,revision:3,timeline_version:2,updated_at:at,timeline:o.timeline.map(e=>({...e,revision:3,kind:'status',author:'system',occurred_at:at}))}))};
+let enrichments=0;const gatewayOptions={shopifyAppSecret:secret,googleGatewaySecret:'different-synthetic-gateway-secret-at-least-32',googleQaEndpoint:binding.approvedEndpoint,now:()=>clock,rateLimit:async()=>true,backendFetch:async()=>Response.json(publicList),readNativeOrder:async fields=>{enrichments++;return readAuthenticatedWorkOrder({...args,...fields});}};
+const gatewayRequest=()=>new Request('https://synthetic.invalid/account',{method:'POST',headers:{Authorization:'Bearer '+token()}});
+let response=await handleWorkCustomOrderAccountRead(gatewayRequest(),gatewayOptions);assert.equal(response.status,200);assert.equal(enrichments,0);assert.equal((await response.json()).orders[0].native_order,undefined);
+response=await handleWorkCustomOrderAccountRead(gatewayRequest(),{...gatewayOptions,nativeOrdersEnabled:true});assert.equal(response.status,200);const enriched=await response.json();assert.equal(enriched.orders[0].native_order.order.id,ORDER);assert.equal(enrichments,1);assert.doesNotMatch(JSON.stringify(enriched),/PRIVATE|internal_cost|customer_gid|operation_id/);
+assert.equal((await loadWorkCustomerCustomOrders({...loadArgs,signal:undefined,request:async()=>Response.json(enriched)}))[0].native_order.order.id,ORDER);
+sql.close();console.log('PASS signed native Order projection: A/B isolation before private reads, expired token and pending expiry/ownership races, exact linked native customer/GID/receipt, public allowlist and unavailable denial, existing My JILL parser/default-OFF and aborted-session late-response rejection; mock SDK only.');

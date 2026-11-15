@@ -1,3 +1,4 @@
+import {WORK_ORDER_FINANCIAL,WORK_ORDER_FULFILLMENT,WORK_FULFILLMENT_STATUS} from '../../shared/work-owned-quote-preview.mjs';
 // Private native Shopify order/fulfillment query. No independent status store,
 // customer route, financial command or fulfillment authority.
 import {JILL_WORK_MERCHANT_SHOP as SHOP} from '../../backend/jill-merchant-auth.mjs';
@@ -19,9 +20,9 @@ export const WORK_ORDER_READ=`query JillWorkAcceptedOrderRead($id: ID!) {
   }
  }
 }`;
-const FINANCIAL=new Set('AUTHORIZED EXPIRED PAID PARTIALLY_PAID PARTIALLY_REFUNDED PENDING REFUNDED VOIDED'.split(' '));
-const FULFILLMENT=new Set('FULFILLED IN_PROGRESS ON_HOLD OPEN PARTIALLY_FULFILLED PENDING_FULFILLMENT REQUEST_DECLINED RESTOCKED SCHEDULED UNFULFILLED'.split(' '));
-const STATUS=new Set('CANCELLED ERROR FAILURE OPEN PENDING SUCCESS'.split(' '));
+const FINANCIAL=new Set(WORK_ORDER_FINANCIAL);
+const FULFILLMENT=new Set(WORK_ORDER_FULFILLMENT);
+const STATUS=new Set(WORK_FULFILLMENT_STATUS);
 const gid=(type,id)=>new RegExp('^gid://shopify/'+type+'/[1-9][0-9]*$').test(id||'');
 const fail=state=>{throw Error(state);};
 const outcome=(state,order=null)=>Object.freeze({state,order,can_create_order:false,can_invoice:false,can_charge_customer:false,can_book_event:false});

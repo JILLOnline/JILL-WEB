@@ -1,0 +1,6 @@
+{
+  "command": "node scripts/test-work-owned-order-lifecycle.mjs",
+  "exit_code": 0,
+  "stdout": "PASS actual My JILL CustomOrders lifecycle with existing account scope: A\u2192B\u2192A, sign-out, token expiry, 401 invalidation, stale pending response suppression; default-OFF unchanged reader, no new route, UI or auth system. No screenshots/provider operations.\n",
+  "stderr": ""
+}

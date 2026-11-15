@@ -1,0 +1,7 @@
+{
+  "command": "node scripts/test-work-owned-order.mjs",
+  "exit_code": 1,
+  "stdout": "",
+  "stderr": "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n503 !== 200\n\n    at file:///workspaces/JILL-WEB/.worktrees/m5-owned-order/scripts/test-work-owned-order.mjs:52:119 {\n  generatedMessage: true,\n  code: 'ERR_ASSERTION',\n  actual: 503,\n  expected: 200,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n\nNode.js v24.22.2\n",
+  "reason": "Completed canonical signed list enrichment boundary; only affected projection package rerun."
+}

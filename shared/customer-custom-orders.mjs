@@ -1,3 +1,4 @@
+import {projectOwnedWorkOrderPreview} from './work-owned-quote-preview.mjs';
 // WORK-only My JILL Custom Orders account reader.
 // Source of customer identity is Shopify's signed session token ONLY.
 // Never send a user-supplied email, customer ID or order ID to the endpoint.
@@ -51,18 +52,20 @@ export function readAccountOrderSummary(value) {
 }
 
 export async function loadWorkCustomerCustomOrders({
-  sessionToken,request=fetch,endpoint=WORK_CUSTOM_ORDER_ACCOUNT_URL,
+  sessionToken,request=fetch,endpoint=WORK_CUSTOM_ORDER_ACCOUNT_URL,signal,nativeOrdersEnabled=false,
 }={}) {
   if(!sessionToken||typeof sessionToken.get!=='function')
     throw new Error('Authenticated Shopify customer session is unavailable.');
   if(endpoint!==WORK_CUSTOM_ORDER_ACCOUNT_URL)
     throw new Error('Refusing an unverified Custom Order account endpoint.');
+  signal?.throwIfAborted();
   const jwt=await sessionToken.get();
+  signal?.throwIfAborted();
   if(typeof jwt!=='string'||jwt.length<32||jwt.length>8192)
     throw new Error('Shopify could not verify your current session.');
   const response=await request(endpoint,{
     method:'POST',
-    signal:AbortSignal.timeout(20000),
+    signal:signal?AbortSignal.any([signal,AbortSignal.timeout(20000)]):AbortSignal.timeout(20000),
     headers:{
       'Content-Type':'application/json',
       Authorization:'Bearer '+jwt,
@@ -75,6 +78,7 @@ export async function loadWorkCustomerCustomOrders({
       : 'Your Custom Orders could not be verified. Please try again.',
   );
   const data=await response.json();
+  signal?.throwIfAborted();
   if(data?.version!==1||
      data?.operation!=='custom_order.account.list.result'||
      data?.ok!==true||!Array.isArray(data.orders)||data.orders.length>20)
@@ -94,6 +98,7 @@ export async function loadWorkCustomerCustomOrders({
       ...(thread?{timeline_version:2}:{}),
       submission_id:item.submission_id,
       summary:readAccountOrderSummary(item.summary),
+      ...(nativeOrdersEnabled===true&&item.native_order!==undefined?{native_order:projectOwnedWorkOrderPreview(item.native_order)}:{}),
       status:item.status,
       revision:item.revision,
       updated_at:String(item.updated_at||''),

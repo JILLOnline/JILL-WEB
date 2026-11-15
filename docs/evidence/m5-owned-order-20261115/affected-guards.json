@@ -1,0 +1,20 @@
+[
+  {
+    "command": "node scripts/test-custom-order-account-read.mjs",
+    "exit_code": 0,
+    "stdout": "WORK private account reader JWT, scoped signed Google ownership, cross-customer privacy, CORS and fail-closed tests passed.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/check-account-hub-architecture.mjs",
+    "exit_code": 0,
+    "stdout": "My JILL hybrid migration preflight: exact WORK-safe extension UIDs, targets, source owners and release command verified.\nWARNING: This does not prove deployed WORK account pages render. Runtime smoke certification remains blocked.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/check-custom-order-contract.mjs",
+    "exit_code": 0,
+    "stdout": "JILL Custom Order contract guard passed: API v1 supports stable native-variant allocation and closed request/response schemas.\n",
+    "stderr": ""
+  }
+]

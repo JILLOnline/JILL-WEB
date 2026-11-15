@@ -47,3 +47,26 @@ export function projectOwnedWorkQuotePreview(result){
     totals:Object.freeze({items_cents,shipping_cents,tax_cents,discount_cents,total_cents}),
   }),can_accept:false,can_invoice:false,can_create_order:false});
 }
+
+// One native status vocabulary for private verification and public projection.
+export const WORK_ORDER_FINANCIAL=Object.freeze('AUTHORIZED EXPIRED PAID PARTIALLY_PAID PARTIALLY_REFUNDED PENDING REFUNDED VOIDED'.split(' '));
+export const WORK_ORDER_FULFILLMENT=Object.freeze('FULFILLED IN_PROGRESS ON_HOLD OPEN PARTIALLY_FULFILLED PENDING_FULFILLMENT REQUEST_DECLINED RESTOCKED SCHEDULED UNFULFILLED'.split(' '));
+export const WORK_FULFILLMENT_STATUS=Object.freeze('CANCELLED ERROR FAILURE OPEN PENDING SUCCESS'.split(' '));
+export function projectOwnedWorkOrderPreview(result){
+ if(result?.state!=='verified_match')return Object.freeze({state:'unavailable',order:null});
+ const o=result.order;
+ if(!object(o)||!/^gid:\/\/shopify\/Order\/[1-9][0-9]*$/.test(o.id||'')||o.currency!=='USD'||
+  !WORK_ORDER_FINANCIAL.includes(o.financial_status)||!WORK_ORDER_FULFILLMENT.includes(o.fulfillment_status)||
+  !money(o.current_total_cents)||(o.cancelled_at!==null&&(typeof o.cancelled_at!=='string'||!Number.isFinite(Date.parse(o.cancelled_at))))||
+  !Array.isArray(o.fulfillments)||o.fulfillments.length>20)error();
+ const fulfillments=o.fulfillments.map(f=>{
+  if(!WORK_FULFILLMENT_STATUS.includes(f?.status)||!Array.isArray(f.tracking)||f.tracking.length>5)error();
+  return Object.freeze({status:f.status,tracking:Object.freeze(f.tracking.map(t=>{
+   if(![t?.company,t?.number].every(x=>x===null||(typeof x==='string'&&x.length<=256&&!/[\x00-\x1f]/.test(x))))error();
+   return Object.freeze({company:t.company,number:t.number});
+  }))});
+ });
+ return Object.freeze({state:'verified_match',order:Object.freeze({id:o.id,currency:o.currency,
+  financial_status:o.financial_status,fulfillment_status:o.fulfillment_status,cancelled_at:o.cancelled_at,
+  current_total_cents:o.current_total_cents,fulfillments:Object.freeze(fulfillments),orders_url:'shopify:customer-account/orders'})});
+}

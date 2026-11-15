@@ -11,7 +11,7 @@ import {readWorkGoogleQaOwnerBinding} from './work-google-owner-binding.mjs';
 import {readWorkMerchantPermission} from './merchant-access.mjs';
 import {publishWorkQuote,readOwnedWorkQuote,recordWorkQuoteDecision,reconcileWorkOrder,reconcileWorkQuoteDecisionHistory,readAcceptedWorkQuoteForDraft,prepareWorkInvoice,reconcileWorkInvoice} from './work-quote-agreement.mjs';
 import {verifyWorkCustomerAccountSession} from '../../backend/customer-account-work-session.mjs';
-import {projectOwnedWorkQuotePreview} from '../../shared/work-owned-quote-preview.mjs';
+import {projectOwnedWorkQuotePreview,projectOwnedWorkOrderPreview} from '../../shared/work-owned-quote-preview.mjs';
 const deny=()=>{throw Error('work_quote_source_access_denied');};
 const off=()=>Object.freeze({state:'not_enabled',can_publish:false,can_accept:false,
   can_invoice:false,can_create_order:false});
@@ -71,13 +71,15 @@ function customerBoundary({request,appSecret,submissionId,sourceRevision,binding
 }
 export async function readAuthenticatedWorkQuote({
   enabled=false,request,appSecret,db,submissionId,sourceRevision,binding,
-  now=Date.now,makeNonce=()=>randomBytes(24).toString('base64url'),
+  now=Date.now,makeNonce=()=>randomBytes(24).toString('base64url'),includeNativeOrder=false,merchant,
 }={}){
   if(enabled!==true)return off();
   const context=customerBoundary({request,appSecret,submissionId,sourceRevision,binding,now,makeNonce});
   const result=await readOwnedWorkQuote({db,submissionId,...context,nowMs:now(),now});
   context.verify();
-  return projectOwnedWorkQuotePreview(result);
+  const preview=projectOwnedWorkQuotePreview(result);
+  if(includeNativeOrder!==true)return preview;
+  return {...preview,native_order:await readAuthenticatedWorkOrder({enabled,request,appSecret,db,submissionId,sourceRevision,binding,now,makeNonce,merchant})};
 }
 export async function recordAuthenticatedWorkQuoteDecision({
   enabled=false,request,appSecret,db,submissionId,sourceRevision,binding,
@@ -278,4 +280,36 @@ export async function dispatchAuthorizedWorkInvoice(options={}){
   const access=await readWorkMerchantPermission({db:options.db,session,action:'invoice.send'});
   return {state:access.allowed?'execution_unavailable':access.code==='feature_not_enabled'?'policy_off':'permission_denied',dispatch_enabled:false};
  }catch{return {state:'permission_denied',dispatch_enabled:false};}
+}
+
+// Signed My JILL query composition. The merchant context is server-owned,
+// never customer auth promoted into Admin auth; no new credential/session.
+export async function readAuthenticatedWorkOrder(options={}){
+ if(options.enabled!==true)return projectOwnedWorkOrderPreview(null);
+ const {request,appSecret,db,submissionId,sourceRevision,binding}=options;
+ const now=options.now??Date.now,makeNonce=options.makeNonce??(()=>randomBytes(24).toString('base64url'));
+ const context=customerBoundary({request,appSecret,submissionId,sourceRevision,binding,now,makeNonce});
+ const owned=()=>context.readOwnedSource({submissionId,customerGid:context.identity.customerGid});
+ await owned();context.verify();
+ const receipt=await db.prepare(`SELECT quote_revision,operation_id FROM jill_work_quote_acceptances
+  WHERE shop=? AND submission_id=? AND customer_gid=?`).bind(context.identity.shop,submissionId,context.identity.customerGid).first();
+ if(!receipt)return projectOwnedWorkOrderPreview(null);
+ const load=()=>readAcceptedWorkQuoteForDraft({db,submissionId,revision:receipt.quote_revision,operationId:receipt.operation_id,nowMs:now(),readAuthorizedSource:owned});
+ const accepted=await load();context.verify();
+ if(accepted.commerceState!=='draft_linked'||!accepted.orderGid)return projectOwnedWorkOrderPreview(null);
+ // The existing authorized SDK reader is required; no fallback to client IDs,
+ // stored payment labels, connector authority or another Shopify client.
+ if(!options.merchant)return projectOwnedWorkOrderPreview(null);
+ const read=await readAuthorizedAcceptedWorkOrder({...options,...options.merchant,
+  enabled:true,request:options.merchant.request,db,submissionId,quoteRevision:receipt.quote_revision,operationId:receipt.operation_id,
+  sourceRevision,binding,now,makeNonce});
+ context.verify();
+ const current=await load();context.verify();
+ if(read.state!=='verified_match')return projectOwnedWorkOrderPreview(null);
+ const o=read.order;
+ if(current.commerceState!=='draft_linked'||current.hash!==accepted.hash||current.orderGid!==accepted.orderGid||
+   o.shop!==context.identity.shop||o.customer_gid!==context.identity.customerGid||o.submission_id!==submissionId||
+   o.id!==accepted.orderGid||o.draft_gid!==accepted.draftGid||o.quote_hash!==accepted.hash||
+   o.quote_revision!==receipt.quote_revision||o.operation_id!==receipt.operation_id)deny();
+ return projectOwnedWorkOrderPreview(read);
 }

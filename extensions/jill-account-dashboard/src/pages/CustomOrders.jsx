@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'preact/hooks';
+import {useAccountScope} from '../hub/useAccountScope.mjs';
 import {loadWorkCustomerCustomOrders} from '../../../../shared/customer-custom-orders.mjs';
 import RequestConversation from './RequestConversation.jsx';
 import {
@@ -8,34 +9,43 @@ import {
 
 // UI-only WORK account screen. Every read obtains a fresh Shopify session
 // token through the existing canonical reader. Never select orders by email.
-export default function CustomOrders() {
+export default function CustomOrders({nativeOrdersEnabled=false}={}) {
+  const account=useAccountScope(nativeOrdersEnabled===true);
   const [attempt,setAttempt]=useState(0);
-  const [state,setState]=useState({status:'loading',orders:[]});
+  const [loaded,setState]=useState({status:'loading',orders:[]});
   const [refreshing,setRefreshing]=useState(false);
   const [drafts,setDrafts]=useState({});
 
+  const session=nativeOrdersEnabled===true?account.session:null;
+  const state=nativeOrdersEnabled===true&&
+    (account.status!=='ready'||!session||session.signal.aborted||loaded.session!==session)
+    ?{status:'loading',orders:[]}:loaded;
   useEffect(()=>{
     let active=true;
+    if(nativeOrdersEnabled===true&&(account.status!=='ready'||!session||session.signal.aborted)){
+      setState({status:'loading',orders:[]});setDrafts({});return ()=>{active=false;};
+    }
     setState({status:'loading',orders:[]});
     setRefreshing(true);
     const sessionToken=typeof shopify!=='undefined'
       ? shopify.sessionToken : null;
-    loadWorkCustomerCustomOrders({sessionToken})
+    loadWorkCustomerCustomOrders({sessionToken:session?.sessionToken??sessionToken,
+      request:session?.request??fetch,signal:session?.signal,nativeOrdersEnabled})
       .then(orders=>{
-        if(active){
+        if(active&&!session?.signal.aborted){
           // Keep text and the SAME uncertain operation only for requests in
           // the newly verified account response. Other accounts' drafts go.
           setDrafts(previous=>Object.fromEntries(orders.map(order=>[
             order.submission_id,previous[order.submission_id]||{},
           ])));
-          setState({status:'ready',orders});setRefreshing(false);
+          setState({status:'ready',orders,session});setRefreshing(false);
         }
       })
       .catch(()=>{
-        if(active){setState({status:'error',orders:[]});setRefreshing(false);}
+        if(active&&!session?.signal.aborted){setState({status:'error',orders:[]});setRefreshing(false);}
       });
     return ()=>{active=false;};
-  },[attempt]);
+  },[attempt,nativeOrdersEnabled,nativeOrdersEnabled?account.status:null,session]);
 
   const loading=state.status==='loading';
   return (

@@ -1,3 +1,4 @@
+import {projectOwnedWorkOrderPreview} from '../shared/work-owned-quote-preview.mjs';
 import {verifyWorkCustomerAccountSession} from './customer-account-work-session.mjs';
 import {receiptSignature,readBackendResult} from './custom-order-gateway.mjs';
 import {hasEmptyHttpBody} from './empty-http-body.mjs';
@@ -108,7 +109,7 @@ export function onlyPublicCustomOrderProjection(orders) {
 
 export async function handleWorkCustomOrderAccountRead(request,{
   shopifyAppSecret,googleGatewaySecret,googleQaEndpoint,
-  rateLimit,backendFetch=fetch,now=Date.now,
+  rateLimit,backendFetch=fetch,now=Date.now,nativeOrdersEnabled=false,readNativeOrder,
 }={}) {
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:HEADERS});
   if(request.method!=='POST')return failure(405,'method_not_allowed');
@@ -161,7 +162,19 @@ export async function handleWorkCustomOrderAccountRead(request,{
     if(result?.version!==1||
        result?.operation!=='custom_order.account.list.result'||
        result?.ok!==true)throw Error('Unverified Google account projection.');
-    const orders=onlyPublicCustomOrderProjection(result.orders);
+    let orders=onlyPublicCustomOrderProjection(result.orders);
+    if(nativeOrdersEnabled===true){
+      if(typeof readNativeOrder!=='function')throw Error('Native read authority unavailable');
+      orders=await Promise.all(orders.map(async order=>{
+        verifyWorkCustomerAccountSession(authorization.slice(7),{appSecret:shopifyAppSecret,now});
+        const native=await readNativeOrder({request,submissionId:order.submission_id,sourceRevision:order.revision});
+        verifyWorkCustomerAccountSession(authorization.slice(7),{appSecret:shopifyAppSecret,now});
+        return {...order,native_order:projectOwnedWorkOrderPreview(native)};
+      }));
+    }
+    // A delayed source/provider read cannot return data after JWT expiry.
+    try{verifyWorkCustomerAccountSession(authorization.slice(7),{appSecret:shopifyAppSecret,now});}
+    catch{return failure(401,'unauthenticated_account');}
     return reply(200,{version:1,operation:'custom_order.account.list.result',
       ok:true,orders});
   } catch {

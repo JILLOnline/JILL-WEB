@@ -1,0 +1,7 @@
+{
+  "command": "node scripts/test-work-owned-order.mjs",
+  "exit_code": 0,
+  "stdout": "PASS signed native Order projection: A/B isolation before private reads, expired token and pending expiry/ownership races, exact linked native customer/GID/receipt, public allowlist and unavailable denial, existing My JILL parser/default-OFF and aborted-session late-response rejection; mock SDK only.\n",
+  "stderr": "",
+  "reason": "Canonical enrichment correctly rejected fixture list revision 1 against signed source 3; corrected fixture to exact source 3 without changing production checks."
+}
