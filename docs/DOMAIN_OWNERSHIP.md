@@ -171,3 +171,5 @@ and isolated baseline composition and `scripts/release-work-hq-inbox-polish-owne
 for its OWN new one-use receipts. Neither script owns business commands,
 authorized reads, quote state, payments, customer profiles or LIVE.
 See `docs/WORK_HQ_INBOX_POLISH_RELEASE_2026-10-20.md`.
+
+Shopify paid-order and fulfillment query owner: `services/jill-order-desk/work-order-read.mjs`; native Shopify facts only, bound through the existing accepted agreement and linked Draft Order. No independent financial/fulfillment authority or status persistence.

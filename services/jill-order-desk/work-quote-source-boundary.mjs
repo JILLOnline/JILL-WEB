@@ -1,3 +1,4 @@
+import {readAuthorizedWorkOrder} from './work-order-read.mjs';
 // Private server composition only. No route, installed consumer or activation.
 // Configuration and frozen snapshots come from server-owned modules, never a
 // browser request body. The signed Google owner ledger remains source authority.
@@ -217,4 +218,9 @@ export function readWorkAcceptedDraftSource({db,submissionId,quoteRevision,opera
  now=Date.now,makeNonce=()=>randomBytes(24).toString('base64url')}={}){
  return readAcceptedWorkQuoteForDraft({db,submissionId,revision:quoteRevision,operationId,nowMs:now(),
   readAuthorizedSource:()=>canonicalSource({binding,submissionId,sourceRevision,now,makeNonce})});
+}
+
+// Native order facts only. The server-owned linked Draft Order selects Order.
+export function readAuthorizedAcceptedWorkOrder(options={}){
+ return readAuthorizedWorkOrder({...options,readExpected:()=>readWorkAcceptedDraftSource(options)});
 }

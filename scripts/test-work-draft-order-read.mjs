@@ -143,3 +143,55 @@ assert.equal((await ownedRead({...ownedArgs,enabled:false})).state,'not_enabled'
 assert.equal(sql.prepare('SELECT count(*) n FROM jill_work_commerce_links WHERE order_gid IS NOT NULL').get().n,0);
 sql.close();
 console.log('PASS authenticated read-only Draft Order adapter: pinned SDK/store/app/Owner scopes, server-owned GID or bounded operation-tag lookup, exact native/correlation readback, not-found vs mismatch/wrong-shop/permission/unavailable, time/body bounds and privacy; canonical source + spent-claim recovery integration never creates on missing/failed reads and quarantines proven mismatch.');
+
+// Reuse this suite's immutable native agreement, Owner registry and SDK fixtures.
+const {readAuthorizedWorkOrder,WORK_ORDER_READ}=await import('../services/jill-order-desk/work-order-read.mjs');
+const ORDER='gid://shopify/Order/111',LINE='gid://shopify/LineItem/111';
+let orderMode='match',mutateOrder=x=>x,orderCalls=0,afterOrder=()=>{};
+let orderExpected={...structuredClone(accepted),commerceState:'draft_linked',orderGid:null};
+const nativeOrder={id:ORDER,customer:{id:GID},currencyCode:'USD',displayFinancialStatus:'PAID',displayFulfillmentStatus:'PARTIALLY_FULFILLED',
+ originalTotalPriceSet:bag(1070),currentTotalPriceSet:bag(1070),
+ lineItems:{nodes:[{id:LINE,variant:{id:intent.lines[0].variant_id},quantity:2,
+ customAttributes:prepared.variables.input.lineItems[0].customAttributes,originalTotalSet:bag(1000)}],pageInfo:{hasNextPage:false}},
+ fulfillments:[{id:'gid://shopify/Fulfillment/111',status:'SUCCESS',trackingInfo:[{company:'Synthetic carrier',number:'SYNTHETIC111'}],
+ fulfillmentLineItems:{nodes:[{quantity:1,lineItem:{id:LINE}}],pageInfo:{hasNextPage:false}}}],
+ note:'PRIVATE',internal_cost:999,diagnostics:'PRIVATE'};
+const orderSession=structuredClone(session);orderSession.scope+=',read_orders';orderSession.onlineAccessInfo.associated_user_scope+=',read_orders';
+const orderAdmin={graphql:async(q,o)=>{
+ orderCalls++;assert.equal(o.tries,1);assert(o.signal);assert(!/\bmutation\b/.test(q));
+ if(q===WORK_QUOTE_SHOP_QUERY)return Response.json({data:identity()});
+ assert.equal(q,WORK_ORDER_READ);assert.equal(o.variables.id,DRAFT);
+ if(orderMode==='timeout')return new Promise(()=>{});
+ if(orderMode==='denied')return new Response('PRIVATE',{status:403});
+ if(orderMode==='failed')return new Response('PRIVATE',{status:503});
+ let draft={id:DRAFT,customer:{id:GID},tags:[correlation.tag],customAttributes:correlation.customAttributes,order:structuredClone(nativeOrder)};
+ if(orderMode==='awaiting')draft.order=null;
+ if(orderMode==='missing')draft=null;
+ draft=mutateOrder(draft);afterOrder();return Response.json({data:{...identity(),draftOrder:draft}});
+}};
+const orderArgs={...args,authenticate:{admin:async()=>({session:orderSession,admin:orderAdmin})},readExpected:async()=>structuredClone(orderExpected)};
+let r=await readAuthorizedWorkOrder({...orderArgs,enabled:false});assert.equal(r.state,'not_enabled');assert.equal(orderCalls,0);
+r=await readAuthorizedWorkOrder(orderArgs);assert.equal(r.state,'verified_match');assert.equal(r.order.financial_status,'PAID');assert.equal(r.order.fulfillment_status,'PARTIALLY_FULFILLED');
+assert.equal(r.order.fulfillments[0].items[0].quantity,1);assert.equal(r.can_charge_customer,false);
+assert.doesNotMatch(JSON.stringify(r),/PRIVATE|internal_cost|diagnostics|source_sha256|\bnote\b/);
+for(const financial of ['AUTHORIZED','EXPIRED','PARTIALLY_PAID','PARTIALLY_REFUNDED','PENDING','REFUNDED','VOIDED']){
+ mutateOrder=d=>{d.order.displayFinancialStatus=financial;d.order.currentTotalPriceSet=bag(500);return d;};
+ r=await readAuthorizedWorkOrder(orderArgs);assert.equal(r.state,'verified_match');assert.equal(r.order.financial_status,financial);assert.equal(r.order.current_total_cents,500);
+}mutateOrder=x=>x;
+for(const [mode,state] of [['awaiting','awaiting_order'],['missing','upstream_unavailable'],['denied','permission_denied'],['failed','upstream_unavailable'],['timeout','upstream_unavailable']]){
+ orderMode=mode;r=await readAuthorizedWorkOrder({...orderArgs,deadlineMs:5});assert.equal(r.state,state,mode);assert.equal(r.order,null);
+}orderMode='match';
+for(const change of [d=>d.id='gid://shopify/DraftOrder/222',d=>d.customer.id='gid://shopify/Customer/222',d=>d.customAttributes=[],
+ d=>d.order.id='gid://shopify/Order/222',d=>d.order.customer.id='gid://shopify/Customer/222',d=>d.order.currencyCode='CAD',
+ d=>d.order.originalTotalPriceSet=bag(1071),d=>d.order.lineItems.nodes[0].quantity=3,
+ d=>d.order.lineItems.nodes[0].customAttributes=[],d=>d.order.lineItems.nodes[0].variant.id='gid://shopify/ProductVariant/222',
+ d=>d.order.displayFinancialStatus='ASSUMED_PAID',d=>d.order.lineItems.pageInfo.hasNextPage=true,
+ d=>d.order.fulfillments[0].fulfillmentLineItems.nodes[0].lineItem.id='gid://shopify/LineItem/999',
+ d=>d.order.fulfillments[0].trackingInfo=Array(6).fill({company:null,number:null})]){
+ orderExpected.orderGid=ORDER;mutateOrder=d=>{change(d);return d;};assert.equal((await readAuthorizedWorkOrder(orderArgs)).state,'mismatch');
+}mutateOrder=x=>x;orderExpected.orderGid=null;
+const lacking=structuredClone(orderSession);lacking.onlineAccessInfo.associated_user_scope=scopes;
+let count=orderCalls;assert.equal((await readAuthorizedWorkOrder({...orderArgs,authenticate:{admin:async()=>({session:lacking,admin:orderAdmin})}})).state,'permission_denied');assert.equal(orderCalls,count);
+afterOrder=()=>{orderExpected.operationId='00000000-0000-0000-0000-000000000222';};assert.equal((await readAuthorizedWorkOrder(orderArgs)).state,'mismatch');afterOrder=()=>{};orderExpected.operationId=OP;
+assert.equal((await readAuthorizedWorkOrder({...orderArgs,readExpected:async()=>{throw Error('PRIVATE unavailable source');}})).state,'upstream_unavailable');
+console.log('PASS native Shopify paid-order/fulfillment read model: exact linked Draft Order/customer/stamp/immutable lines and original total; native financial/refund/fulfillment facts; bounded tracking, scope denial, unavailable/absent distinction, stale callback and privacy rejection. Mock SDK only; no writes or status authority.');

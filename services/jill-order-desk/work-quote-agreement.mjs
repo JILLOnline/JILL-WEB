@@ -291,7 +291,7 @@ export async function readAcceptedWorkQuoteForDraft({db,submissionId,revision,op
   if(!GID.test(source?.customer_gid)||!HASH.test(source.sha256)||
     !integer(source.revision,100)||source.revision<1)deny('owner_unverified');
   const row=await first(db,`SELECT p.*,i.state AS commerce_state,i.draft_gid,
-    l.draft_gid AS linked_draft_gid,l.quote_sha256 AS linked_hash
+    l.draft_gid AS linked_draft_gid,l.order_gid AS linked_order_gid,l.quote_sha256 AS linked_hash
     FROM jill_work_quote_publications p JOIN jill_work_quote_heads h
     ON p.shop=h.shop AND p.submission_id=h.submission_id AND p.revision=h.revision
     JOIN jill_work_quote_acceptances a ON a.shop=p.shop AND a.submission_id=p.submission_id
@@ -313,7 +313,7 @@ export async function readAcceptedWorkQuoteForDraft({db,submissionId,revision,op
     deny('stale_or_expired_quote');
   if(row.commerce_state==='draft_linked'&&(row.linked_draft_gid!==row.draft_gid||row.linked_hash!==row.quote_sha256||!/^gid:\/\/shopify\/DraftOrder\/[1-9][0-9]*$/.test(row.linked_draft_gid||'')))deny('draft_conflict');
   return {terms,hash:row.quote_sha256,staffId:row.staff_id,operationId,
-    commerceState:row.commerce_state,draftGid:row.linked_draft_gid??row.draft_gid??null};
+    commerceState:row.commerce_state,draftGid:row.linked_draft_gid??row.draft_gid??null,orderGid:row.linked_order_gid??null};
 }
 // One binding validator shared by command composition and the atomic claim.
 // Inputs are private canonical snapshots, never browser authorization claims.

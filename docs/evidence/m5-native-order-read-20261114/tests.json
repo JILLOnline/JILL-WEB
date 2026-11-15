@@ -1,0 +1,19 @@
+[
+  {
+    "command": "node scripts/test-work-draft-order-read.mjs",
+    "exit_code": 0,
+    "stdout": "PASS authenticated read-only Draft Order adapter: pinned SDK/store/app/Owner scopes, server-owned GID or bounded operation-tag lookup, exact native/correlation readback, not-found vs mismatch/wrong-shop/permission/unavailable, time/body bounds and privacy; canonical source + spent-claim recovery integration never creates on missing/failed reads and quarantines proven mismatch.\nPASS native Shopify paid-order/fulfillment read model: exact linked Draft Order/customer/stamp/immutable lines and original total; native financial/refund/fulfillment facts; bounded tracking, scope denial, unavailable/absent distinction, stale callback and privacy rejection. Mock SDK only; no writes or status authority.\n"
+  },
+  {
+    "command": "node scripts/test-jill-merchant-auth.mjs",
+    "exit_code": 0,
+    "stdout": "JILL WORK merchant online identity, protected owner bootstrap, roles, revocation, cross-shop denial and D1 contract tests passed.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-work-quote-source-boundary.mjs",
+    "exit_code": 0,
+    "stdout": "PASS default-OFF private quote composition: verified Owner/account boundaries, signed canonical revision/fingerprint, tamper/replay/wrong-owner/outage/expiry denial, immutable publication/readback; Accept/Request Changes/Decline exact-operation receipts, revision conflicts, no external commerce actions.\n",
+    "stderr": ""
+  }
+]
