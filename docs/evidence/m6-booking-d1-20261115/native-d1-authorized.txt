@@ -1,0 +1,21 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'unavailable'
+- 'confirmed'
+
+    at file://<isolated-worktree>/scripts/test-workerd-booking-d1.mjs:19:31
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'unavailable',
+  expected: 'confirmed',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.2

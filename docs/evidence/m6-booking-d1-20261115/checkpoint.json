@@ -1,0 +1,27 @@
+{
+  "source_commit": "39940127c63a385528b71281d6bbcf9432fdeb78",
+  "source_tree": "f7b77a657a2ed6d3923e5a0fe4cb01f247565e9b",
+  "parent": "e8eaaf1ba651a88c12ab5315c0cb84482919c589",
+  "changed_files": [
+    "docs/BOOKING_STORAGE_TRANSACTION_CONTRACT.md",
+    "docs/DECISIONS.md",
+    "docs/DOMAIN_OWNERSHIP.md",
+    "docs/EVENT_SERVICE_DOMAIN_CONTRACT.md",
+    "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+    "docs/evidence/m6-booking-d1-20261115/README.md",
+    "docs/evidence/m6-booking-d1-20261115/adapter-tests.json",
+    "docs/evidence/m6-booking-d1-20261115/final-checks.json",
+    "scripts/fixtures/booking-d1.mjs",
+    "scripts/fixtures/event-booking.mjs",
+    "scripts/test-work-booking-d1.mjs",
+    "scripts/test-workerd-booking-d1.mjs",
+    "services/jill-order-desk/booking-proposals/0011_work_event_bookings.sql",
+    "services/jill-order-desk/work-event-booking-d1-schema.mjs",
+    "services/jill-order-desk/work-event-booking-d1.mjs",
+    "services/jill-order-desk/work-event-booking.mjs"
+  ],
+  "status": "SOURCE READY adapter; operational facts/policy unavailable",
+  "runtime": "OFF; M0/0003/WORK HOLD",
+  "native_check_exit_code": 0,
+  "dependency": "b418443b availability, selected WORK D1; prior M1\u2013M5 references unchanged"
+}

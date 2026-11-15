@@ -1,0 +1,28 @@
+Error: booking_storage_unavailable
+    at fail (file://<isolated-worktree>/services/jill-order-desk/work-event-booking-d1.mjs:6:54)
+    at Object.transaction (file://<isolated-worktree>/services/jill-order-desk/work-event-booking-d1.mjs:75:114)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Object.transaction (file://<isolated-worktree>/scripts/test-workerd-booking-d1.mjs:17:55)
+    at async reserveWorkEventBooking (file://<isolated-worktree>/services/jill-order-desk/work-event-booking.mjs:117:10)
+    at async file://<isolated-worktree>/scripts/test-workerd-booking-d1.mjs:20:38
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
++ actual - expected
+
++ 'unavailable'
+- 'confirmed'
+
+    at file://<isolated-worktree>/scripts/test-workerd-booking-d1.mjs:20:31
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 'unavailable',
+  expected: 'confirmed',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.22.2

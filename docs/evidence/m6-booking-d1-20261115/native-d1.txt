@@ -1,0 +1,39 @@
+✘ [ERROR] Failed to write to log file Error: EROFS: read-only file system, open '<user-home>/.config/.wrangler/logs/wrangler-2026-11-15_17-29-25_399.log'
+
+      at async open (node:internal/fs/promises:1345:25)
+      at async writeFile (node:internal/fs/promises:1972:14)
+      at async <isolated-worktree>/services/jill-order-desk/app-home/node_modules/wrangler/wrangler-dist/cli.js:70938:7
+      at async Mutex.runWith (<isolated-worktree>/services/jill-order-desk/app-home/node_modules/wrangler/node_modules/miniflare/dist/src/index.js:76505:16)
+      at async appendToDebugLogFile (<isolated-worktree>/services/jill-order-desk/app-home/node_modules/wrangler/wrangler-dist/cli.js:70935:3) {
+    errno: -30,
+    code: 'EROFS',
+    syscall: 'open',
+    path: '<user-home>/.config/.wrangler/logs/wrangler-2026-11-15_17-29-25_399.log'
+  }
+
+
+✘ [ERROR] Would have written: 
+
+  --- 2026-11-15T17:29:25.800Z debug
+  🪵  Writing logs to "<user-home>/.config/.wrangler/logs/wrangler-2026-11-15_17-29-25_399.log"
+  ---
+  
+
+
+🪵  Logs were written to "<user-home>/.config/.wrangler/logs/wrangler-2026-11-15_17-29-25_399.log"
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+Error: listen EPERM: operation not permitted 127.0.0.1
+    at Server.setupListenHandle [as _listen2] (node:net:2368:21)
+    at listenInCluster (node:net:2499:12)
+    at node:net:2728:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EPERM',
+  errno: -1,
+  syscall: 'listen',
+  address: '127.0.0.1'
+}
+
+Node.js v24.22.2

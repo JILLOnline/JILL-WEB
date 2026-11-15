@@ -1,0 +1,1 @@
+PASS native local workerd D1: real schema/triggers, atomic guarded commit, independent sessions contention, statement-failure rollback and lost-ACK same-operation recovery. Synthetic local binding only; no provider execution.
