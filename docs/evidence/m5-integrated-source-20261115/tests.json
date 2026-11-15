@@ -1,0 +1,86 @@
+[
+  {
+    "command": "node scripts/test-work-invoice.mjs",
+    "exit_code": 0,
+    "duration_seconds": 0.21,
+    "stdout": "PASS invoice eligibility/receipts/readback: canonical OFF policy, exact native input/recipient review, one spent claim across concurrency/restart, stale/expired denial, ACK-only and lost-ACK pending, authenticated native confirmation, conflict quarantine and privacy; mock SDK + isolated SQLite only.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-work-owned-order.mjs",
+    "exit_code": 0,
+    "duration_seconds": 0.16,
+    "stdout": "PASS signed native Order projection: A/B isolation before private reads, expired token and pending expiry/ownership races, exact linked native customer/GID/receipt, public allowlist and unavailable denial, existing My JILL parser/default-OFF and aborted-session late-response rejection; mock SDK only.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-work-owned-order-lifecycle.mjs",
+    "exit_code": 0,
+    "duration_seconds": 0.55,
+    "stdout": "PASS actual My JILL CustomOrders lifecycle with existing account scope: A\u2192B\u2192A, sign-out, token expiry, 401 invalidation, stale pending response suppression; default-OFF unchanged reader, no new route, UI or auth system. No screenshots/provider operations.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-work-draft-order-read.mjs",
+    "exit_code": 0,
+    "duration_seconds": 0.32,
+    "stdout": "PASS authenticated read-only Draft Order adapter: pinned SDK/store/app/Owner scopes, server-owned GID or bounded operation-tag lookup, exact native/correlation readback, not-found vs mismatch/wrong-shop/permission/unavailable, time/body bounds and privacy; canonical source + spent-claim recovery integration never creates on missing/failed reads and quarantines proven mismatch.\nPASS native Shopify paid-order/fulfillment read model: exact linked Draft Order/customer/stamp/immutable lines and original total; native financial/refund/fulfillment facts; bounded tracking, scope denial, unavailable/absent distinction, stale callback and privacy rejection. Mock SDK only; no writes or status authority.\nPASS canonical native Order reconciliation: authenticated source \u2192 SDK readback \u2192 existing consumer/link; paid/pending/partial/refund/cancellation/fulfillment facts, OFF/denial/read outages, exact receipt/revision/shop/GIDs, duplicate/concurrent callbacks, CAS races, late conflicting IDs and sticky quarantine; no financial/status storage or provider writes.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-custom-order-account-read.mjs",
+    "exit_code": 0,
+    "duration_seconds": 0.11,
+    "stdout": "WORK private account reader JWT, scoped signed Google ownership, cross-customer privacy, CORS and fail-closed tests passed.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-work-quote-source-boundary.mjs",
+    "exit_code": 0,
+    "duration_seconds": 0.14,
+    "stdout": "PASS default-OFF private quote composition: verified Owner/account boundaries, signed canonical revision/fingerprint, tamper/replay/wrong-owner/outage/expiry denial, immutable publication/readback; Accept/Request Changes/Decline exact-operation receipts, revision conflicts, no external commerce actions.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-jill-merchant-auth.mjs",
+    "exit_code": 0,
+    "duration_seconds": 0.06,
+    "stdout": "JILL WORK merchant online identity, protected owner bootstrap, roles, revocation, cross-shop denial and D1 contract tests passed.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/check-account-hub-architecture.mjs",
+    "exit_code": 0,
+    "duration_seconds": 0.04,
+    "stdout": "My JILL hybrid migration preflight: exact WORK-safe extension UIDs, targets, source owners and release command verified.\nWARNING: This does not prove deployed WORK account pages render. Runtime smoke certification remains blocked.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/check-custom-order-contract.mjs",
+    "exit_code": 0,
+    "duration_seconds": 0.05,
+    "stdout": "JILL Custom Order contract guard passed: API v1 supports stable native-variant allocation and closed request/response schemas.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node services/jill-order-desk/app-home/scripts/test-workerd-quote-agreement-local.mjs",
+    "exit_code": 0,
+    "duration_seconds": 5.54,
+    "stdout": "PASS real LOCAL D1 exact address/shipping terms and private owner projection, A/B/foreign-shop denial before reads, read outages, tamper detection, immutable revisions, stale/expired denial, atomic rollback, one acceptance/intent, lost-create reconciliation and customer mismatch quarantine.\n",
+    "stderr": ""
+  },
+  {
+    "command": "npm run typecheck --prefix services/jill-order-desk/app-home",
+    "exit_code": 0,
+    "duration_seconds": 12.05,
+    "stdout": "\n> typecheck\n> react-router typegen && tsc --noEmit\n\n",
+    "stderr": ""
+  },
+  {
+    "command": "npm run build --prefix services/jill-order-desk/app-home",
+    "exit_code": 0,
+    "duration_seconds": 10.85,
+    "stdout": "\n> build\n> react-router build\n\nUsing Vite Environment API (experimental)\nvite v7.3.8 building client environment for production...\ntransforming...\n\u2713 391 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/client/.assetsignore                                        0.02 kB\ndist/client/.vite/manifest.json                                 11.60 kB \u2502 gzip:  1.33 kB\ndist/client/assets/app-CSV53DrT.css                              2.32 kB \u2502 gzip:  0.80 kB\ndist/client/assets/app-Pw9S39CU.css                              3.84 kB \u2502 gzip:  1.15 kB\ndist/client/assets/app-Bt3OqbzE.css                              4.22 kB \u2502 gzip:  1.13 kB\ndist/client/assets/app-asOcom8h.css                              4.77 kB \u2502 gzip:  1.35 kB\ndist/client/assets/app-aQdIwsly.css                              4.93 kB \u2502 gzip:  1.37 kB\ndist/client/assets/app-DVGLLDY7.css                              5.69 kB \u2502 gzip:  1.54 kB\ndist/client/assets/request-actions-DkbXZVsr.css                  7.68 kB \u2502 gzip:  1.99 kB\ndist/client/assets/app.requests-W1nRARtB.css                     8.15 kB \u2502 gzip:  2.05 kB\ndist/client/assets/request-detail-Dn1n6bx-.css                   8.76 kB \u2502 gzip:  1.99 kB\ndist/client/assets/inbox-CB_1Q3an.css                           27.21 kB \u2502 gzip:  5.16 kB\ndist/client/assets/app.queue-unified-l0sNRNKZ.js                 0.00 kB \u2502 gzip:  0.02 kB\ndist/client/assets/app.requests.archive-l0sNRNKZ.js              0.00 kB \u2502 gzip:  0.02 kB\ndist/client/assets/app.requests.command-l0sNRNKZ.js              0.00 kB \u2502 gzip:  0.02 kB\ndist/client/assets/app.requests.media.inspect-l0sNRNKZ.js        0.00 kB \u2502 gzip:  0.02 kB\ndist/client/assets/app.requests.quote-catalog-l0sNRNKZ.js        0.00 kB \u2502 gzip:  0.02 kB\ndist/client/assets/app.requests.quote-draft-l0sNRNKZ.js          0.00 kB \u2502 gzip:  0.02 kB\ndist/client/assets/app.requests.quote-preflight-l0sNRNKZ.js      0.00 kB \u2502 gzip:  0.02 kB\ndist/client/assets/app.requests.search-l0sNRNKZ.js               0.00 kB \u2502 gzip:  0.02 kB\ndist/client/assets/app.requests.thread-l0sNRNKZ.js               0.00 kB \u2502 gzip:  0.02 kB\ndist/client/assets/auth.catchall-l0sNRNKZ.js                     0.00 kB \u2502 gzip:  0.02 kB\ndist/client/assets/app.contacts._ticketId.message-DhP6IyYf.js    0.11 kB \u2502 gzip:  0.12 kB\ndist/client/assets/index-D8xZl7hM.js                             0.11 kB \u2502 gzip:  0.12 kB\ndist/client/assets/root-IBv_iOxl.js                              0.52 kB \u2502 gzip:  0.33 kB\ndist/client/assets/auth.login-D9bUkIz8.js                        0.61 kB \u2502 gzip:  0.40 kB\ndist/client/assets/jsx-runtime-BKWf95-l.js                       0.77 kB \u2502 gzip:  0.49 kB\ndist/client/assets/app.requests.layout-DvWCP20u.js               1.08 kB \u2502 gzip:  0.56 kB\ndist/client/assets/app.setup-owner-BFGe1C5k.js                   1.70 kB \u2502 gzip:  0.86 kB\ndist/client/assets/app.contacts-DdhxW6Vf.js                      1.80 kB \u2502 gzip:  0.85 kB\ndist/client/assets/inbox-display-B7iJ-vsq.js                     2.33 kB \u2502 gzip:  1.05 kB\ndist/client/assets/app.access-BeIRgjGJ.js                        2.46 kB \u2502 gzip:  0.99 kB\ndist/client/assets/app-C5GxUrxr.js                               2.74 kB \u2502 gzip:  1.26 kB\ndist/client/assets/app.inquiries-DuUiy5eq.js                     4.20 kB \u2502 gzip:  1.64 kB\ndist/client/assets/app.index-BpIBmq-E.js                         5.65 kB \u2502 gzip:  1.69 kB\ndist/client/assets/entry.client-Be1mKn6K.js                      6.06 kB \u2502 gzip:  2.41 kB\ndist/client/assets/app.queue-BoqcneZe.js                         6.25 kB \u2502 gzip:  2.27 kB\ndist/client/assets/app.catalog-Cf7-ZutZ.js                       6.47 kB \u2502 gzip:  2.23 kB\ndist/client/assets/WorkOriginalRequestDetails-CavHPWTw.js        7.06 kB \u2502 gzip:  2.30 kB\ndist/client/assets/app.contacts._ticketId-DX-W6Q8E.js            8.11 kB \u2502 gzip:  3.01 kB\ndist/client/assets/request-actions-DlSBzXj4.js                   8.99 kB \u2502 gzip:  3.09 kB\ndist/client/assets/app.messages-DijMbTYe.js                     10.44 kB \u2502 gzip:  3.37 kB\ndist/client/assets/app.requests-CAmHkjuX.js                     14.64 kB \u2502 gzip:  4.82 kB\ndist/client/assets/app.requests._submissionId-DUnKxi9S.js       45.09 kB \u2502 gzip: 13.09 kB\ndist/client/assets/chunk-62JRHF6Z-DnwGe_pD.js                  130.35 kB \u2502 gzip: 43.88 kB\ndist/client/assets/index-lu3BUHbM.js                           134.10 kB \u2502 gzip: 43.07 kB\n\u2713 built in 3.98s\nvite v7.3.8 building ssr environment for production...\ntransforming...\n\u2713 520 modules transformed.\nrendering chunks...\ndist/server/.vite/manifest.json                   0.72 kB\ndist/server/wrangler.json                         1.73 kB\ndist/server/assets/server-build-CGJxrkGN.css     77.54 kB\ndist/server/index.js                              0.20 kB \u2502 map:     0.09 kB\ndist/server/assets/worker-entry-C_p6BjdD.js     343.49 kB \u2502 map:   798.49 kB\ndist/server/assets/server-build-BklgntWx.js   1,077.16 kB \u2502 map: 1,933.14 kB\n\u2713 built in 3.96s\n",
+    "stderr": "Generated an empty chunk: \"app.queue-unified\".\nGenerated an empty chunk: \"app.requests.archive\".\nGenerated an empty chunk: \"app.requests.command\".\nGenerated an empty chunk: \"app.requests.media.inspect\".\nGenerated an empty chunk: \"app.requests.quote-catalog\".\nGenerated an empty chunk: \"app.requests.quote-draft\".\nGenerated an empty chunk: \"app.requests.quote-preflight\".\nGenerated an empty chunk: \"app.requests.search\".\nGenerated an empty chunk: \"app.requests.thread\".\nGenerated an empty chunk: \"auth.catchall\".\n"
+  }
+]

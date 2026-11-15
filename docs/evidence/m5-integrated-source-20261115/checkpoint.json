@@ -1,0 +1,26 @@
+{
+  "candidate_commit": "8a9f4dcfe1abb916f5b9d54ca0b23efda11c9eed",
+  "candidate_tree": "a35a3110218a971f34fe9ff31d4e9b2994465c08",
+  "candidate_branch": "jill/m1-m5-commerce-integration-20261115",
+  "preserved_prior_candidate": "2a42be2f4dbb2853d0a3354cb73e04fa1ab82c8e",
+  "source_packages": "Exact 29-commit/24-overlap manifest through invoice and signed native Order projection",
+  "selected_chain_conflicts": [],
+  "assembly": "Existing linear descendant checkout only; no merge/cherry-pick/rebase/dirty source copied",
+  "scoped_checks_passed": 12,
+  "candidate_git_status": "clean; generated local validation logs retained outside candidate",
+  "M5_source_checkpoint": "INTEGRATED SOURCE READY for completed packages",
+  "invoice_sdk_sender": "ABSENT / OFF by design",
+  "runtime_acceptance": false,
+  "provider_operations": false,
+  "holds": [
+    "M0 runtime",
+    "0003 migration boundary",
+    "authenticated Shopify WORK acceptance",
+    "mutation commissioning and all financial operations"
+  ],
+  "reused_evidence": [
+    "unchanged M1/Home/Contact/visual and broader source checks",
+    "pinned Shopify query schema validations",
+    "exact HQ dependency lock/environment from m5-order-reconciliation-20261115"
+  ]
+}
