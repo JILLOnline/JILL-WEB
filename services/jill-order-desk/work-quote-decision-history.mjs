@@ -66,3 +66,16 @@ export async function exchangeWorkQuoteAuthorityEvidence({kind,binding,secret,tr
  if(!timingSafeEqual(Buffer.from(expected,'hex'),Buffer.from(r.signature,'hex')))fail();
  return Object.freeze({state:r.state,evidence:structuredClone(r.evidence),verified_at_ms:r.verified_at_ms});
 }
+
+// Producer-side helpers for the SAME read-only authority protocol.
+export function verifyWorkQuoteAuthorityEvidenceRequest({request:r,secret,now=Date.now}={}){
+ const fields=['version','mode','kind','binding','timestamp','nonce','signature'];
+ if(!r||Object.keys(r).length!==fields.length||!fields.every(k=>Object.hasOwn(r,k))||r.version!==1||r.mode!=='read'||!['event_signature','event_autopay_consent'].includes(r.kind)||r.binding?.shop!==SHOP||typeof secret!=='string'||secret.length<32||!Number.isSafeInteger(r.timestamp)||r.timestamp>now()||now()-r.timestamp>60000||!/^[A-Za-z0-9_-]{32}$/.test(r.nonce||'')||!HASH.test(r.signature||'')||JSON.stringify(r).length>4096)fail();
+ const expected=mac(secret,['quote_authority_evidence_request_v1',r.kind,r.binding,r.timestamp,r.nonce]);
+ if(!timingSafeEqual(Buffer.from(expected,'hex'),Buffer.from(r.signature,'hex')))fail();
+ return structuredClone(r);
+}
+export function signWorkQuoteAuthorityEvidenceResponse({request,state,evidence=null,secret,now=Date.now}={}){
+ const r={version:1,kind:request.kind,nonce:request.nonce,state,verified_at_ms:now(),evidence};
+ return {...r,signature:mac(secret,['quote_authority_evidence_response_v1',request.kind,request.binding,request.nonce,state,r.verified_at_ms,evidence])};
+}

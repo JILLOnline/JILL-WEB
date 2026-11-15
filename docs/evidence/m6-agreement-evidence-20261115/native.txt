@@ -1,0 +1,1 @@
+PASS native local D1 agreement evidence: actual inert schema/epoch/immutability, signature and opt-in/revoke producers through existing readers, guarded receipt-only rollback, no booking/guard rows; synthetic remote=false binding only.

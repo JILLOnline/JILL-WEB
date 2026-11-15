@@ -96,3 +96,18 @@ CREATE TABLE jill_work_invoice_receipts (
  UNIQUE(shop,operation_id),
  FOREIGN KEY(shop,submission_id) REFERENCES jill_work_quote_acceptances(shop,submission_id)
 ) WITHOUT ROWID;
+
+
+-- Explicit customer signing and separate one-time consent/revocation receipts.
+-- Inert agreement-authority proposal only; no financial state or payment token.
+CREATE TABLE jill_work_agreement_evidence (
+ shop TEXT NOT NULL CHECK(shop='jill-work.myshopify.com'),
+ operation_id TEXT NOT NULL,
+ submission_id TEXT NOT NULL,
+ kind TEXT NOT NULL CHECK(kind IN ('event_signature','event_autopay_consent')),
+ sequence INTEGER NOT NULL CHECK(sequence>0),
+ record_json TEXT NOT NULL CHECK(json_valid(record_json)),
+ PRIMARY KEY(shop,operation_id),
+ UNIQUE(shop,submission_id,kind,sequence),
+ FOREIGN KEY(shop,submission_id) REFERENCES jill_work_quote_heads(shop,submission_id)
+) WITHOUT ROWID;

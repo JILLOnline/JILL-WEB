@@ -456,3 +456,8 @@ Following d7c1fd6e, Owner approved HQ-managed crew shifts/time-off, usable equip
 ## 2026-11-15 — Owner-approved M6 payment policy, execution OFF
 
 Use 50% of signed final payable total with half cents rounded up; exact remainder is due seven venue-local calendar days before first setup at 17:00. Before cutoff, deposit may satisfy confirmation payment; at/after cutoff, full payment is required. Require exact signed document/revision proof and explicit HQ confirmation with transactional plan/capacity checks. Optional one-time consent binds the exact balance and same charge deadline; reminder two calendar dates before, early paid skips, failed charge goes to HQ. Secure-link fallback is a future commissioned flow, not authorization to send or create payment operations. Detailed source ownership and missing signature/consent producers: EVENT_BOOKING_PAYMENT_POLICY.md. Guest expiry remains open; all financial/booking/provider execution OFF and M0/WORK/0003 HOLD.
+
+
+## 2026-11-15 — explicit agreement signing and separate consent source actions
+
+Owner authorized receipt producers within the existing immutable agreement authority. Accept is not a signature or autopay opt-in. Reuse verified Customer Account ownership; exact request owner is the supported signer, with authority and server timestamp recorded. Consent is separate and exact to amount/currency/charge date/revision; method references require server verification, and revocation invalidates the active consent without deleting audit. Append-only agreement receipts share guarded D1 semantics and existing signed evidence readers. No route, schema deployment, provider/autopay/booking execution or customer communications authorized. Guest expiry and M0/WORK/0003 holds remain.

@@ -199,3 +199,6 @@ Agreement-bound resource plan review/readback extends `work-event-resources.mjs`
 
 
 M6 approved booking payment policy is owned by `services/jill-order-desk/work-event-payment.mjs`, consuming the immutable agreement authority, existing signed WORK history transport, native Shopify readback and existing D1 reservation kernel. It derives revision-bound signed terms (no rewrite of historical quotes), checks authoritative document-signature/one-time-consent receipts, and models autopay without dispatch. Shopify remains the only financial truth; no balance/payment database is introduced. Missing authoritative signature/consent proof fails closed. Booking/provider/autopay dispatch remain OFF.
+
+
+Explicit event document signing and separate one-charge consent/revocation extend `work-quote-agreement.mjs`, its existing Customer Account source boundary and signed authority-evidence reader. Immutable command receipts live in the agreement authority's inert schema proposal, not the resource register or a second customer/payment database. Existing D1 dependency generation protects their writes and booking checks. Request ownership is the supported signer authority; no unsupported delegation or client-supplied provider-method ownership is inferred. Default-OFF/unrouted composition only.

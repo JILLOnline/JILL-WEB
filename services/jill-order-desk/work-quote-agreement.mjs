@@ -3,6 +3,7 @@
 // owner/session/scope, canonical-event and actual Shopify read-back proof.
 import {createHash} from 'node:crypto';
 import {exchangeWorkQuoteDecisionHistory,exchangeWorkQuoteAuthorityEvidence} from './work-quote-decision-history.mjs';
+import {projectOwnedWorkQuotePreview} from '../../shared/work-owned-quote-preview.mjs';
 import {projectWorkQuoteDecisionHistory} from './work-quote-preflight-view.mjs';
 const SHOP='jill-work.myshopify.com';
 const ID=/^[A-Za-z0-9._:-]{8,128}$/;
@@ -626,9 +627,87 @@ const eventEvidence=new WeakSet();
 export async function readWorkEventAgreementEvidence({kind,binding,secret,transport,now=Date.now}={}){
  const r=await exchangeWorkQuoteAuthorityEvidence({kind,binding,secret,transport,now});
  if(r.state!=='present')return Object.freeze({state:r.state});
- const e=r.evidence,fields=['receipt_id','signer_subject','authorized_customer_gid','agreement_revision','agreement_hash','document_sha256','payment_terms_sha256','signed_at_ms',...(kind==='event_autopay_consent'?['amount_cents','currency','charge_at_ms','one_time','charge_state']:[])];
+ const e=r.evidence,fields=['receipt_id','signer_subject','authorized_customer_gid','agreement_revision','agreement_hash','document_sha256','payment_terms_sha256','signed_at_ms',...(kind==='event_autopay_consent'?['amount_cents','currency','charge_at_ms','one_time','charge_state']:[]),...(e&&Object.hasOwn(e,'signer_authority')?['signer_authority']:[]),...(e&&Object.hasOwn(e,'payment_method_reference')?['payment_method_reference']:[])];
  if(!e||Object.keys(e).length!==fields.length||!fields.every(k=>Object.hasOwn(e,k))||typeof e.receipt_id!=='string'||e.receipt_id.length<8||e.receipt_id.length>128||typeof e.signer_subject!=='string'||e.signer_subject.length<3||e.signer_subject.length>128||e.authorized_customer_gid!==binding.customer_gid||e.agreement_revision!==binding.agreement_revision||e.agreement_hash!==binding.agreement_hash||e.document_sha256!==binding.document_sha256||e.payment_terms_sha256!==binding.payment_terms_sha256||!Number.isSafeInteger(e.signed_at_ms)||e.signed_at_ms<1||e.signed_at_ms>r.verified_at_ms)deny('event_signature_unverified');
+ if(e.signer_authority!==undefined&&(e.signer_authority!=='verified_request_owner'||e.signer_subject!==binding.customer_gid))deny('event_signature_unverified');
+ if(e.payment_method_reference!==undefined&&e.payment_method_reference!==null&&(typeof e.payment_method_reference!=='string'||e.payment_method_reference.length<3||e.payment_method_reference.length>256))deny('event_consent_unverified');
  if(kind==='event_autopay_consent'&&(e.amount_cents!==binding.amount_cents||e.currency!==binding.currency||e.charge_at_ms!==binding.charge_at_ms||e.one_time!==true||!['not_attempted','pending','succeeded','failed'].includes(e.charge_state)))deny('event_consent_unverified');
  const proof=Object.freeze({state:'verified',kind,binding:Object.freeze(structuredClone(binding)),evidence:Object.freeze(e),verified_at_ms:r.verified_at_ms,valid_until_ms:r.verified_at_ms+60000});eventEvidence.add(proof);return proof;
 }
 export function isVerifiedWorkEventAgreementEvidence(proof){return eventEvidence.has(proof);}
+
+async function currentEventDocument({tx,submissionId,source,now}){
+ const plan=await tx.readPlan(submissionId);if(!plan)deny('resource_plan_required');
+ const b=plan.binding,accepted=await readAcceptedWorkQuoteForDraft({db:tx.db,submissionId,revision:b.agreement_revision,operationId:b.acceptance_operation_id,readAuthorizedSource:async()=>source,nowMs:now()});
+ const snapshot=await tx.readSnapshot(b),review=await tx.readResourcePlan(b,snapshot);if(review.state!=='verified')deny('resource_plan_changed');
+ const {prepareWorkEventPaymentTerms}=await import('./work-event-payment.mjs');
+ return {accepted,payment:prepareWorkEventPaymentTerms({accepted,command:b})};
+}
+const evidenceBindingOf=p=>({shop:p.terms.shop,request_id:p.terms.request_id,customer_gid:p.terms.customer_gid,agreement_revision:p.terms.agreement_revision,agreement_hash:p.terms.agreement_hash,document_sha256:p.document_sha256,payment_terms_sha256:p.hash});
+const actionReceipt=(r,duplicate)=>({state:'recorded',operation_id:r.operation_id,receipt_id:r.evidence?.receipt_id??r.target_operation_id,kind:r.kind,action:r.action,duplicate,can_charge_customer:false,can_confirm_booking:false});
+// Private authority command. Identity/readOwnedSource/now come ONLY from the
+// existing verified Customer Account boundary, never browser identity claims.
+export async function recordWorkEventAgreementAction({storage,submissionId,identity,readOwnedSource,action,operationId,documentHash,consent=false,amountCents,currency,chargeAtMs,paymentMethodReference=null,verifyPaymentMethod,targetOperationId=null,validUntilMs,now=Date.now}={}){
+ key(submissionId,operationId);
+ if(identity?.shop!==SHOP||!GID.test(identity.customerGid)||!['sign','autopay_opt_in','autopay_revoke'].includes(action))deny('unauthorized');
+ const kind=action==='sign'?'event_signature':'event_autopay_consent';
+ const inputHash=agreementHash({submissionId,customer_gid:identity.customerGid,action,documentHash:documentHash??null,consent,amountCents:amountCents??null,currency:currency??null,chargeAtMs:chargeAtMs??null,paymentMethodReference,targetOperationId});
+ return storage.transaction(async tx=>{
+  const source=await readOwnedSource({submissionId,customerGid:identity.customerGid});if(source?.customer_gid!==identity.customerGid)deny('owner_unverified');
+  const existing=await tx.readAgreementOperation(operationId);
+  if(existing){if(existing.input_sha256!==inputHash||existing.customer_gid!==identity.customerGid||existing.request_id!==submissionId||existing.kind!==kind)deny('operation_conflict');return actionReceipt(existing,true);}
+  for(const table of ['jill_work_quote_decisions','jill_work_quote_publications','jill_work_booking_fact_reviews'])if(await tx.db.prepare('SELECT operation_id FROM '+table+' WHERE shop=? AND operation_id=?').bind(SHOP,operationId).first())deny('operation_conflict');
+  const latest=await tx.readAgreementEvidence(submissionId,kind);let evidence=null;
+  if(action==='autopay_revoke'){
+   if(latest?.action!=='autopay_opt_in'||latest.operation_id!==targetOperationId||latest.customer_gid!==identity.customerGid)deny('consent_changed');
+  }else{
+   const {payment:p}=await currentEventDocument({tx,submissionId,source,now});if(p.terms.customer_gid!==identity.customerGid||documentHash!==p.document_sha256)deny('document_changed');
+   const binding=evidenceBindingOf(p);
+   evidence={receipt_id:'jill:agreement-evidence:'+operationId,signer_subject:identity.customerGid,signer_authority:'verified_request_owner',authorized_customer_gid:identity.customerGid,agreement_revision:binding.agreement_revision,agreement_hash:binding.agreement_hash,document_sha256:binding.document_sha256,payment_terms_sha256:binding.payment_terms_sha256,signed_at_ms:now()};
+   if(action==='autopay_opt_in'){
+    const signature=await tx.readAgreementEvidence(submissionId,'event_signature');if(!signature?.evidence||signature.evidence.document_sha256!==documentHash)deny('signature_required');
+    if(consent!==true||amountCents!==p.terms.balance_cents||currency!==p.terms.currency||chargeAtMs!==p.terms.balance_due_at_ms||amountCents<=0)deny('consent_terms_changed');
+    if(paymentMethodReference!==null){if(typeof paymentMethodReference!=='string'||paymentMethodReference.length<3||paymentMethodReference.length>256||/[\x00-\x1f]/.test(paymentMethodReference)||typeof verifyPaymentMethod!=='function')deny('payment_method_unverified');const method=await verifyPaymentMethod({shop:SHOP,customerGid:identity.customerGid,reference:paymentMethodReference});if(method?.state!=='verified'||method.shop!==SHOP||method.customer_gid!==identity.customerGid||method.reference!==paymentMethodReference||!Number.isSafeInteger(method.verified_at_ms)||method.verified_at_ms>now()||now()-method.verified_at_ms>60000)deny('payment_method_unverified');}
+    evidence={...evidence,amount_cents:amountCents,currency,charge_at_ms:chargeAtMs,one_time:true,charge_state:'not_attempted',payment_method_reference:paymentMethodReference};
+   }
+  }
+  // Reverify ownership/session after all async dependencies. D1 final epoch
+  // also guards changes to agreement, plan, receipts and resource reviews.
+  const current=await readOwnedSource({submissionId,customerGid:identity.customerGid});if(current.customer_gid!==source.customer_gid||current.sha256!==source.sha256||current.revision!==source.revision)deny('owner_unverified');
+  const receipt={kind,action,operation_id:operationId,input_sha256:inputHash,request_id:submissionId,customer_gid:identity.customerGid,sequence:(latest?.sequence??0)+1,evidence,target_operation_id:targetOperationId,recorded_at_ms:now()};
+  await tx.stageAgreementEvidence(receipt);return actionReceipt(receipt,false);
+ },{validUntilMs});
+}
+// Source producer for the existing readers. Requests are signed server reads;
+// a requested fingerprint is compared to stored/current authority, never echoed
+// into a newly issued signature or consent receipt.
+export function createWorkEventAgreementEvidenceTransport({enabled=false,storage,secret,readAuthorizedSource,now=Date.now}={}){
+ return async request=>{
+  if(enabled!==true)deny('evidence_not_enabled');
+  const {verifyWorkQuoteAuthorityEvidenceRequest,signWorkQuoteAuthorityEvidenceResponse}=await import('./work-quote-decision-history.mjs');
+  const r=verifyWorkQuoteAuthorityEvidenceRequest({request,secret,now});
+  const result=await storage.transaction(async tx=>{
+   const source=await readAuthorizedSource({submissionId:r.binding.request_id});if(source?.customer_gid!==r.binding.customer_gid)deny('owner_unverified');
+   const saved=await tx.readAgreementEvidence(r.binding.request_id,r.kind);if(!saved)return {state:'missing'};
+   if(saved.customer_gid!==source.customer_gid)deny('owner_unverified');if(saved.action==='autopay_revoke')return {state:'revoked'};
+   let p;try{p=(await currentEventDocument({tx,submissionId:r.binding.request_id,source,now})).payment;}catch{return {state:'superseded'};}
+   const expected={...evidenceBindingOf(p),...(r.kind==='event_autopay_consent'?{amount_cents:p.terms.balance_cents,currency:p.terms.currency,charge_at_ms:p.terms.balance_due_at_ms}:{})};
+   if(agreementHash(expected)!==agreementHash(r.binding)||saved.evidence.document_sha256!==expected.document_sha256||saved.evidence.agreement_revision!==expected.agreement_revision||saved.evidence.payment_terms_sha256!==expected.payment_terms_sha256)return {state:'superseded'};
+   return {state:'present',evidence:saved.evidence};
+  },{validUntilMs:r.timestamp+60000});
+  return signWorkQuoteAuthorityEvidenceResponse({request:r,state:result.state,evidence:result.evidence??null,secret,now});
+ };
+}
+
+// Customer-facing signing document projection within the same agreement flow.
+// Omit source/actor/resource assignments and provider method references.
+export async function readWorkEventAgreementDocument({storage,submissionId,identity,readOwnedSource,validUntilMs,now=Date.now}={}){
+ if(identity?.shop!==SHOP||!GID.test(identity.customerGid))deny('unauthorized');
+ return storage.transaction(async tx=>{
+  const source=await readOwnedSource({submissionId,customerGid:identity.customerGid});if(source?.customer_gid!==identity.customerGid)deny('owner_unverified');
+  const {payment:p}=await currentEventDocument({tx,submissionId,source,now});
+  const quote=await readOwnedWorkQuote({db:tx.db,submissionId,identity,readOwnedSource:async()=>source,nowMs:now()});
+  const fields=['version','currency','total_cents','deposit_cents','balance_cents','first_setup_ms','time_zone','balance_due_at_ms','reminder_at_ms'];
+  return {state:'available',quote:projectOwnedWorkQuotePreview(quote).quote,document_sha256:p.document_sha256,payment_terms:Object.fromEntries(fields.map(k=>[k,p.terms[k]])),signature_optional:false,autopay_optional:true,can_charge_customer:false,can_confirm_booking:false};
+ },{validUntilMs});
+}

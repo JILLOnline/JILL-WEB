@@ -406,3 +406,8 @@ An explicit HQ-reviewed plan binds the exact authenticated request/current accep
 ### Approved M6 booking payment boundary (SOURCE)
 
 Owner approved half-cent-up 50% deposit, exact remainder, and balance due at venue-local 17:00 seven calendar days before first setup. At/after cutoff, unconfirmed bookings require full verified payment; full payment is required before setup. Exact signature/document/accepted-revision proof and explicit HQ action remain mandatory. Optional one-time autopay requires exact amount/date/revision consent, reminders two calendar dates before, early-paid skip and failed-charge HQ follow-up. Dispatch remains OFF. Canonical details/remaining source dependencies: EVENT_BOOKING_PAYMENT_POLICY.md; existing D1 plan/capacity/final guards are reused without a financial ledger or automatic booking.
+
+
+### Explicit agreement signature and one-time consent receipts (SOURCE)
+
+Signing is an explicit authenticated action within the existing agreement flow, separate from Accept. The exact request owner signs the server-computed immutable document fingerprint; receipt records verified signer/authority, agreement revision and server signing timestamp. Separate autopay opt-in binds exact balance/currency/charge instant/revision and an optional server-verified provider-method reference. Revocation appends immutable audit and invalidates the active consent. Current-authority readers reject changed/superseded terms rather than reflect client claims. All functions are default-OFF/unrouted; no charge, booking or calendar action follows a receipt. See EVENT_BOOKING_PAYMENT_POLICY.md.

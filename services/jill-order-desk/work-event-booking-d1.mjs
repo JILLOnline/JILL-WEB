@@ -18,7 +18,7 @@ export function createWorkBookingD1Storage({enabled=false,db,verifyFact,reviewSn
   if(enabled!==true||typeof callback!=='function')fail();
   for(let attempt=0;attempt<maxAttempts;attempt++){
    const session=primary();await schema(session);const version=await epoch(session);
-   let deadline=validUntilMs,stagedBooking=null,stagedReceipt=null,stagedFact=null,stagedReview=null,stagedPlan=null;
+   let deadline=validUntilMs,stagedBooking=null,stagedReceipt=null,stagedFact=null,stagedReview=null,stagedPlan=null,stagedAgreement=null;
    const observe=row=>{if(Number.isSafeInteger(row?.expires_at_ms))deadline=Math.min(deadline,row.expires_at_ms);return row;};
    const readDb={prepare(sql){
     if(typeof sql!=='string'||!/^\s*SELECT\b/i.test(sql)||sql.includes(';'))fail();
@@ -31,11 +31,14 @@ export function createWorkBookingD1Storage({enabled=false,db,verifyFact,reviewSn
    const readFact=async(kind,id)=>{if(stagedFact?.kind===kind&&stagedFact.fact_id===id)return stagedFact;const row=await session.prepare('SELECT * FROM jill_work_booking_facts WHERE shop=? AND kind=? AND fact_id=?').bind(SHOP,kind,id).first();return row?{...row}:null;};
    const readReview=async id=>stagedReview?.operation_id===id?stagedReview:parse(await session.prepare('SELECT record_json FROM jill_work_booking_fact_reviews WHERE shop=? AND operation_id=?').bind(SHOP,id).first());
    const tx={db:readDb,readBooking,readReceipt,readFact,readReview,
+    readAgreementOperation:async id=>parse(await session.prepare('SELECT record_json FROM jill_work_agreement_evidence WHERE shop=? AND operation_id=?').bind(SHOP,id).first()),
+    readAgreementEvidence:async(id,kind)=>parse(await session.prepare('SELECT record_json FROM jill_work_agreement_evidence WHERE shop=? AND submission_id=? AND kind=? ORDER BY sequence DESC LIMIT 1').bind(SHOP,id,kind).first()),
+    stageAgreementEvidence:async receipt=>{if(stagedAgreement||stagedPlan||stagedFact||stagedBooking||stagedReceipt)fail();stagedAgreement=structuredClone(receipt);},
     restrictDeadline:ms=>{if(!Number.isSafeInteger(ms)||ms<=now())fail();deadline=Math.min(deadline,ms);},
     readPlan:async requestId=>parse(await session.prepare("SELECT record_json FROM jill_work_booking_fact_reviews WHERE shop=? AND json_extract(record_json,'$.kind')='resource_plan' AND json_extract(record_json,'$.request_id')=? ORDER BY CAST(json_extract(record_json,'$.revision') AS INTEGER) DESC LIMIT 1").bind(SHOP,requestId).first()),
-    stagePlan:async review=>{if(stagedPlan||stagedFact||stagedBooking||stagedReceipt)fail();stagedPlan=structuredClone(review);},
+    stagePlan:async review=>{if(stagedAgreement||stagedPlan||stagedFact||stagedBooking||stagedReceipt)fail();stagedPlan=structuredClone(review);},
     ...(typeof reviewPlan==='function'?{readResourcePlan:async(command,snapshot)=>{const result=await reviewPlan({tx,command,snapshot,nowMs:now()});if(result.state==='verified')observe(result);return result;}}:{}),
-    stageFact:async(fact,review)=>{if(stagedPlan||stagedFact||stagedBooking||stagedReceipt)fail();stagedFact=structuredClone(fact);stagedReview=structuredClone(review);},
+    stageFact:async(fact,review)=>{if(stagedAgreement||stagedPlan||stagedFact||stagedBooking||stagedReceipt)fail();stagedFact=structuredClone(fact);stagedReview=structuredClone(review);},
     findRequestBooking:async id=>stagedBooking?.command.request_id===id?stagedBooking:parse(await session.prepare('SELECT record_json FROM jill_work_event_bookings WHERE shop=? AND request_id=?').bind(SHOP,id).first()),
     readSnapshot:async command=>{
      const facts=await all(session,'SELECT * FROM jill_work_booking_facts WHERE shop=? ORDER BY kind,fact_id LIMIT 11002',[SHOP]);
@@ -61,19 +64,22 @@ export function createWorkBookingD1Storage({enabled=false,db,verifyFact,reviewSn
     insertReceipt:async r=>{if(stagedReceipt)fail();stagedReceipt=structuredClone(r);},
    };
    const result=await callback(tx);
-   if(!stagedBooking&&!stagedReceipt&&!stagedFact&&!stagedPlan){
+   if(!stagedBooking&&!stagedReceipt&&!stagedFact&&!stagedPlan&&!stagedAgreement){
     const end=primary();await schema(end);if(await epoch(end)!==version)continue;if(deadline<=now())fail();return result;
    }
    const b=stagedBooking,r=stagedReceipt;
-   const resourceEdit=Boolean(stagedFact),planEdit=Boolean(stagedPlan);
+   const resourceEdit=Boolean(stagedFact),planEdit=Boolean(stagedPlan),agreementEdit=Boolean(stagedAgreement);
+   if(agreementEdit&&(b||r||stagedPlan||stagedFact||stagedReview||!Number.isSafeInteger(deadline)||deadline<=now()))fail();
    if(planEdit&&(b||r||stagedFact||stagedReview||!Number.isSafeInteger(deadline)||deadline<=now()))fail();
    if(resourceEdit&&(b||r||!stagedReview||stagedReview.row_sha256!==agreementHash(stagedFact)||!Number.isSafeInteger(deadline)||deadline<=now()))fail();
-   if(!resourceEdit&&!planEdit&&(!b||!r||b.state!=='confirmed'||r.state!=='confirmed'||b.booking_id!==r.booking_id||b.operation_id!==r.operation_id||
+   if(!resourceEdit&&!planEdit&&!agreementEdit&&(!b||!r||b.state!=='confirmed'||r.state!=='confirmed'||b.booking_id!==r.booking_id||b.operation_id!==r.operation_id||
      b.command?.shop!==SHOP||b.command.booking_id!==b.booking_id||b.command.operation_id!==b.operation_id||b.input_sha256!==agreementHash(b.command)||
      b.input_sha256!==r.input_sha256||!/^([a-f0-9]{64})$/.test(b.gate_receipt_sha256)||b.gate_receipt_sha256!==r.gate_receipt_sha256||!Number.isSafeInteger(deadline)||deadline<=now()))fail();
    const token=randomUUID(),batch=[
     session.prepare(`INSERT INTO jill_work_booking_commit_guards(shop,token,valid) SELECT ?,?,CASE WHEN (SELECT version FROM jill_work_booking_epoch WHERE shop=?)=? AND ?>=(CAST(strftime('%s','now') AS INTEGER)+1)*1000 AND NOT (${schemaMismatch}) THEN 1 ELSE 0 END`).bind(SHOP,token,SHOP,version,deadline,manifest,manifest),
-    ...(planEdit?[
+    ...(agreementEdit?[
+     session.prepare('INSERT INTO jill_work_agreement_evidence VALUES (?,?,?,?,?,?)').bind(SHOP,stagedAgreement.operation_id,stagedAgreement.request_id,stagedAgreement.kind,stagedAgreement.sequence,JSON.stringify(stagedAgreement)),
+    ]:planEdit?[
      session.prepare('INSERT INTO jill_work_booking_fact_reviews VALUES (?,?,?,?)').bind(SHOP,stagedPlan.operation_id,stagedPlan.input_sha256,JSON.stringify(stagedPlan)),
     ]:resourceEdit?[
      session.prepare('INSERT INTO jill_work_booking_facts VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(shop,kind,fact_id) DO UPDATE SET source_id=excluded.source_id,source_revision=excluded.source_revision,verified_at_ms=excluded.verified_at_ms,valid_from_ms=excluded.valid_from_ms,expires_at_ms=excluded.expires_at_ms,payload_sha256=excluded.payload_sha256,data_json=excluded.data_json').bind(...['shop','kind','fact_id','source_id','source_revision','verified_at_ms','valid_from_ms','expires_at_ms','payload_sha256','data_json'].map(k=>stagedFact[k])),
@@ -95,9 +101,10 @@ export function createWorkBookingD1Storage({enabled=false,db,verifyFact,reviewSn
     fail();
    }
    // Native D1 counts the booking/receipt epoch-trigger writes as changes.
-   const expected=planEdit?[1,2,1]:[1,2,2,1];
+   const expected=planEdit||agreementEdit?[1,2,1]:[1,2,2,1];
    if(!Array.isArray(committed)||committed.length!==expected.length||committed.some((x,i)=>x?.success!==true||x.meta?.changes!==expected[i]))fail();
    const confirmed=primary();await schema(confirmed);
+   if(agreementEdit){const receipt=parse(await confirmed.prepare('SELECT record_json FROM jill_work_agreement_evidence WHERE shop=? AND operation_id=?').bind(SHOP,stagedAgreement.operation_id).first());if(agreementHash(receipt)!==agreementHash(stagedAgreement))fail();return result;}
    if(planEdit){const plan=parse(await confirmed.prepare('SELECT record_json FROM jill_work_booking_fact_reviews WHERE shop=? AND operation_id=?').bind(SHOP,stagedPlan.operation_id).first());if(agreementHash(plan)!==agreementHash(stagedPlan))fail();return result;}
    if(resourceEdit){
     const fact=await confirmed.prepare('SELECT * FROM jill_work_booking_facts WHERE shop=? AND kind=? AND fact_id=?').bind(SHOP,stagedFact.kind,stagedFact.fact_id).first();

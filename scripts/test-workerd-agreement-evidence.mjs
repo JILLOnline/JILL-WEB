@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {createTestHarness} from '../services/jill-order-desk/app-home/node_modules/wrangler/wrangler-dist/cli.js';
+import {install} from './fixtures/booking-d1.mjs';
+import {session,seedHQResources} from './test-work-hq-booking-resources.mjs';
+import {eventFixture,seedAgreement,optionsFor,proofFor,uuid} from './fixtures/event-booking.mjs';
+import {createHQWorkBookingStorage,readHQWorkBookingResourcePlan,reviewHQWorkBookingResourcePlan} from '../services/jill-order-desk/work-event-resources.mjs';
+import {recordWorkEventAgreementAction,createWorkEventAgreementEvidenceTransport,readWorkEventAgreementEvidence,readAcceptedWorkQuoteForDraft} from '../services/jill-order-desk/work-quote-agreement.mjs';
+import {prepareWorkEventPaymentTerms} from '../services/jill-order-desk/work-event-payment.mjs';
+import {prepareWorkEventBookingCommand} from '../services/jill-order-desk/work-event-booking.mjs';
+import {workEventQuoteSource} from '../backend/work-event-intake.mjs';
+const root=fileURLToPath(new URL('../services/jill-order-desk/app-home/',import.meta.url)),configPath=root+'workerd-phase19/wrangler.jsonc',config=JSON.parse(readFileSync(configPath,'utf8'));
+assert(config.d1_databases.every(x=>x.remote===false));assert(config.r2_buckets.every(x=>x.remote===false));
+const harness=createTestHarness({root,workers:[{configPath}]});
+try{
+ await harness.listen();const {JILL_PHASE19_SYNTHETIC_D1:db}=await harness.getWorker(config.name).getEnv();await install(db);await db.prepare('INSERT INTO jill_merchant_authority VALUES (?,?,?,?,?,?)').bind('jill-work.myshopify.com','WORK','f8e1ebdbae84490dc8ea5b133637e6c0','123','fixture',1).run();await seedHQResources(db);
+ const e=eventFixture(991);await seedAgreement({db,transaction:async fn=>fn()},e,{clock:Date.now()});const storage=createHQWorkBookingStorage({enabled:true,db}),o=await optionsFor({db},e,{storage,now:Date.now}),hq={...o,enabled:true,db,session:session()},preview=await readHQWorkBookingResourcePlan(hq);assert.equal((await reviewHQWorkBookingResourcePlan({...hq,planOperationId:uuid(991001),expectedPlanRevision:0,expectedReviews:preview.current_reviews,expiresAtMs:Date.now()+1800000})).state,'verified');
+ const source=workEventQuoteSource(await proofFor(e,Date.now()),{nowMs:Date.now()}).source,accepted=await readAcceptedWorkQuoteForDraft({db,submissionId:e.inquiry.request_id,revision:1,operationId:e.acceptanceOperationId,readAuthorizedSource:async()=>source}),command=prepareWorkEventBookingCommand(o,accepted,'123'),p=prepareWorkEventPaymentTerms({accepted,command}),identity={shop:'jill-work.myshopify.com',customerGid:source.customer_gid};
+ const args={storage,submissionId:e.inquiry.request_id,identity,readOwnedSource:async()=>source,documentHash:p.document_sha256,validUntilMs:Date.now()+60000};
+ assert.equal((await recordWorkEventAgreementAction({...args,action:'sign',operationId:uuid(991002)})).state,'recorded');
+ const secret='synthetic-local-agreement-authority-secret',transport=createWorkEventAgreementEvidenceTransport({enabled:true,storage,secret,readAuthorizedSource:async()=>source});const binding={shop:identity.shop,request_id:e.inquiry.request_id,customer_gid:identity.customerGid,agreement_revision:1,agreement_hash:accepted.hash,document_sha256:p.document_sha256,payment_terms_sha256:p.hash};
+ assert.equal((await readWorkEventAgreementEvidence({kind:'event_signature',binding,secret,transport})).state,'verified');
+ const consent={...args,action:'autopay_opt_in',operationId:uuid(991003),consent:true,amountCents:p.terms.balance_cents,currency:'USD',chargeAtMs:p.terms.balance_due_at_ms};assert.equal((await recordWorkEventAgreementAction(consent)).state,'recorded');
+ assert.equal((await recordWorkEventAgreementAction({...args,action:'autopay_revoke',operationId:uuid(991004),targetOperationId:consent.operationId})).state,'recorded');
+ assert.equal((await readWorkEventAgreementEvidence({kind:'event_autopay_consent',binding:{...binding,amount_cents:p.terms.balance_cents,currency:'USD',charge_at_ms:p.terms.balance_due_at_ms},secret,transport})).state,'revoked');
+ const broken={withSession(value){const c=db.withSession(value);return {prepare:c.prepare.bind(c),batch:statements=>c.batch([...statements.slice(0,-1),c.prepare("INSERT INTO jill_work_agreement_evidence VALUES ('wrong','x','x','event_signature',1,'{}')")])};}};
+ const failed=createHQWorkBookingStorage({enabled:true,db:broken});await assert.rejects(()=>recordWorkEventAgreementAction({...args,storage:failed,action:'sign',operationId:uuid(991005)}));assert.equal((await db.prepare('SELECT count(*) n FROM jill_work_agreement_evidence').first()).n,3);assert.equal((await db.prepare('SELECT count(*) n FROM jill_work_event_bookings').first()).n,0);assert.equal((await db.prepare('SELECT count(*) n FROM jill_work_booking_commit_guards').first()).n,0);
+ console.log('PASS native local D1 agreement evidence: actual inert schema/epoch/immutability, signature and opt-in/revoke producers through existing readers, guarded receipt-only rollback, no booking/guard rows; synthetic remote=false binding only.');
+}finally{await harness.close();}

@@ -10,7 +10,7 @@ import {calculateAuthorizedWorkQuote} from './work-quote-calculation.mjs';
 import {prepareAcceptedWorkDraftIntent,prepareAcceptedWorkDraftCalculation} from './work-quote-commerce-handoff.mjs';
 import {readWorkGoogleQaOwnerBinding} from './work-google-owner-binding.mjs';
 import {readWorkMerchantPermission} from './merchant-access.mjs';
-import {publishWorkQuote,readOwnedWorkQuote,recordWorkQuoteDecision,reconcileWorkOrder,reconcileWorkQuoteDecisionHistory,readAcceptedWorkQuoteForDraft,prepareWorkInvoice,reconcileWorkInvoice} from './work-quote-agreement.mjs';
+import {readWorkEventAgreementDocument,recordWorkEventAgreementAction,publishWorkQuote,readOwnedWorkQuote,recordWorkQuoteDecision,reconcileWorkOrder,reconcileWorkQuoteDecisionHistory,readAcceptedWorkQuoteForDraft,prepareWorkInvoice,reconcileWorkInvoice} from './work-quote-agreement.mjs';
 import {verifyWorkCustomerAccountSession} from '../../backend/customer-account-work-session.mjs';
 import {projectOwnedWorkQuotePreview,projectOwnedWorkOrderPreview} from '../../shared/work-owned-quote-preview.mjs';
 const deny=()=>{throw Error('work_quote_source_access_denied');};
@@ -69,7 +69,8 @@ function customerBoundary({request,appSecret,submissionId,sourceRevision,binding
   const token=authorization.slice(7);
   const verify=()=>verifyWorkCustomerAccountSession(token,{appSecret,now});
   const identity=verify();
-  return {identity,verify,readOwnedSource:async({submissionId:requested,customerGid})=>{
+  const validUntilMs=JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString('utf8')).exp*1000;
+  return {identity,verify,validUntilMs,readOwnedSource:async({submissionId:requested,customerGid})=>{
     if(requested!==submissionId||customerGid!==identity.customerGid)deny();
     const source=await canonicalSource({binding,submissionId,sourceRevision,now,makeNonce});
     verify();
@@ -320,4 +321,28 @@ export async function readAuthenticatedWorkOrder(options={}){
    o.id!==accepted.orderGid||o.draft_gid!==accepted.draftGid||o.quote_hash!==accepted.hash||
    o.quote_revision!==receipt.quote_revision||o.operation_id!==receipt.operation_id)deny();
  return projectOwnedWorkOrderPreview(read);
+}
+
+
+// Explicit signing is separate from Accept; optional one-charge consent is a
+// second action. Existing Customer Account verification/ownership is reused.
+// No route, customer operation flag, provider or booking execution is enabled.
+export async function recordAuthenticatedWorkAgreementAction({enabled=false,request,appSecret,db,submissionId,sourceRevision,binding,action,operationId,documentHash,consent,amountCents,currency,chargeAtMs,paymentMethodReference,verifyPaymentMethod,targetOperationId,now=Date.now,makeNonce=()=>randomBytes(24).toString('base64url')}={}){
+ if(enabled!==true)return off();
+ const context=customerBoundary({request,appSecret,submissionId,sourceRevision,binding,now,makeNonce});
+ const checkedNow=()=>{context.verify();return now();};
+ const {createHQWorkBookingStorage}=await import('./work-event-resources.mjs');
+ const storage=createHQWorkBookingStorage({enabled:true,db,now:checkedNow});
+ const result=await recordWorkEventAgreementAction({storage,submissionId,...context,action,operationId,documentHash,consent,amountCents,currency,chargeAtMs,paymentMethodReference,verifyPaymentMethod,targetOperationId,validUntilMs:context.validUntilMs,now:checkedNow});
+ context.verify();return result;
+}
+
+
+export async function readAuthenticatedWorkEventAgreementDocument({enabled=false,request,appSecret,db,submissionId,sourceRevision,binding,now=Date.now,makeNonce=()=>randomBytes(24).toString('base64url')}={}){
+ if(enabled!==true)return off();
+ const context=customerBoundary({request,appSecret,submissionId,sourceRevision,binding,now,makeNonce});
+ const checkedNow=()=>{context.verify();return now();};
+ const {createHQWorkBookingStorage}=await import('./work-event-resources.mjs');
+ const storage=createHQWorkBookingStorage({enabled:true,db,now:checkedNow});
+ const result=await readWorkEventAgreementDocument({storage,submissionId,...context,now:checkedNow});context.verify();return result;
 }

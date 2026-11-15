@@ -61,3 +61,6 @@ The HQ storage composition additionally requires the current plan during the pri
 
 
 Approved payment policy is now source-implemented in work-event-payment.mjs; see EVENT_BOOKING_PAYMENT_POLICY.md. Gate evidence restricts the existing final D1 deadline, including the exact pre-cutoff deposit boundary. Payment/signature are refreshed before staging the confirmed booking, after reviewed-plan/resource/capacity checks. Paid-but-unavailable results route to HQ reconciliation without a booking/calendar row. This adds no payment store or migration; real signature/consent receipt producers and commissioned financial execution remain absent. Guest expiry is still undecided.
+
+
+The signature/consent producer gap is now source-closed in the immutable agreement authority. Its inert jill_work_agreement_evidence receipt table joins the existing protected epoch/read set and immutable-trigger manifest; receipt-only writes reuse the same batch guard/readback. Revocations/supersession therefore invalidate concurrent reservation observations. Active migrations and 0003 remain unchanged/HOLD. No source receipt can enable the canonically disabled booking or autopay dispatcher. See EVENT_BOOKING_PAYMENT_POLICY.md for exact signer/consent restrictions and remaining runtime/financial dependencies.

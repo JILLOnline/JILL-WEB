@@ -1,0 +1,6 @@
+{
+  "command": "node scripts/test-work-agreement-evidence-producers.mjs",
+  "exit_code": 1,
+  "stdout": "",
+  "stderr": "file://<isolated-worktree>/backend/work-event-intake.mjs:11\nconst deny=()=>{throw Error('event_request_unverified');};\n                      ^\n\nError: event_request_unverified\n    at deny (file://<isolated-worktree>/backend/work-event-intake.mjs:11:23)\n    at workEventQuoteSource (file://<isolated-worktree>/backend/work-event-intake.mjs:109:222)\n    at canonicalSource (file://<isolated-worktree>/services/jill-order-desk/work-quote-source-boundary.mjs:27:18)\n    at async readOwnedSource (file://<isolated-worktree>/services/jill-order-desk/work-quote-source-boundary.mjs:75:18)\n    at async storage.transaction.validUntilMs.validUntilMs (file://<isolated-worktree>/services/jill-order-desk/work-quote-agreement.mjs:655:16)\n    at async Object.transaction (file://<isolated-worktree>/services/jill-order-desk/work-event-booking-d1.mjs:66:17)\n    at async recordAuthenticatedWorkAgreementAction (file://<isolated-worktree>/services/jill-order-desk/work-quote-source-boundary.mjs:336:15)\n    at async file://<isolated-worktree>/scripts/test-work-agreement-evidence-producers.mjs:36:15\n\nNode.js v24.22.2\n"
+}

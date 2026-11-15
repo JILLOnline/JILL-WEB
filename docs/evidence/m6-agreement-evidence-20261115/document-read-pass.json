@@ -1,0 +1,6 @@
+{
+  "command": "node scripts/test-work-agreement-evidence-producers.mjs",
+  "exit_code": 0,
+  "stdout": "PASS actual agreement receipt producers/readers: explicit sign separate from acceptance, verified request-owner authority/server timestamp, separate exact one-charge consent with verified or absent method reference, stable retry/lost-ACK recovery, changed-operation and wrong/expired signer denial, superseded agreement/source and amount/date rejection, revocation, immutable receipts, no booking/provider/autopay execution. Local signed Customer Account/source and SQLite fixtures only.\n",
+  "stderr": ""
+}

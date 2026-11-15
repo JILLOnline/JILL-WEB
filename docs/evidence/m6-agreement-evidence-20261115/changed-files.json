@@ -1,0 +1,32 @@
+{
+  "parent": "957bfa7f",
+  "source_reference": "3106458a",
+  "changed_files": [
+    "docs/BOOKING_STORAGE_TRANSACTION_CONTRACT.md",
+    "docs/DECISIONS.md",
+    "docs/DOMAIN_OWNERSHIP.md",
+    "docs/EVENT_BOOKING_PAYMENT_POLICY.md",
+    "docs/FEATURE_CONTRACTS.md",
+    "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+    "docs/evidence/m6-agreement-evidence-20261115/README.md",
+    "docs/evidence/m6-agreement-evidence-20261115/changed-files.json",
+    "docs/evidence/m6-agreement-evidence-20261115/document-read-pass.json",
+    "docs/evidence/m6-agreement-evidence-20261115/focused.json",
+    "docs/evidence/m6-agreement-evidence-20261115/initial-source-fixture.json",
+    "docs/evidence/m6-agreement-evidence-20261115/native.txt",
+    "docs/evidence/m6-agreement-evidence-20261115/producer-pass.json",
+    "docs/evidence/m6-agreement-evidence-20261115/shared-checks.json",
+    "scripts/test-work-agreement-evidence-producers.mjs",
+    "scripts/test-workerd-agreement-evidence.mjs",
+    "services/jill-order-desk/booking-proposals/0011_work_event_bookings.sql",
+    "services/jill-order-desk/quote-proposals/0009_work_quote_agreements.sql",
+    "services/jill-order-desk/work-event-booking-d1-schema.mjs",
+    "services/jill-order-desk/work-event-booking-d1.mjs",
+    "services/jill-order-desk/work-quote-agreement.mjs",
+    "services/jill-order-desk/work-quote-decision-history.mjs",
+    "services/jill-order-desk/work-quote-source-boundary.mjs"
+  ],
+  "inert_schema_proposals_changed": true,
+  "active_migrations_changed": false,
+  "execution": "OFF"
+}

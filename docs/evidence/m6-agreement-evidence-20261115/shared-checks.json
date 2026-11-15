@@ -1,0 +1,20 @@
+[
+  {
+    "command": "node scripts/test-work-quote-publication.mjs",
+    "exit_code": 0,
+    "stdout": "PASS quote publication/readback: source/staff callback required before writes; exact revision/hash, privacy allowlist, concurrent retries, stale/conflicting operations, mutation races, owned/expired reads, atomic rollback; no acceptance or commerce.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/test-work-quote-decision-history.mjs",
+    "exit_code": 0,
+    "stdout": "PASS signed quote-decision request history + HQ reconciliation: actual canonical GS append/read helpers, exact ACK and separate authenticated readback, lost ACK/readback failures, remount/concurrent deduplication, ownership/fingerprint/conflict/order denial, delayed-head protection, public-field allowlist and all HQ states; no commerce/mail/booking execution.\n",
+    "stderr": ""
+  },
+  {
+    "command": "node scripts/check-custom-order-contract.mjs",
+    "exit_code": 0,
+    "stdout": "JILL Custom Order contract guard passed: API v1 supports stable native-variant allocation and closed request/response schemas.\n",
+    "stderr": ""
+  }
+]
