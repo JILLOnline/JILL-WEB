@@ -1,0 +1,26 @@
+{
+  "source_commit": "9c93388b1b827ea37b9a5c9c3b82d9835677905c",
+  "status": "SOURCE READY / provider dispatch OFF",
+  "owner_decision": "Existing signed Google WORK request authority selected by explicit Owner answer",
+  "canonical_storage": "Existing Submissions, CustomOrderOwners and CustomOrderEvents only; no provider writes in this task",
+  "claim_policy": "Exact inquiry possession plus verified Shopify Customer Account; one immutable claim operation; contact email never ownership",
+  "operation_recovery": "Committed receipt read first, same original operation only, independently challenged readback after ACK; no implicit new request/account/booking",
+  "source_checks": "Final package PASS; six affected checks/guards PASS; targeted UTC and canonical key-order checks PASS",
+  "evidence_limit": "All actual transports injected local fixtures, Google source executed only in VM, quote handoff only local SQLite",
+  "remaining_Owner_decisions": [
+    "Explicit claim-expiry window before commissioning",
+    "Booking payment/contract/deposit/cancellation policy before confirmation"
+  ],
+  "next_source_dependency": "Service-aware deliverable/native Shopify calculation mapping in existing Quote Studio",
+  "unchanged_holds": [
+    "M0 runtime",
+    "0003 migration boundary",
+    "authenticated WORK acceptance",
+    "Contact OFF",
+    "financial execution OFF",
+    "invoice sender absent/OFF",
+    "Rewards v13 unchanged / Levels deferred"
+  ],
+  "new_routes_or_provider_flags_activated": false,
+  "booking_or_calendar_writes": false
+}
