@@ -144,3 +144,10 @@ The existing event/accepted-agreement references now feed one source availabilit
 Public booking.confirm/read policies OFF, provider persistence absent/unwired, no schema applied. Local positive gates are synthetic and do not select payment/contract requirements or claim-expiry policy. Next dependency: approved production atomic adapter/resource facts and Owner policy verification; then later reschedule/cancel/release audit. M0/0003/WORK HOLD and all financial/Contact/Rewards protections remain.
 
 M6 resource-check source pin: `b418443b8af73b485a7a6df1d20ff5591d8e9d7e`, dependent on event intake `9c93388b` via evidence-only `e329697a`. Exact source files and remaining dependency record: `evidence/m6-booking-availability-20261115/changed-files.json` and `checkpoint.json`. New package has focused local evidence only; validated M5 candidate remains unchanged.
+
+
+## Booking storage adapter — authority decision pending
+
+The Owner was asked whether to target existing WORK D1 (atomic batch/version guard) or retain the provider-neutral contract. No answer has been received in this checkpoint; elapsed time is not approval. `BOOKING_STORAGE_TRANSACTION_CONTRACT.md` specifies atomic final read-set/expiry validation, capacity/reservations/booking/receipt commit, unique IDs, rollback, ambiguous outcome readback and same-operation recovery. No provider adapter/dependency/schema was added while ownership is unselected.
+
+Crew availability, event equipment, venue permissions/capacity, setup/teardown requirements and travel facts have no approved operational source in the current registry. Product inventory and merchant roles are not substitutes. Those owners remain review items and confirmation must remain unavailable until proof exists. Existing booking availability/race evidence is reused; no unchanged suites rerun. M0/0003/WORK HOLD, booking/provider/financial execution OFF and Rewards protections unchanged.
