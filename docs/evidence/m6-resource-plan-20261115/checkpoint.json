@@ -1,0 +1,24 @@
+{
+  "source_commit": "f4cc9416a8e64a9c551ed2b94b8759edb6f84736",
+  "source_tree": "dfd57504282decd2e2745d8ddc112c4ab7f76005",
+  "source_parent": "be4540bb via evidence-only 2bfe223c",
+  "status": "SOURCE READY private reviewed-plan/readback boundary",
+  "focused_local": "PASS focused.json",
+  "native_local_D1": "PASS native.txt",
+  "prior_evidence_reused": true,
+  "booking_status_changes_from_readback": false,
+  "schema_changed": false,
+  "remaining": [
+    "Owner payment/contract policy",
+    "Owner guest claim expiry",
+    "reschedule/cancellation/release audit source boundary",
+    "separate event-service pricing/native mapping",
+    "authenticated WORK/schema commissioning approval"
+  ],
+  "holds": [
+    "booking/provider/financial execution OFF",
+    "Contact OFF",
+    "M0/WORK/0003 HOLD",
+    "Rewards v13 protected; Levels deferred"
+  ]
+}
