@@ -1,0 +1,16 @@
+{
+  "command": "env OPT_OUT_INSTRUMENTATION=true node <shopify-skill>/scripts/validate.mjs --api admin --version 2026-07 --file /tmp/jill-m5-draft-readback.graphql --artifact-id jill-work-draft-readback --revision 1 --json --model gpt-6 --client-name Codex --client-version unknown",
+  "exit": 0,
+  "success": true,
+  "responses": [
+    {
+      "result": "success",
+      "resultDetail": "Successfully validated GraphQL query against schema.\nRequired scopes: read_draft_orders, read_quick_sale, read_customers, read_products",
+      "artifactId": "jill-work-draft-readback",
+      "artifactRevision": 1
+    }
+  ],
+  "resolvedVersion": "2026-07",
+  "durable_artifact": "docs/evidence/m5-draft-readback-20261114/queries.graphql",
+  "scope_note": "DraftOrder documents read_draft_orders OR read_quick_sale. The canonical WORK policy requires read_draft_orders plus nested customer/product read scopes; no write scope."
+}

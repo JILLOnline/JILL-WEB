@@ -1,0 +1,31 @@
+# M5 authenticated Draft Order readback
+
+**SOURCE READY — isolated read-only adapter package.** Source commit is pinned in `changed-files.json`; branch `jill/m5-draft-readback-20261114`, descending from preserved checkpoint `3e588060c00eb8ff55c34f1e3def2263da794105`. Full M5 and authenticated WORK acceptance remain incomplete. Exact changed files, test outputs and schema validation are preserved alongside this report, outside temporary storage.
+
+## Implemented contract
+
+The new private `work-draft-order-read.mjs` reuses official `authenticate.admin`, the existing SDK GraphQL client, fixed WORK shop/app identity and canonical D1 merchant permission registry. `draft.read` is an Owner-only source policy capability requiring effective `read_draft_orders`, `read_customers` and `read_products`, without write scope. It enables no runtime route. The adapter is default OFF; it introduces no credential, client, endpoint, authentication layer or database.
+
+The private source composition loads the current accepted immutable agreement/operation plus the observed or linked Draft Order GID from existing D1 authority and signed canonical request ownership. Browser IDs, URLs, totals and ownership claims are never selectors or evidence. Shop/app identity is verified before private lookup and on the resource response; scope/staff identity and canonical binding are rechecked after outstanding callbacks.
+
+Exact observed GIDs use a direct read; an unknown GID after a lost create response uses a two-candidate operation-tag lookup. No result, read failure, partial response or ambiguous result authorizes a new create. The correlation contract is defined once in the existing handoff owner: operation tag plus exact request, agreement revision/hash, operation, native-input/address fingerprints and fulfillment attributes. These echo identities, not business/ownership proof. A future separately authorized create adapter must stamp the same contract; this task stamped no real resource. Unstamped legacy drafts hold as mismatches rather than being inferred by customer name/email/amount.
+
+Native customer ID, variant/quantity/override/personalization, complete address/shipping, currencies, tax, discounts, automatic/checkout discount flags, totals and warnings are verified through existing calculation/money/immutable owners. Native facts cannot be replaced by metadata claims. Existing accepted v13 context is retained only after the actual native discount code/value match; no wallet/coupon operation is performed. Public/customer account projections are unchanged. The normalized result is private to the server reconciliation engine, not a customer response; raw notes, cost fields, attributes, diagnostics and provider errors are discarded.
+
+Results distinguish `verified_match`, `not_found`, `wrong_shop`, `mismatch`, `permission_denied`, `upstream_unavailable` and OFF. Only an explicit null/empty successful authenticated response is not-found; it remains an observation, never proof that a draft was not created. Bodies are limited to 64 KiB/1024 chunks, connections to 20 accepted lines and two candidate drafts, and SDK header/body waits to at most 10 seconds with cancellation and `tries:1`.
+
+The thin callback translation connects this actual adapter to existing spent-claim reconciliation. Missing/unavailable reads hold, empty search never reopens creation, and a proven mismatch for the observed resource quarantines the existing intent. A newly observed ID now remains available through the existing accepted-intent read before final linking. No new lifecycle or projection store.
+
+## Verification
+
+All four focused commands ran once and passed (`tests.json`): new Draft Order reader, canonical merchant authorization, native calculation, and existing accepted-intent/single-create recovery. Fixtures cover success, explicit missing vs failed/partial response, wrong ID/shop/app/customer, missing/revoked/expired permissions, stale binding, metadata/price/delivery/discount mismatches, ambiguous pagination, timeout/unresponsive body, size/UTF-8 bounds, privacy and actual source-loader → reader → spent-claim recovery with zero create calls.
+
+Both read-only queries validated against public Shopify **2026-07** schema (`schema-validation.json`, exact `queries.graphql`). The validator lists both platform draft/quick-sale scope alternatives; the canonical WORK policy requires draft-order scope plus nested customer/product reads. No generated query was executed against a store. References: [DraftOrder](https://shopify.dev/docs/api/admin-graphql/2026-07/objects/DraftOrder), [DraftOrderLineItem](https://shopify.dev/docs/api/admin-graphql/2026-07/objects/DraftOrderLineItem), [draftOrders tag lookup](https://shopify.dev/docs/api/admin-graphql/2026-07/queries/draftOrders).
+
+`git diff --check` passed. Existing passing workerd/D1, HQ typecheck/build, eight-route and Contact evidence is reused where unchanged. No SQL/proposal schema, deployment manifest, UI or Rewards implementation changed. All SDK/store/owner-proof clients were injected local fixtures; only public documentation/schema was retrieved externally. No live Shopify, Google request-history or provider-data read/write occurred.
+
+## Remaining dependency and next M5 task
+
+No remaining source dependency identified within this adapter package. Actual scopes, protected-data access and native resource behavior remain unverified WORK gates requiring separate authorization. Next implement source-only create-command input composition using the existing immutable native input plus canonical correlation stamp, single-use claim and this concrete post-create readback. Keep dispatch OFF; mutation transport, release and explicit invoice authorization remain later gates.
+
+M0 runtime, 0003 and authenticated WORK acceptance HOLD. Contact/customer operations/publication OFF, ninth route inactive, existing eight-route My JILL and Rewards v13 unchanged; Levels deferred. Existing dirty worktrees/source pins preserved. No Draft Order creation, customer communications, invoices/payments/order/fulfillment/Rewards/booking/calendar operations, migrations, merges, pushes, deployments, publishing or LIVE/KEEP actions.

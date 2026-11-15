@@ -1,0 +1,27 @@
+query JillWorkDraftRead($id: ID!) {
+ shop { myshopifyDomain currencyCode } currentAppInstallation { app { apiKey } } draftOrder(id: $id) { id ready currencyCode presentmentCurrencyCode customer { id }
+ acceptAutomaticDiscounts allowDiscountCodesInCheckout allVariantPricesOverridden taxesIncluded
+ appliedDiscount { value } discountCodes warnings { __typename } tags customAttributes { key value }
+ shippingAddress { address1 address2 city provinceCode zip countryCode: countryCodeV2 firstName lastName }
+ shippingLine { title }
+ lineItems(first: 21) { nodes {
+  variant { id } quantity custom customAttributes { key value } components { id }
+  priceOverride { amount currencyCode } appliedDiscount { value } originalTotalSet { shopMoney { amount currencyCode } presentmentMoney { amount currencyCode } }
+ } pageInfo { hasNextPage } }
+ totalShippingPriceSet { shopMoney { amount currencyCode } presentmentMoney { amount currencyCode } } totalTaxSet { shopMoney { amount currencyCode } presentmentMoney { amount currencyCode } } totalDiscountsSet { shopMoney { amount currencyCode } presentmentMoney { amount currencyCode } } totalPriceSet { shopMoney { amount currencyCode } presentmentMoney { amount currencyCode } } }
+}
+
+query JillWorkDraftFind($query: String!) {
+ shop { myshopifyDomain currencyCode } currentAppInstallation { app { apiKey } } draftOrders(first: 2, query: $query, sortKey: ID) {
+  nodes { id ready currencyCode presentmentCurrencyCode customer { id }
+ acceptAutomaticDiscounts allowDiscountCodesInCheckout allVariantPricesOverridden taxesIncluded
+ appliedDiscount { value } discountCodes warnings { __typename } tags customAttributes { key value }
+ shippingAddress { address1 address2 city provinceCode zip countryCode: countryCodeV2 firstName lastName }
+ shippingLine { title }
+ lineItems(first: 21) { nodes {
+  variant { id } quantity custom customAttributes { key value } components { id }
+  priceOverride { amount currencyCode } appliedDiscount { value } originalTotalSet { shopMoney { amount currencyCode } presentmentMoney { amount currencyCode } }
+ } pageInfo { hasNextPage } }
+ totalShippingPriceSet { shopMoney { amount currencyCode } presentmentMoney { amount currencyCode } } totalTaxSet { shopMoney { amount currencyCode } presentmentMoney { amount currencyCode } } totalDiscountsSet { shopMoney { amount currencyCode } presentmentMoney { amount currencyCode } } totalPriceSet { shopMoney { amount currencyCode } presentmentMoney { amount currencyCode } } } pageInfo { hasNextPage }
+ }
+}

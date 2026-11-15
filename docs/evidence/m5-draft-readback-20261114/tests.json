@@ -1,0 +1,22 @@
+[
+  {
+    "command": "node scripts/test-work-draft-order-read.mjs",
+    "exit": 0,
+    "output": "PASS authenticated read-only Draft Order adapter: pinned SDK/store/app/Owner scopes, server-owned GID or bounded operation-tag lookup, exact native/correlation readback, not-found vs mismatch/wrong-shop/permission/unavailable, time/body bounds and privacy; canonical source + spent-claim recovery integration never creates on missing/failed reads and quarantines proven mismatch.\n"
+  },
+  {
+    "command": "node scripts/test-jill-merchant-auth.mjs",
+    "exit": 0,
+    "output": "JILL WORK merchant online identity, protected owner bootstrap, roles, revocation, cross-shop denial and D1 contract tests passed.\n"
+  },
+  {
+    "command": "node scripts/test-work-quote-calculation.mjs",
+    "exit": 0,
+    "output": "PASS canonical WORK quote calculation: exact integer prices/totals/personalization/customer, address-required hold, reservation discount read-back, non-stacking inputs, fail-closed online Owner/app/shop authority, no create/invoice/retry.\n"
+  },
+  {
+    "command": "node scripts/test-work-accepted-draft-intent.mjs",
+    "exit": 0,
+    "output": "PASS accepted agreement → immutable native draft intent: signed acceptance, canonical owner/hash/current revision, fresh exact Shopify preflight, privacy allowlist, stable retry identity; existing single-create claim, lost-response/empty-search holds, concurrent link/readback, expired-claim and late-ID quarantine; only local simulated creates, no provider/invoice/payment/booking execution.\n"
+  }
+]
