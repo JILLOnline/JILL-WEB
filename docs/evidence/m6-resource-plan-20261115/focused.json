@@ -1,0 +1,6 @@
+{
+  "command": "node scripts/test-work-hq-booking-plan.mjs",
+  "exit_code": 0,
+  "stdout": "PASS HQ agreement-bound plan: exact accepted match, immutable/idempotent review, superseded agreement, schedule/location and reviewed-resource changes, unauthorized read denial, explicit expiry, no booking on readback; stale plan blocks reservation and exact plan rechecks inside existing transaction. Local fixtures only.\n",
+  "stderr": ""
+}

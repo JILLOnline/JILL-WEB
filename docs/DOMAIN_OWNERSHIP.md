@@ -193,3 +193,6 @@ Operational booking source/maintainer choices remain pending, separate from sele
 
 
 Owner approved HQ-managed crew, equipment, verified venue and directional buffered travel facts. `services/jill-order-desk/work-event-resources.mjs` owns authenticated edit/review commands and current-receipt verification into the existing D1 reservation adapter. Existing booking facts remain the only current resource register; immutable review receipts share its protected epoch/atomic batch. No route or deployed writer is enabled. Source-only merchant capability requires Owner or explicit existing staff grant; booking.confirm remains disabled.
+
+
+Agreement-bound resource plan review/readback extends `work-event-resources.mjs` and the existing immutable HQ review receipt owner. The reviewed plan binds exact accepted request/source/agreement/schedule/venue and resource review revisions; it owns no booking state. The existing D1 epoch serializes receipt revisions and reservation checks. No new table, route, authentication, booking lifecycle or capacity algorithm is introduced.

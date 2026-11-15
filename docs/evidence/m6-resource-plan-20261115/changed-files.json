@@ -1,0 +1,22 @@
+{
+  "parent": "2bfe223c",
+  "source_dependency": "be4540bb",
+  "changed_files": [
+    "docs/BOOKING_STORAGE_TRANSACTION_CONTRACT.md",
+    "docs/DOMAIN_OWNERSHIP.md",
+    "docs/FEATURE_CONTRACTS.md",
+    "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+    "docs/evidence/m6-resource-plan-20261115/README.md",
+    "docs/evidence/m6-resource-plan-20261115/changed-files.json",
+    "docs/evidence/m6-resource-plan-20261115/focused.json",
+    "docs/evidence/m6-resource-plan-20261115/initial-expiry-fixture.json",
+    "docs/evidence/m6-resource-plan-20261115/native.txt",
+    "scripts/test-work-hq-booking-plan.mjs",
+    "scripts/test-workerd-hq-booking-plan.mjs",
+    "services/jill-order-desk/work-event-booking-d1.mjs",
+    "services/jill-order-desk/work-event-booking.mjs",
+    "services/jill-order-desk/work-event-resources.mjs"
+  ],
+  "schema_changed": false,
+  "prior_resource_and_D1_evidence_reused": true
+}

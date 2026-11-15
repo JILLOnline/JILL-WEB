@@ -139,6 +139,7 @@ export async function reserveWorkEventBooking(options={}){
    workEventQuoteSource(eventProof,{nowMs:now()});
    const snapshot=await tx.readSnapshot(command);
    if(snapshot.review_issues?.length)return {...out('unavailable','resource_review_required'),review_issues:snapshot.review_issues};
+   if(typeof tx.readResourcePlan==='function'){const plan=await tx.readResourcePlan(command,snapshot);if(plan.state!=='verified')return {...out('unavailable','resource_plan_review_required'),review_issues:plan.review_issues};}
    const availability=inspectWorkEventAvailability(command,snapshot);
    if(availability.state!=='available')return availability;
    const booking={booking_id:command.booking_id,operation_id:command.operation_id,state:'confirmed',command,input_sha256:inputHash,gate_receipt_sha256:gate.receipt_sha256};

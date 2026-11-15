@@ -1,0 +1,1 @@
+PASS native local D1: immutable resource-plan receipt-only guarded commit, exact-operation readback and verified HQ projection; zero booking/guard rows, unchanged schema, synthetic remote=false binding only.

@@ -396,3 +396,8 @@ Crew availability, equipment quantities, venue constraints, setup/teardown and v
 ### HQ-managed booking resource reviews (SOURCE)
 
 Owner or explicitly granted existing merchant staff may source-edit crew, equipment, venue constraints and directional buffered travel using expected revisions and exact operation receipts. Fact/review writes and final resource reservations share the existing guarded D1 transaction mechanism. Changed location/schedule/resource revisions invalidate affected travel review. Missing, stale, unreviewed, superseded or unauthorized proof blocks booking and returns specific HQ-only reasons. This capability activates no route/provider/booking execution and creates no grants automatically. Only confirmed canonical bookings project to calendar.
+
+
+### Reviewed event resource plan and HQ readback (SOURCE)
+
+An explicit HQ-reviewed plan binds the exact authenticated request/current accepted immutable agreement, source fingerprint, event schedule and venue, resource requirements and reviewed crew/equipment/venue/travel revisions. Expected review revisions and operation receipts use the existing protected D1 review store. HQ readback is read-only evidence with specific re-review reasons, never booking status. Reservation rechecks current plan expiry/revisions/resources and capacity in its existing transaction; no stale preview grants confirmation. The composition stays default-OFF and unrouted, with payment/contract policy and guest expiry still separate Owner decisions.

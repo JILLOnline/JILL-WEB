@@ -1,0 +1,6 @@
+{
+  "command": "node scripts/test-work-hq-booking-plan.mjs",
+  "exit_code": 1,
+  "stdout": "",
+  "stderr": "node:internal/modules/run_main:107\n    triggerUncaughtException(\n    ^\n\nAssertionError [ERR_ASSERTION]: {\"state\":\"unavailable\",\"review_issues\":[{\"reason\":\"plan_readback_unavailable\"}],\"can_confirm_booking\":false,\"can_create_calendar_event\":false}\n    at reason (file://<isolated-worktree>/scripts/test-work-hq-booking-plan.mjs:13:80)\n    at file://<isolated-worktree>/scripts/test-work-hq-booking-plan.mjs:30:98 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n\nNode.js v24.22.2\n"
+}
