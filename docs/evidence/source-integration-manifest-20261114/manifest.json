@@ -1,0 +1,904 @@
+{
+  "format_version": 1,
+  "baseline": "d98ecef49696a249757fca8fcba37b3c59df6e0b",
+  "candidate": "1c4368ea7634f38d6b44154520fa533512904be1",
+  "candidate_tree": "5ea8afa5ec594dbcadad1f3d94a2e29e596462b2",
+  "preparation_only": true,
+  "combined_candidate_tested": false,
+  "assembly": "Already one descendant chain. Future authorized checkout of exact candidate; do not reapply overlapping branch patches.",
+  "protected_pr209": {
+    "file": "services/jill-order-desk/app-home/app/styles/request-actions.css",
+    "sha256": "3880c89b25763221b309e3e5ffcfb51201a2e97bad284041c14b0d02833f1b6c",
+    "unchanged": true
+  },
+  "excluded_local_state": [
+    "primary checkout dirty Requests source and local runtime artifacts",
+    "reconciled reference worktree dirty staging helper",
+    "any uncommitted or unlisted branch changes"
+  ],
+  "commits": [
+    {
+      "sha": "f18c5ce3b42ed1315713bbb1b3fba888a026f9f7",
+      "tree": "45f49486d4ceb16418137821d0e8e496c884b854",
+      "parent": "d98ecef49696a249757fca8fcba37b3c59df6e0b",
+      "depends_on": "d98ecef49696a249757fca8fcba37b3c59df6e0b",
+      "milestone": "M0",
+      "subject": "test(hq): fix Home loader fixture clock and cover UTC boundaries",
+      "evidence_only": false,
+      "files": [
+        "scripts/test-work-hq-navigation-recovery.mjs"
+      ],
+      "patch_sha256": "5242b7491f69a71651dc3acad3de75234b0c8761555fa7575a5e82213e9f2a9e"
+    },
+    {
+      "sha": "c3c01ff0ec80d99a8348f58b0df173807032d4bd",
+      "tree": "3dc4aed71b214652736992f3b8a78e01da5ed54c",
+      "parent": "f18c5ce3b42ed1315713bbb1b3fba888a026f9f7",
+      "depends_on": "f18c5ce3b42ed1315713bbb1b3fba888a026f9f7",
+      "milestone": "M0",
+      "subject": "docs(qa): preserve M0 checkpoint and mounted Requests source evidence",
+      "evidence_only": true,
+      "files": [
+        "docs/evidence/m0-m1-20261114/MIGRATION_REVIEW.md",
+        "docs/evidence/m0-m1-20261114/README.md",
+        "docs/evidence/m0-m1-20261114/RECONCILIATION_CHECKPOINT.md",
+        "docs/evidence/m0-m1-20261114/SHA256SUMS.json",
+        "docs/evidence/m0-m1-20261114/VISUAL_REVIEW.md",
+        "docs/evidence/m0-m1-20261114/inspect-requests.mjs",
+        "docs/evidence/m0-m1-20261114/logs/check-account-hub-architecture.log.json",
+        "docs/evidence/m0-m1-20261114/logs/check-custom-order-contract.log.json",
+        "docs/evidence/m0-m1-20261114/logs/check-custom-order-ingress.log.json",
+        "docs/evidence/m0-m1-20261114/logs/check-theme-core.log.json",
+        "docs/evidence/m0-m1-20261114/logs/check-theme-settings.log.json",
+        "docs/evidence/m0-m1-20261114/logs/diff-check.log.json",
+        "docs/evidence/m0-m1-20261114/logs/home-clock-America-Los_Angeles.log.json",
+        "docs/evidence/m0-m1-20261114/logs/home-clock-America-New_York.log.json",
+        "docs/evidence/m0-m1-20261114/logs/home-clock-Pacific-Kiritimati.log.json",
+        "docs/evidence/m0-m1-20261114/logs/home-clock-UTC.log.json",
+        "docs/evidence/m0-m1-20261114/logs/home-original-baseline.log.json",
+        "docs/evidence/m0-m1-20261114/logs/hq-build.log.json",
+        "docs/evidence/m0-m1-20261114/logs/hq-typecheck.log.json",
+        "docs/evidence/m0-m1-20261114/logs/test-my-jill-presentation.log.json",
+        "docs/evidence/m0-m1-20261114/logs/test-work-contact-customer-reply-sqlite.log.json",
+        "docs/evidence/m0-m1-20261114/logs/test-work-hq-0003-recovery-readiness.log.json",
+        "docs/evidence/m0-m1-20261114/logs/test-work-hq-home-priorities.log.json",
+        "docs/evidence/m0-m1-20261114/logs/test-work-hq-inbox-0003-readiness.log.json",
+        "docs/evidence/m0-m1-20261114/logs/test-work-hq-inbox-0003-release.log.json",
+        "docs/evidence/m0-m1-20261114/logs/test-work-hq-inbox-ui.log.json",
+        "docs/evidence/m0-m1-20261114/logs/test-work-hq-request-auth-stages.log.json",
+        "docs/evidence/m0-m1-20261114/logs/test-work-hq-row-disclosure.log.json",
+        "docs/evidence/m0-m1-20261114/logs/visual-inspection-browser.log.json",
+        "docs/evidence/m0-m1-20261114/logs/visual-inspection-durable-tooling.log.json",
+        "docs/evidence/m0-m1-20261114/logs/visual-inspection-final.log.json",
+        "docs/evidence/m0-m1-20261114/logs/visual-inspection-local-libraries.log.json",
+        "docs/evidence/m0-m1-20261114/logs/visual-inspection.log.json",
+        "docs/evidence/m0-m1-20261114/preservation.json",
+        "docs/evidence/m0-m1-20261114/requests-entry.jsx",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-1440-access_denied.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-1440-collapsed.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-1440-detail-error.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-1440-empty.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-1440-expanded.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-1440-loading.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-1440-message.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-1440-source_not_connected.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-1440-source_unavailable.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-1440-status.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-390-access_denied.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-390-coarse-collapsed.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-390-coarse-expanded.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-390-coarse-message.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-390-coarse-status.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-390-collapsed.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-390-detail-error.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-390-empty.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-390-expanded.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-390-loading.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-390-message.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-390-source_not_connected.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-390-source_unavailable.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-390-status.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-768-access_denied.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-768-coarse-collapsed.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-768-coarse-expanded.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-768-coarse-message.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-768-coarse-status.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-768-collapsed.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-768-detail-error.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-768-empty.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-768-expanded.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-768-loading.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-768-message.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-768-source_not_connected.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-768-source_unavailable.png",
+        "docs/evidence/m0-m1-20261114/screenshots/requests-768-status.png",
+        "docs/evidence/m0-m1-20261114/snapshots/candidate-diff.json",
+        "docs/evidence/m0-m1-20261114/snapshots/candidate-dirty.json",
+        "docs/evidence/m0-m1-20261114/snapshots/candidate-range.json",
+        "docs/evidence/m0-m1-20261114/snapshots/final-candidate-status.json",
+        "docs/evidence/m0-m1-20261114/snapshots/final-primary-status.json",
+        "docs/evidence/m0-m1-20261114/snapshots/initial-primary-status.json",
+        "docs/evidence/m0-m1-20261114/snapshots/initial-worktrees.json",
+        "docs/evidence/m0-m1-20261114/snapshots/primary-dirty.json",
+        "docs/evidence/m0-m1-20261114/source-integrity.json",
+        "docs/evidence/m0-m1-20261114/tests.json",
+        "docs/evidence/m0-m1-20261114/visual-results.json"
+      ],
+      "patch_sha256": "be048fb72a6782ac475a9edab76dce1ae18f1776b056483f1122930c63820916"
+    },
+    {
+      "sha": "36803270093463b2540867311bda15c9066f4a51",
+      "tree": "9aa075ac9f493f95fbaa26badd9c7cdcd5ae5f8b",
+      "parent": "c3c01ff0ec80d99a8348f58b0df173807032d4bd",
+      "depends_on": "c3c01ff0ec80d99a8348f58b0df173807032d4bd",
+      "milestone": "M1",
+      "subject": "fix(hq): keep open Requests actions within their grid track",
+      "evidence_only": false,
+      "files": [
+        "scripts/test-work-hq-requests-layout.mjs",
+        "services/jill-order-desk/app-home/app/styles/inbox.css"
+      ],
+      "patch_sha256": "88e7c8b30932bbe78e960b6f35d2a9969a2371d32c51e9ff25620db2c577a7fb"
+    },
+    {
+      "sha": "983c3fda3622d521011f9ced277192a4a1c43043",
+      "tree": "1a14729de74b1f2b5fa304ffb16f1c9a2a87bf90",
+      "parent": "36803270093463b2540867311bda15c9066f4a51",
+      "depends_on": "36803270093463b2540867311bda15c9066f4a51",
+      "milestone": "M1",
+      "subject": "docs(qa): record Requests layout geometry correction and source milestone",
+      "evidence_only": true,
+      "files": [
+        "docs/evidence/m1-requests-layout-20261114/CHANGED_FILES.json",
+        "docs/evidence/m1-requests-layout-20261114/README.md",
+        "docs/evidence/m1-requests-layout-20261114/SHA256SUMS.json",
+        "docs/evidence/m1-requests-layout-20261114/TRACKER_UPDATE.md",
+        "docs/evidence/m1-requests-layout-20261114/after-run.json",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-1440-access_denied.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-1440-collapsed.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-1440-detail-error.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-1440-empty.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-1440-expanded.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-1440-loading.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-1440-message.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-1440-source_not_connected.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-1440-source_unavailable.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-1440-status.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-390-access_denied.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-390-coarse-collapsed.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-390-coarse-expanded.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-390-coarse-message.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-390-coarse-status.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-390-collapsed.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-390-detail-error.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-390-empty.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-390-expanded.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-390-loading.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-390-message.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-390-source_not_connected.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-390-source_unavailable.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-390-status.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-768-access_denied.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-768-coarse-collapsed.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-768-coarse-expanded.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-768-coarse-message.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-768-coarse-status.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-768-collapsed.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-768-detail-error.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-768-empty.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-768-expanded.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-768-loading.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-768-message.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-768-source_not_connected.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-768-source_unavailable.png",
+        "docs/evidence/m1-requests-layout-20261114/after/screenshots/requests-768-status.png",
+        "docs/evidence/m1-requests-layout-20261114/after/visual-results.json",
+        "docs/evidence/m1-requests-layout-20261114/before-run.json",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-1440-access_denied.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-1440-collapsed.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-1440-detail-error.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-1440-empty.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-1440-expanded.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-1440-loading.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-1440-message.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-1440-source_not_connected.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-1440-source_unavailable.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-1440-status.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-390-access_denied.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-390-coarse-collapsed.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-390-coarse-expanded.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-390-coarse-message.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-390-coarse-status.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-390-collapsed.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-390-detail-error.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-390-empty.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-390-expanded.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-390-loading.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-390-message.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-390-source_not_connected.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-390-source_unavailable.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-390-status.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-768-access_denied.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-768-coarse-collapsed.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-768-coarse-expanded.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-768-coarse-message.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-768-coarse-status.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-768-collapsed.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-768-detail-error.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-768-empty.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-768-expanded.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-768-loading.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-768-message.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-768-source_not_connected.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-768-source_unavailable.png",
+        "docs/evidence/m1-requests-layout-20261114/before/screenshots/requests-768-status.png",
+        "docs/evidence/m1-requests-layout-20261114/before/visual-results.json",
+        "docs/evidence/m1-requests-layout-20261114/candidate-final.json",
+        "docs/evidence/m1-requests-layout-20261114/candidate-initial.json",
+        "docs/evidence/m1-requests-layout-20261114/comparison.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/build.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/check-account-hub-architecture.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/check-custom-order-contract.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/check-custom-order-ingress.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/check-theme-core.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/check-theme-settings.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/diff-check.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/test-custom-order-account-read.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/test-custom-order-account-session.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/test-custom-order-ownership.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/test-jill-merchant-auth.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/test-my-jill-presentation.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/test-work-hq-0003-recovery-readiness.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/test-work-hq-home-priorities.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/test-work-hq-inbox-0003-readiness.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/test-work-hq-inbox-0003-release.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/test-work-hq-inbox-ui.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/test-work-hq-navigation-recovery.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/test-work-hq-request-auth-stages.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/test-work-hq-row-disclosure.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/test-work-hq-shopify-catalog-browser.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/test-work-merchant-inbox.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/test-work-message-inboxes.json",
+        "docs/evidence/m1-requests-layout-20261114/logs/typecheck.json",
+        "docs/evidence/m1-requests-layout-20261114/m0-final.json",
+        "docs/evidence/m1-requests-layout-20261114/m0-initial.json",
+        "docs/evidence/m1-requests-layout-20261114/primary-final.json",
+        "docs/evidence/m1-requests-layout-20261114/primary-initial.json",
+        "docs/evidence/m1-requests-layout-20261114/source-integrity.json",
+        "docs/evidence/m1-requests-layout-20261114/tests.json",
+        "docs/evidence/m1-requests-layout-20261114/tracker-publication.json"
+      ],
+      "patch_sha256": "e925281851a8e1128b80304c89099fbce45fb39469e93eadd6c5808acd6032db"
+    },
+    {
+      "sha": "280965d3934e13fe8d231e7866521e10af563406",
+      "tree": "57297754675526624909c64d7831f6da394a8b80",
+      "parent": "983c3fda3622d521011f9ced277192a4a1c43043",
+      "depends_on": "983c3fda3622d521011f9ced277192a4a1c43043",
+      "milestone": "M1",
+      "subject": "fix(hq): extend chevron hit area without changing Requests layout",
+      "evidence_only": false,
+      "files": [
+        "docs/evidence/m1-chevron-target-20261114/README.md",
+        "docs/evidence/m1-chevron-target-20261114/focused-test.json",
+        "docs/evidence/m1-chevron-target-20261114/visual-results.json",
+        "scripts/test-work-hq-requests-layout.mjs",
+        "services/jill-order-desk/app-home/app/styles/inbox.css"
+      ],
+      "patch_sha256": "ae9bc254513b170978e9d423ba02f83b0f67e451a36f73d623964d86e8e2cb80"
+    },
+    {
+      "sha": "0ea077f6855a36c98ef2afadd3e6362b9c21daa0",
+      "tree": "5505bb6f6a6d8ed3b741502b32ca7f7108518d86",
+      "parent": "280965d3934e13fe8d231e7866521e10af563406",
+      "depends_on": "280965d3934e13fe8d231e7866521e10af563406",
+      "milestone": "M2",
+      "subject": "fix(myjill): restore canonical Contact account read dependencies",
+      "evidence_only": false,
+      "files": [
+        "docs/DOMAIN_OWNERSHIP.md",
+        "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+        "docs/evidence/m2-contact-read-closure-20261114/README.md",
+        "docs/evidence/m2-contact-read-closure-20261114/provenance.json",
+        "docs/evidence/m2-contact-read-closure-20261114/tests.json",
+        "scripts/test-myjill-contact-transport.mjs",
+        "shared/customer-contact-thread.mjs",
+        "shared/customer-contact-tickets.mjs"
+      ],
+      "patch_sha256": "40a645eb019ef4567e75e4dcf09ff765a5a06ef890ef024345f3d5cfbf613acd"
+    },
+    {
+      "sha": "2c1870b6c64da361301a37e8b591622743b25e5a",
+      "tree": "c719cf526f9ca7e8608c192b911090d96994444e",
+      "parent": "0ea077f6855a36c98ef2afadd3e6362b9c21daa0",
+      "depends_on": "0ea077f6855a36c98ef2afadd3e6362b9c21daa0",
+      "milestone": "checkpoint/backlog",
+      "subject": "docs(plan): defer Rewards Levels and prioritize core journeys",
+      "evidence_only": true,
+      "files": [
+        "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md"
+      ],
+      "patch_sha256": "78620288cf8165bb2471cb12ad074463c38196e11725fbec6e5c77e24ee8480f"
+    },
+    {
+      "sha": "c04fab1c49f6deb09d29281e8e16c1d539ca05a7",
+      "tree": "503894ea85050e75b26497a206a637842ed8b5e5",
+      "parent": "2c1870b6c64da361301a37e8b591622743b25e5a",
+      "depends_on": "2c1870b6c64da361301a37e8b591622743b25e5a",
+      "milestone": "M3",
+      "subject": "fix(myjill): restore Contact claim and reply receipt dependencies",
+      "evidence_only": false,
+      "files": [
+        "docs/DOMAIN_OWNERSHIP.md",
+        "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+        "docs/evidence/m3-contact-receipt-dependencies-20261114/README.md",
+        "docs/evidence/m3-contact-receipt-dependencies-20261114/dependency-trace.json",
+        "docs/evidence/m3-contact-receipt-dependencies-20261114/tests.json",
+        "scripts/test-myjill-contact-draft-receipts.mjs",
+        "scripts/test-work-myjill-contact-claim.mjs",
+        "shared/customer-contact-claim.mjs",
+        "shared/customer-contact-draft-ledger.mjs"
+      ],
+      "patch_sha256": "0b92781efd04563f4032b877f986cdca8e3eae9dd6b8c5a3a2d4606d1c0100c2"
+    },
+    {
+      "sha": "d819fed6cdf61ad807f2d26afaffcd305f6b7108",
+      "tree": "1e6d34fb1908d85487ff8bf267566e8c3e23daea",
+      "parent": "c04fab1c49f6deb09d29281e8e16c1d539ca05a7",
+      "depends_on": "c04fab1c49f6deb09d29281e8e16c1d539ca05a7",
+      "milestone": "M3",
+      "subject": "feat(myjill): package isolated default-OFF Contact composition",
+      "evidence_only": false,
+      "files": [
+        "docs/DOMAIN_OWNERSHIP.md",
+        "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+        "docs/evidence/m3-contact-composition-20261114/README.md",
+        "docs/evidence/m3-contact-composition-20261114/composition-test.json",
+        "docs/evidence/m3-contact-composition-20261114/hub-guard.json",
+        "docs/evidence/m3-contact-composition-20261114/provenance.json",
+        "extensions/jill-account-dashboard/src/contact/ContactComposition.jsx",
+        "extensions/jill-account-dashboard/src/pages/ContactConversationV2.jsx",
+        "extensions/jill-account-dashboard/src/pages/ContactRequests.jsx",
+        "extensions/jill-account-dashboard/src/pages/ContactThread.jsx",
+        "scripts/test-myjill-contact-composition.mjs"
+      ],
+      "patch_sha256": "77b8ee3f9ae70bcc61d121d6d673cd9da6535947fafcc3d8771e710bfb86a409"
+    },
+    {
+      "sha": "8c4ed110e3e4d646a565ce237ba47d5b2fab348e",
+      "tree": "01198c83fc08152778317e96c4aed08eea6c9d8f",
+      "parent": "d819fed6cdf61ad807f2d26afaffcd305f6b7108",
+      "depends_on": "d819fed6cdf61ad807f2d26afaffcd305f6b7108",
+      "milestone": "M3",
+      "subject": "security(myjill): fence Contact state and callbacks by verified account",
+      "evidence_only": false,
+      "files": [
+        "docs/DOMAIN_OWNERSHIP.md",
+        "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+        "docs/evidence/m3-contact-account-scope-20261114/M4_NEXT.md",
+        "docs/evidence/m3-contact-account-scope-20261114/README.md",
+        "docs/evidence/m3-contact-account-scope-20261114/affected-guards.json",
+        "docs/evidence/m3-contact-account-scope-20261114/field-reflection-harness-result.json",
+        "docs/evidence/m3-contact-account-scope-20261114/initial-harness-result.json",
+        "docs/evidence/m3-contact-account-scope-20261114/lifecycle-test.json",
+        "docs/evidence/m3-contact-account-scope-20261114/preservation.json",
+        "extensions/jill-account-dashboard/src/contact/ContactComposition.jsx",
+        "extensions/jill-account-dashboard/src/hub/useAccountScope.mjs",
+        "extensions/jill-account-dashboard/src/pages/ContactConversationV2.jsx",
+        "extensions/jill-account-dashboard/src/pages/ContactRequests.jsx",
+        "extensions/jill-account-dashboard/src/pages/ContactThread.jsx",
+        "scripts/test-myjill-contact-composition.mjs",
+        "shared/customer-account-api.mjs",
+        "shared/myjill-account-scope.mjs"
+      ],
+      "patch_sha256": "97f4352182a98c0ca2038379f980d91021e7d9e8c201d116067e17fe9730fda3"
+    },
+    {
+      "sha": "b9e8b46253b738182762969c56246cc8cc03c802",
+      "tree": "8205b7d8cb69fed450817f71ff99e0d69adc78ef",
+      "parent": "8c4ed110e3e4d646a565ce237ba47d5b2fab348e",
+      "depends_on": "8c4ed110e3e4d646a565ce237ba47d5b2fab348e",
+      "milestone": "M4",
+      "subject": "security(myjill): whitelist public quote preview totals",
+      "evidence_only": false,
+      "files": [
+        "docs/DOMAIN_OWNERSHIP.md",
+        "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+        "docs/evidence/m4-quote-preview-boundary-20261114/README.md",
+        "docs/evidence/m4-quote-preview-boundary-20261114/after.json",
+        "docs/evidence/m4-quote-preview-boundary-20261114/before.json",
+        "docs/evidence/m4-quote-preview-boundary-20261114/changed-files.json",
+        "scripts/test-work-hq-quote-messaging-hold.mjs",
+        "shared/work-owned-quote-preview.mjs"
+      ],
+      "patch_sha256": "87da1a15de3d9302d496ab750c4adb5cc64e29b767686f32fec3528d8153ede4"
+    },
+    {
+      "sha": "13566690b65e10ee13652ba2aec12ee0c972e81c",
+      "tree": "26336d01cf866a6c420f62fadc4a97e15b8391dc",
+      "parent": "b9e8b46253b738182762969c56246cc8cc03c802",
+      "depends_on": "b9e8b46253b738182762969c56246cc8cc03c802",
+      "milestone": "M4",
+      "subject": "security(quotes): bind publication to authorized source and safe retries",
+      "evidence_only": false,
+      "files": [
+        "docs/DOMAIN_OWNERSHIP.md",
+        "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+        "docs/evidence/m4-quote-publication-20261114/README.md",
+        "docs/evidence/m4-quote-publication-20261114/changed-files.json",
+        "docs/evidence/m4-quote-publication-20261114/tests.json",
+        "package.json",
+        "scripts/test-work-quote-publication.mjs",
+        "services/jill-order-desk/app-home/scripts/test-workerd-quote-agreement-local.mjs",
+        "services/jill-order-desk/work-quote-agreement.mjs"
+      ],
+      "patch_sha256": "8b70c76ca860015efd1f3523979194d1f6e65d731404c4d311921c8fb244e364"
+    },
+    {
+      "sha": "ca1a90c2c6fe05e337326aeb9b82c40236e428f4",
+      "tree": "b27067ed66c2586dd1cf6268ee607aa307e37cb9",
+      "parent": "13566690b65e10ee13652ba2aec12ee0c972e81c",
+      "depends_on": "13566690b65e10ee13652ba2aec12ee0c972e81c",
+      "milestone": "M4",
+      "subject": "feat(quotes): bind private source proof and record customer decisions",
+      "evidence_only": false,
+      "files": [
+        "docs/DOMAIN_OWNERSHIP.md",
+        "docs/JILL_HQ_MY_JILL_CUSTOMER_HANDOFF.md",
+        "package.json",
+        "scripts/test-work-quote-source-boundary.mjs",
+        "services/jill-order-desk/app-home/scripts/test-workerd-quote-agreement-local.mjs",
+        "services/jill-order-desk/quote-proposals/0009_work_quote_agreements.sql",
+        "services/jill-order-desk/work-quote-agreement.mjs",
+        "services/jill-order-desk/work-quote-source-boundary.mjs",
+        "shared/work-owned-quote-preview.mjs"
+      ],
+      "patch_sha256": "73805c87578dd169d5a552d8ee6c596d18224162f4858e205327f4190042cb98"
+    },
+    {
+      "sha": "9478244e44ecad8c24db9c7d97167b86d706af08",
+      "tree": "1eee1ce31633676b1c1916ff30f38fc2899ff713",
+      "parent": "ca1a90c2c6fe05e337326aeb9b82c40236e428f4",
+      "depends_on": "ca1a90c2c6fe05e337326aeb9b82c40236e428f4",
+      "milestone": "M4",
+      "subject": "docs(m4): checkpoint quote source readiness and decision evidence",
+      "evidence_only": true,
+      "files": [
+        "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+        "docs/evidence/m4-quote-source-binding-20261114/README.md",
+        "docs/evidence/m4-quote-source-binding-20261114/changed-files.json",
+        "docs/evidence/m4-quote-source-binding-20261114/tests.json"
+      ],
+      "patch_sha256": "2e1ea4ce381aefea48d58c800f571abee69e703365bdbd39542716fea0a45a49"
+    },
+    {
+      "sha": "8dcd0e96432fddd6f13a5fa82a2773ccf2388e72",
+      "tree": "704f4ecbae0481171d9a752db46f2282659f650d",
+      "parent": "9478244e44ecad8c24db9c7d97167b86d706af08",
+      "depends_on": "9478244e44ecad8c24db9c7d97167b86d706af08",
+      "milestone": "M4",
+      "subject": "feat(quotes): reconcile signed decision history with HQ",
+      "evidence_only": false,
+      "files": [
+        "backend/google-apps-script/JILL_WORK_QUOTE_DECISION_HISTORY_SOURCE.gs",
+        "docs/DOMAIN_OWNERSHIP.md",
+        "docs/JILL_HQ_MY_JILL_CUSTOMER_HANDOFF.md",
+        "package.json",
+        "scripts/test-work-quote-decision-history.mjs",
+        "services/jill-order-desk/work-quote-agreement.mjs",
+        "services/jill-order-desk/work-quote-decision-history.mjs",
+        "services/jill-order-desk/work-quote-preflight-view.mjs",
+        "services/jill-order-desk/work-quote-source-boundary.mjs"
+      ],
+      "patch_sha256": "109916185a12162675fe4ecbb965f6e5ada848b39e096f4726b88a622d46f804"
+    },
+    {
+      "sha": "e3a0a8ff3c8122ffdcaeb9973ca530bf4d8b9c53",
+      "tree": "d31c52882700f4b65e74e3827f1ada46aee23820",
+      "parent": "8dcd0e96432fddd6f13a5fa82a2773ccf2388e72",
+      "depends_on": "8dcd0e96432fddd6f13a5fa82a2773ccf2388e72",
+      "milestone": "M4",
+      "subject": "docs(m4): checkpoint signed history and HQ reconciliation",
+      "evidence_only": true,
+      "files": [
+        "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+        "docs/evidence/m4-decision-history-20261114/README.md",
+        "docs/evidence/m4-decision-history-20261114/changed-files.json",
+        "docs/evidence/m4-decision-history-20261114/tests.json"
+      ],
+      "patch_sha256": "a78a39ccb4ba543c0c270d31fe20835fb70299d168b036245674fec6ecf5ca10"
+    },
+    {
+      "sha": "a23191483b7b438f1546e9398510ce60e7d22d13",
+      "tree": "08f56f34a4c844d8987871eb174ae5f43bebf973",
+      "parent": "e3a0a8ff3c8122ffdcaeb9973ca530bf4d8b9c53",
+      "depends_on": "e3a0a8ff3c8122ffdcaeb9973ca530bf4d8b9c53",
+      "milestone": "M5",
+      "subject": "feat(commerce): bind accepted draft intents to single-create guard",
+      "evidence_only": false,
+      "files": [
+        "docs/DOMAIN_OWNERSHIP.md",
+        "docs/JILL_HQ_MY_JILL_CUSTOMER_HANDOFF.md",
+        "package.json",
+        "scripts/test-work-accepted-draft-intent.mjs",
+        "services/jill-order-desk/app-home/scripts/test-workerd-quote-agreement-local.mjs",
+        "services/jill-order-desk/work-quote-agreement.mjs",
+        "services/jill-order-desk/work-quote-commerce-handoff.mjs",
+        "services/jill-order-desk/work-quote-source-boundary.mjs"
+      ],
+      "patch_sha256": "a549d039c9499e4cac3ea8e6370447520269cfedac20b9c5bb1821549f30d8f8"
+    },
+    {
+      "sha": "3e588060c00eb8ff55c34f1e3def2263da794105",
+      "tree": "6126def93f8447bea752364dac8a226720a553e2",
+      "parent": "a23191483b7b438f1546e9398510ce60e7d22d13",
+      "depends_on": "a23191483b7b438f1546e9398510ce60e7d22d13",
+      "milestone": "M5",
+      "subject": "docs(m5): checkpoint immutable draft-intent boundary evidence",
+      "evidence_only": true,
+      "files": [
+        "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+        "docs/evidence/m5-accepted-draft-intent-20261114/README.md",
+        "docs/evidence/m5-accepted-draft-intent-20261114/changed-files.json",
+        "docs/evidence/m5-accepted-draft-intent-20261114/tests.json"
+      ],
+      "patch_sha256": "66643648d4e054edb4a1400da7cb2a67eada24e89cf063480e57f8da29be33c6"
+    },
+    {
+      "sha": "f4bedb91c83e8787b5011065e895e86a445f19ce",
+      "tree": "c513fe61d164621242238a1b070b8683f41c7d49",
+      "parent": "3e588060c00eb8ff55c34f1e3def2263da794105",
+      "depends_on": "3e588060c00eb8ff55c34f1e3def2263da794105",
+      "milestone": "M5",
+      "subject": "feat(commerce): verify authenticated Draft Order readbacks",
+      "evidence_only": false,
+      "files": [
+        "backend/jill-merchant-policy.mjs",
+        "docs/DOMAIN_OWNERSHIP.md",
+        "docs/JILL_HQ_MY_JILL_CUSTOMER_HANDOFF.md",
+        "package.json",
+        "scripts/test-work-draft-order-read.mjs",
+        "services/jill-order-desk/work-draft-order-read.mjs",
+        "services/jill-order-desk/work-quote-agreement.mjs",
+        "services/jill-order-desk/work-quote-calculation.mjs",
+        "services/jill-order-desk/work-quote-commerce-handoff.mjs",
+        "services/jill-order-desk/work-quote-source-boundary.mjs"
+      ],
+      "patch_sha256": "1acc65c35f560406d914c3e817de6c6f9168a165654e4e5bcc80f6dafe41d927"
+    },
+    {
+      "sha": "9b369f5090f04bda53c527e189393a9ae89432b8",
+      "tree": "ac5630a084bb3951bb7dd1279e5caca85b707abc",
+      "parent": "f4bedb91c83e8787b5011065e895e86a445f19ce",
+      "depends_on": "f4bedb91c83e8787b5011065e895e86a445f19ce",
+      "milestone": "M5",
+      "subject": "docs(m5): checkpoint authenticated draft readback evidence",
+      "evidence_only": true,
+      "files": [
+        "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+        "docs/evidence/m5-draft-readback-20261114/README.md",
+        "docs/evidence/m5-draft-readback-20261114/changed-files.json",
+        "docs/evidence/m5-draft-readback-20261114/queries.graphql",
+        "docs/evidence/m5-draft-readback-20261114/schema-validation.json",
+        "docs/evidence/m5-draft-readback-20261114/tests.json"
+      ],
+      "patch_sha256": "7ee54885929ce926eff90b5c0780fd7ad9ef4dd7fb4ac23080093f59d4b25585"
+    },
+    {
+      "sha": "7d9044b4baf0cf89cb993dd20b1eb75348c9e35d",
+      "tree": "cdae4a6e7fad440c0c66cc162a88ecf5b56a3f53",
+      "parent": "9b369f5090f04bda53c527e189393a9ae89432b8",
+      "depends_on": "9b369f5090f04bda53c527e189393a9ae89432b8",
+      "milestone": "M5",
+      "subject": "feat(commerce): compose immutable draft create commands with dispatch off",
+      "evidence_only": false,
+      "files": [
+        "docs/DOMAIN_OWNERSHIP.md",
+        "docs/JILL_HQ_MY_JILL_CUSTOMER_HANDOFF.md",
+        "scripts/test-work-accepted-draft-intent.mjs",
+        "services/jill-order-desk/work-draft-order-create-command.mjs",
+        "services/jill-order-desk/work-quote-agreement.mjs",
+        "services/jill-order-desk/work-quote-source-boundary.mjs"
+      ],
+      "patch_sha256": "0cad8a57749e294885f195c8170c5db05d9d70519a2f3f6a777d2c5e9c6dd809"
+    },
+    {
+      "sha": "eb01aac391f2794866333619e7b6710703223709",
+      "tree": "9b8f14abe3bd3d7fb4e55354e79119ed2f86a2ac",
+      "parent": "7d9044b4baf0cf89cb993dd20b1eb75348c9e35d",
+      "depends_on": "7d9044b4baf0cf89cb993dd20b1eb75348c9e35d",
+      "milestone": "checkpoint/backlog",
+      "subject": "docs(m5): checkpoint source-only create composition and ACK evidence",
+      "evidence_only": true,
+      "files": [
+        "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+        "docs/evidence/m5-draft-create-command-20261114/README.md",
+        "docs/evidence/m5-draft-create-command-20261114/changed-files.json",
+        "docs/evidence/m5-draft-create-command-20261114/create-command.graphql",
+        "docs/evidence/m5-draft-create-command-20261114/schema-contract.graphql",
+        "docs/evidence/m5-draft-create-command-20261114/schema-validation.json",
+        "docs/evidence/m5-draft-create-command-20261114/synthetic-variables.json",
+        "docs/evidence/m5-draft-create-command-20261114/tests.json"
+      ],
+      "patch_sha256": "1e5f203f8d46356d17cb7c7ddfed48676b078faefc0a823f4adaaa841e5793ea"
+    },
+    {
+      "sha": "8b307c31525f6231b9ee2e2f78914c921eeddfab",
+      "tree": "efcf9c72ae858d50bb1972fbbabb1a15de59d451",
+      "parent": "eb01aac391f2794866333619e7b6710703223709",
+      "depends_on": "eb01aac391f2794866333619e7b6710703223709",
+      "milestone": "M5",
+      "subject": "Bind disabled draft dispatch to verified immutable claim and SDK handoff",
+      "evidence_only": false,
+      "files": [
+        "docs/DOMAIN_OWNERSHIP.md",
+        "docs/evidence/m5-dispatch-eligibility-20261114/README.md",
+        "scripts/test-work-accepted-draft-intent.mjs",
+        "services/jill-order-desk/work-draft-order-create-command.mjs",
+        "services/jill-order-desk/work-draft-order-dispatch.mjs",
+        "services/jill-order-desk/work-draft-order-read.mjs",
+        "services/jill-order-desk/work-quote-agreement.mjs",
+        "services/jill-order-desk/work-quote-source-boundary.mjs"
+      ],
+      "patch_sha256": "1979839d1bf9f3601976032184dbb4a1b7883b1f84a0154184bb4c7972c2691e"
+    },
+    {
+      "sha": "1c4368ea7634f38d6b44154520fa533512904be1",
+      "tree": "5ea8afa5ec594dbcadad1f3d94a2e29e596462b2",
+      "parent": "8b307c31525f6231b9ee2e2f78914c921eeddfab",
+      "depends_on": "8b307c31525f6231b9ee2e2f78914c921eeddfab",
+      "milestone": "M5",
+      "subject": "Read native Shopify paid-order and fulfillment facts through owned draft link",
+      "evidence_only": false,
+      "files": [
+        "backend/jill-merchant-policy.mjs",
+        "docs/DOMAIN_OWNERSHIP.md",
+        "docs/evidence/m5-dispatch-eligibility-20261114/tests.json",
+        "docs/evidence/m5-native-order-read-20261114/README.md",
+        "docs/evidence/m5-native-order-read-20261114/query.graphql",
+        "docs/evidence/m5-native-order-read-20261114/schema-validation.json",
+        "docs/evidence/m5-native-order-read-20261114/tests.json",
+        "scripts/test-work-draft-order-read.mjs",
+        "services/jill-order-desk/work-order-read.mjs",
+        "services/jill-order-desk/work-quote-agreement.mjs",
+        "services/jill-order-desk/work-quote-source-boundary.mjs"
+      ],
+      "patch_sha256": "8be3c41ec54fcf6cc1b70eba34ac6819f9887eab22763bf6862c17e55c9de846"
+    }
+  ],
+  "overlaps": [
+    {
+      "file": "backend/jill-merchant-policy.mjs",
+      "ordered_commits": [
+        "f4bedb91c83e8787b5011065e895e86a445f19ce",
+        "1c4368ea7634f38d6b44154520fa533512904be1"
+      ]
+    },
+    {
+      "file": "docs/DOMAIN_OWNERSHIP.md",
+      "ordered_commits": [
+        "0ea077f6855a36c98ef2afadd3e6362b9c21daa0",
+        "c04fab1c49f6deb09d29281e8e16c1d539ca05a7",
+        "d819fed6cdf61ad807f2d26afaffcd305f6b7108",
+        "8c4ed110e3e4d646a565ce237ba47d5b2fab348e",
+        "b9e8b46253b738182762969c56246cc8cc03c802",
+        "13566690b65e10ee13652ba2aec12ee0c972e81c",
+        "ca1a90c2c6fe05e337326aeb9b82c40236e428f4",
+        "8dcd0e96432fddd6f13a5fa82a2773ccf2388e72",
+        "a23191483b7b438f1546e9398510ce60e7d22d13",
+        "f4bedb91c83e8787b5011065e895e86a445f19ce",
+        "7d9044b4baf0cf89cb993dd20b1eb75348c9e35d",
+        "8b307c31525f6231b9ee2e2f78914c921eeddfab",
+        "1c4368ea7634f38d6b44154520fa533512904be1"
+      ]
+    },
+    {
+      "file": "docs/JILL_HQ_MY_JILL_CUSTOMER_HANDOFF.md",
+      "ordered_commits": [
+        "ca1a90c2c6fe05e337326aeb9b82c40236e428f4",
+        "8dcd0e96432fddd6f13a5fa82a2773ccf2388e72",
+        "a23191483b7b438f1546e9398510ce60e7d22d13",
+        "f4bedb91c83e8787b5011065e895e86a445f19ce",
+        "7d9044b4baf0cf89cb993dd20b1eb75348c9e35d"
+      ]
+    },
+    {
+      "file": "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+      "ordered_commits": [
+        "0ea077f6855a36c98ef2afadd3e6362b9c21daa0",
+        "2c1870b6c64da361301a37e8b591622743b25e5a",
+        "c04fab1c49f6deb09d29281e8e16c1d539ca05a7",
+        "d819fed6cdf61ad807f2d26afaffcd305f6b7108",
+        "8c4ed110e3e4d646a565ce237ba47d5b2fab348e",
+        "b9e8b46253b738182762969c56246cc8cc03c802",
+        "13566690b65e10ee13652ba2aec12ee0c972e81c",
+        "9478244e44ecad8c24db9c7d97167b86d706af08",
+        "e3a0a8ff3c8122ffdcaeb9973ca530bf4d8b9c53",
+        "3e588060c00eb8ff55c34f1e3def2263da794105",
+        "9b369f5090f04bda53c527e189393a9ae89432b8",
+        "eb01aac391f2794866333619e7b6710703223709"
+      ]
+    },
+    {
+      "file": "extensions/jill-account-dashboard/src/contact/ContactComposition.jsx",
+      "ordered_commits": [
+        "d819fed6cdf61ad807f2d26afaffcd305f6b7108",
+        "8c4ed110e3e4d646a565ce237ba47d5b2fab348e"
+      ]
+    },
+    {
+      "file": "extensions/jill-account-dashboard/src/pages/ContactConversationV2.jsx",
+      "ordered_commits": [
+        "d819fed6cdf61ad807f2d26afaffcd305f6b7108",
+        "8c4ed110e3e4d646a565ce237ba47d5b2fab348e"
+      ]
+    },
+    {
+      "file": "extensions/jill-account-dashboard/src/pages/ContactRequests.jsx",
+      "ordered_commits": [
+        "d819fed6cdf61ad807f2d26afaffcd305f6b7108",
+        "8c4ed110e3e4d646a565ce237ba47d5b2fab348e"
+      ]
+    },
+    {
+      "file": "extensions/jill-account-dashboard/src/pages/ContactThread.jsx",
+      "ordered_commits": [
+        "d819fed6cdf61ad807f2d26afaffcd305f6b7108",
+        "8c4ed110e3e4d646a565ce237ba47d5b2fab348e"
+      ]
+    },
+    {
+      "file": "package.json",
+      "ordered_commits": [
+        "13566690b65e10ee13652ba2aec12ee0c972e81c",
+        "ca1a90c2c6fe05e337326aeb9b82c40236e428f4",
+        "8dcd0e96432fddd6f13a5fa82a2773ccf2388e72",
+        "a23191483b7b438f1546e9398510ce60e7d22d13",
+        "f4bedb91c83e8787b5011065e895e86a445f19ce"
+      ]
+    },
+    {
+      "file": "scripts/test-myjill-contact-composition.mjs",
+      "ordered_commits": [
+        "d819fed6cdf61ad807f2d26afaffcd305f6b7108",
+        "8c4ed110e3e4d646a565ce237ba47d5b2fab348e"
+      ]
+    },
+    {
+      "file": "scripts/test-work-accepted-draft-intent.mjs",
+      "ordered_commits": [
+        "a23191483b7b438f1546e9398510ce60e7d22d13",
+        "7d9044b4baf0cf89cb993dd20b1eb75348c9e35d",
+        "8b307c31525f6231b9ee2e2f78914c921eeddfab"
+      ]
+    },
+    {
+      "file": "scripts/test-work-draft-order-read.mjs",
+      "ordered_commits": [
+        "f4bedb91c83e8787b5011065e895e86a445f19ce",
+        "1c4368ea7634f38d6b44154520fa533512904be1"
+      ]
+    },
+    {
+      "file": "scripts/test-work-hq-requests-layout.mjs",
+      "ordered_commits": [
+        "36803270093463b2540867311bda15c9066f4a51",
+        "280965d3934e13fe8d231e7866521e10af563406"
+      ]
+    },
+    {
+      "file": "services/jill-order-desk/app-home/app/styles/inbox.css",
+      "ordered_commits": [
+        "36803270093463b2540867311bda15c9066f4a51",
+        "280965d3934e13fe8d231e7866521e10af563406"
+      ]
+    },
+    {
+      "file": "services/jill-order-desk/app-home/scripts/test-workerd-quote-agreement-local.mjs",
+      "ordered_commits": [
+        "13566690b65e10ee13652ba2aec12ee0c972e81c",
+        "ca1a90c2c6fe05e337326aeb9b82c40236e428f4",
+        "a23191483b7b438f1546e9398510ce60e7d22d13"
+      ]
+    },
+    {
+      "file": "services/jill-order-desk/work-draft-order-create-command.mjs",
+      "ordered_commits": [
+        "7d9044b4baf0cf89cb993dd20b1eb75348c9e35d",
+        "8b307c31525f6231b9ee2e2f78914c921eeddfab"
+      ]
+    },
+    {
+      "file": "services/jill-order-desk/work-draft-order-read.mjs",
+      "ordered_commits": [
+        "f4bedb91c83e8787b5011065e895e86a445f19ce",
+        "8b307c31525f6231b9ee2e2f78914c921eeddfab"
+      ]
+    },
+    {
+      "file": "services/jill-order-desk/work-quote-agreement.mjs",
+      "ordered_commits": [
+        "13566690b65e10ee13652ba2aec12ee0c972e81c",
+        "ca1a90c2c6fe05e337326aeb9b82c40236e428f4",
+        "8dcd0e96432fddd6f13a5fa82a2773ccf2388e72",
+        "a23191483b7b438f1546e9398510ce60e7d22d13",
+        "f4bedb91c83e8787b5011065e895e86a445f19ce",
+        "7d9044b4baf0cf89cb993dd20b1eb75348c9e35d",
+        "8b307c31525f6231b9ee2e2f78914c921eeddfab",
+        "1c4368ea7634f38d6b44154520fa533512904be1"
+      ]
+    },
+    {
+      "file": "services/jill-order-desk/work-quote-commerce-handoff.mjs",
+      "ordered_commits": [
+        "a23191483b7b438f1546e9398510ce60e7d22d13",
+        "f4bedb91c83e8787b5011065e895e86a445f19ce"
+      ]
+    },
+    {
+      "file": "services/jill-order-desk/work-quote-source-boundary.mjs",
+      "ordered_commits": [
+        "ca1a90c2c6fe05e337326aeb9b82c40236e428f4",
+        "8dcd0e96432fddd6f13a5fa82a2773ccf2388e72",
+        "a23191483b7b438f1546e9398510ce60e7d22d13",
+        "f4bedb91c83e8787b5011065e895e86a445f19ce",
+        "7d9044b4baf0cf89cb993dd20b1eb75348c9e35d",
+        "8b307c31525f6231b9ee2e2f78914c921eeddfab",
+        "1c4368ea7634f38d6b44154520fa533512904be1"
+      ]
+    },
+    {
+      "file": "shared/work-owned-quote-preview.mjs",
+      "ordered_commits": [
+        "b9e8b46253b738182762969c56246cc8cc03c802",
+        "ca1a90c2c6fe05e337326aeb9b82c40236e428f4"
+      ]
+    }
+  ],
+  "evidence_indexes": [
+    "docs/evidence/m0-m1-20261114/README.md",
+    "docs/evidence/m1-chevron-target-20261114/README.md",
+    "docs/evidence/m1-requests-layout-20261114/README.md",
+    "docs/evidence/m2-contact-read-closure-20261114/README.md",
+    "docs/evidence/m3-contact-account-scope-20261114/README.md",
+    "docs/evidence/m3-contact-composition-20261114/README.md",
+    "docs/evidence/m3-contact-receipt-dependencies-20261114/README.md",
+    "docs/evidence/m4-decision-history-20261114/README.md",
+    "docs/evidence/m4-quote-preview-boundary-20261114/README.md",
+    "docs/evidence/m4-quote-publication-20261114/README.md",
+    "docs/evidence/m4-quote-source-binding-20261114/README.md",
+    "docs/evidence/m5-accepted-draft-intent-20261114/README.md",
+    "docs/evidence/m5-dispatch-eligibility-20261114/README.md",
+    "docs/evidence/m5-draft-create-command-20261114/README.md",
+    "docs/evidence/m5-draft-readback-20261114/README.md",
+    "docs/evidence/m5-native-order-read-20261114/README.md"
+  ],
+  "holds": [
+    "M0 runtime",
+    "0003 migration boundary",
+    "authenticated WORK acceptance",
+    "all provider execution and customer feature activation"
+  ],
+  "validation_prerequisites": [
+    "Node 24 with node:sqlite",
+    "locked HQ dependencies for typecheck/build",
+    "Contact fixture tools: Preact 10.27.1, linkedom 0.18.12, esbuild (see retained Contact evidence)",
+    "No provider credentials or network required for fixture tests"
+  ],
+  "independent_validation_commands": [
+    "node scripts/test-jill-order-desk-home.mjs",
+    "node scripts/test-work-hq-requests-layout.mjs",
+    "node scripts/test-myjill-contact-composition.mjs",
+    "node scripts/test-myjill-contact-draft-receipts.mjs",
+    "node scripts/test-work-quote-source-boundary.mjs",
+    "node scripts/test-work-quote-decision-history.mjs",
+    "node scripts/test-work-accepted-draft-intent.mjs",
+    "node scripts/test-work-draft-order-read.mjs",
+    "node scripts/test-jill-merchant-auth.mjs",
+    "node scripts/check-account-hub-architecture.mjs",
+    "node scripts/check-custom-order-contract.mjs",
+    "npm run typecheck --prefix services/jill-order-desk/app-home",
+    "npm run build --prefix services/jill-order-desk/app-home"
+  ],
+  "validation_note": "Plan only; reuse retained package evidence. A future authorized integration candidate requires affected contract/guard checks. Existing 0003 failure is a separate HOLD, never bypassed."
+}

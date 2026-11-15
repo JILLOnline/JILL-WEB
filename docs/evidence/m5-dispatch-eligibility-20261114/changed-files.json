@@ -1,0 +1,13 @@
+{
+  "source_commit": "8b307c31525f6231b9ee2e2f78914c921eeddfab",
+  "files": [
+    "docs/DOMAIN_OWNERSHIP.md",
+    "docs/evidence/m5-dispatch-eligibility-20261114/README.md",
+    "scripts/test-work-accepted-draft-intent.mjs",
+    "services/jill-order-desk/work-draft-order-create-command.mjs",
+    "services/jill-order-desk/work-draft-order-dispatch.mjs",
+    "services/jill-order-desk/work-draft-order-read.mjs",
+    "services/jill-order-desk/work-quote-agreement.mjs",
+    "services/jill-order-desk/work-quote-source-boundary.mjs"
+  ]
+}

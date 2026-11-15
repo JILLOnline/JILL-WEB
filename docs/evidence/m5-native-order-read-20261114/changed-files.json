@@ -1,0 +1,16 @@
+{
+  "source_commit": "1c4368ea7634f38d6b44154520fa533512904be1",
+  "files": [
+    "backend/jill-merchant-policy.mjs",
+    "docs/DOMAIN_OWNERSHIP.md",
+    "docs/evidence/m5-dispatch-eligibility-20261114/tests.json",
+    "docs/evidence/m5-native-order-read-20261114/README.md",
+    "docs/evidence/m5-native-order-read-20261114/query.graphql",
+    "docs/evidence/m5-native-order-read-20261114/schema-validation.json",
+    "docs/evidence/m5-native-order-read-20261114/tests.json",
+    "scripts/test-work-draft-order-read.mjs",
+    "services/jill-order-desk/work-order-read.mjs",
+    "services/jill-order-desk/work-quote-agreement.mjs",
+    "services/jill-order-desk/work-quote-source-boundary.mjs"
+  ]
+}
