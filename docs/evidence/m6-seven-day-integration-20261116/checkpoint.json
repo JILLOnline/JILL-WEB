@@ -1,0 +1,28 @@
+{
+  "source_commit": "a41585cb30905641009f517a5aa07b3a5d33bd03",
+  "source_tree": "d930d74fe03f84f8166dc3134a0d35464ab4a88f",
+  "exact_source_parent": "04f55c30ad519fbc8a4a1c24fe8ea84f977d7c94",
+  "status": "seven-day expiry SOURCE READY; M6 local SOURCE INTEGRATED through this checkpoint",
+  "integrated_pass": "PASS first run; integrated.json",
+  "domain_guard": "PASS domain-guard.txt",
+  "boundary_assertions": [
+    "new claim at expiry-1ms accepted",
+    "new claim at expiry denied",
+    "original server issuance/deadline immutable on retry",
+    "expired inquiry retained and HQ-readable without granting ownership",
+    "failed booking commit leaves calendar empty",
+    "one committed booking appears once on retry"
+  ],
+  "prior_unchanged_evidence_reused": true,
+  "remaining": [
+    "runtime/schema/provider commissioning and authenticated WORK acceptance",
+    "M6 reschedule/cancel/release audit source boundary",
+    "separate native event-service pricing mapping"
+  ],
+  "holds": [
+    "booking/provider/autopay/financial execution OFF",
+    "Contact OFF",
+    "M0/WORK/0003 HOLD",
+    "Rewards v13 protected; Levels deferred"
+  ]
+}
