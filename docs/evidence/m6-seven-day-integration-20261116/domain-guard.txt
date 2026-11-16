@@ -1,0 +1,1 @@
+JILL Custom Order contract guard passed: API v1 supports stable native-variant allocation and closed request/response schemas.

@@ -1,0 +1,53 @@
+// One integrated LOCAL pass on the requested M6 checkpoint. No provider reads/writes.
+import assert from 'node:assert/strict';
+import {mkdirSync,mkdtempSync} from 'node:fs';
+import {createEventIntakeFixture,EVENT_FIXTURE_NOW} from './fixtures/event-intake.mjs';
+import {WORK_EVENT_GUEST_CLAIM_TTL_MS,exchangeWorkEventInquiry,workEventQuoteSource} from '../backend/work-event-intake.mjs';
+import {eventFixture,seedAgreement,optionsFor,uuid} from './fixtures/event-booking.mjs';
+import {sqliteD1,install} from './fixtures/booking-d1.mjs';
+import {seedHQResources,session as merchantSession} from './test-work-hq-booking-resources.mjs';
+import {createHQWorkBookingStorage,readHQWorkBookingResourcePlan,reviewHQWorkBookingResourcePlan} from '../services/jill-order-desk/work-event-resources.mjs';
+import {recordAuthenticatedWorkAgreementAction,readAuthenticatedWorkEventAgreementDocument} from '../services/jill-order-desk/work-quote-source-boundary.mjs';
+import {readAcceptedWorkQuoteForDraft,createWorkEventAgreementEvidenceTransport,readWorkEventAgreementEvidence} from '../services/jill-order-desk/work-quote-agreement.mjs';
+import {prepareWorkEventBookingCommand,reserveWorkEventBooking,readWorkEventBookingCalendar,confirmAuthorizedWorkEventBooking} from '../services/jill-order-desk/work-event-booking.mjs';
+import {prepareWorkEventPaymentTerms,createWorkEventPaymentGate} from '../services/jill-order-desk/work-event-payment.mjs';
+import {readAuthorizedWorkOrder,WORK_ORDER_PAYMENT_READ} from '../services/jill-order-desk/work-order-read.mjs';
+import {WORK_QUOTE_SHOP_QUERY} from '../services/jill-order-desk/work-quote-calculation.mjs';
+import {workDraftOrderCorrelation} from '../services/jill-order-desk/work-quote-commerce-handoff.mjs';
+import {rawDraft} from './fixtures/work-commerce.mjs';
+// Affected intake/auth/failure contract once; unchanged payment/D1 suites reused.
+await import('./test-work-event-intake.mjs');await import('./test-work-event-expiry.mjs');
+const intake=createEventIntakeFixture(),now=()=>intake.clock,issued=EVENT_FIXTURE_NOW,expiry=issued+WORK_EVENT_GUEST_CLAIM_TTL_MS;
+const event=eventFixture(21),input={...event.inquiry,requested:Object.fromEntries(['start_at','end_at','time_zone'].map(k=>[k,event.inquiry.requested[k]]))};
+assert.equal(WORK_EVENT_GUEST_CLAIM_TTL_MS,604800000);assert.equal((await intake.submit(21,{inquiry:input})).state,'received');assert.equal((await intake.submit(22)).state,'received');
+const rawIndex=Array.from(intake.sheets.Submissions.rows[0]).indexOf('raw_payload');const original=intake.sheets.Submissions.rows[1][rawIndex],stored=JSON.parse(original);
+assert.equal(stored.intake.issued_at_ms,issued);assert.equal(stored.intake.expires_at_ms,expiry);assert.equal(Date.parse(stored.submitted_at),issued);
+intake.clock=issued+3600000;assert.equal((await intake.submit(21,{inquiry:input})).state,'received');assert.equal(intake.sheets.Submissions.rows[1][rawIndex],original,'submission retry cannot change issuance/deadline');
+intake.clock=expiry-1;assert.equal((await intake.claim(21,intake.A)).state,'claimed','new claim just before cutoff');
+const before=intake.count();intake.clock=expiry;assert.equal((await intake.claim(22,intake.A)).state,'claim_unverified','new claim exactly at cutoff');assert.deepEqual(intake.count(),before,'expired claim cannot append owner or claim receipt');assert.equal((await intake.claim(21,intake.A)).state,'claimed','committed exact-operation readback is not a new claim');assert.equal((await intake.claim(21,intake.B,uuid(999))).state,'claim_unverified');assert.equal(intake.sheets.Submissions.rows[1][rawIndex],original);assert.equal(intake.sheets.Submissions.rows.length-1,2,'both inquiries survive expiry');
+mkdirSync('node_modules/.m6-integration-fixtures',{recursive:true});const folder=mkdtempSync('node_modules/.m6-integration-fixtures/run-'),d1=sqliteD1(folder+'/source.sqlite');await install(d1.client);
+await d1.client.prepare('INSERT INTO jill_merchant_authority VALUES (?,?,?,?,?,?)').bind(intake.SHOP,'WORK',intake.APP,'123','fixture',1).run();const session={...merchantSession(),expires:new Date('2030-01-01T00:00:00Z')};session.onlineAccessInfo={...session.onlineAccessInfo,associated_user_scope:'read_draft_orders,read_orders,read_customers,read_products'};const authenticate={admin:async()=>({session})};
+const merchantRead={...intake.base,action:'read',merchant:true,request:new Request('https://synthetic.invalid/merchant'),authenticate,db:d1.client,requestId:intake.inquiry(22).request_id,operationId:uuid(90001)};
+const expiredInquiry=await exchangeWorkEventInquiry(merchantRead);assert.equal(expiredInquiry.state,'present');assert.equal(expiredInquiry.owner_customer_gid,null);assert.equal(expiredInquiry.inquiry.request_id,intake.inquiry(22).request_id);assert.equal((await intake.read(22,intake.A)).state,'unavailable','expiry does not grant ownership from contact details');
+const proof=await intake.read(21,intake.A),mapped=workEventQuoteSource(proof,{nowMs:now()});assert.equal(mapped.submissionId,event.inquiry.request_id);assert.equal(proof.record_sha256,intake.context.jillCustomOrderOwnerHash_(original));
+await seedAgreement({db:d1.client,transaction:async fn=>fn()},event,{clock:now(),proof});await seedHQResources(d1.client,{now});
+const storage=createHQWorkBookingStorage({enabled:true,db:d1.client,now}),options=await optionsFor({db:d1.client},event,{storage,now,eventProof:proof});
+const hq={...options,enabled:true,db:d1.client,session},preview=await readHQWorkBookingResourcePlan(hq);assert.equal((await reviewHQWorkBookingResourcePlan({...hq,planOperationId:uuid(90002),expectedPlanRevision:0,expectedReviews:preview.current_reviews,expiresAtMs:now()+1800000})).state,'verified');
+const expected=()=>readAcceptedWorkQuoteForDraft({db:d1.client,submissionId:event.inquiry.request_id,revision:1,operationId:event.acceptanceOperationId,readAuthorizedSource:async()=>mapped.source,nowMs:now()});let accepted=await expected();
+const actor={...intake.base,request:new Request('https://synthetic.invalid/merchant'),authenticate,db:d1.client,operationId:uuid(90003)},customer={enabled:true,request:intake.request(intake.A,{proxy:false}),appSecret:intake.appSecret,db:d1.client,submissionId:event.inquiry.request_id,sourceRevision:proof.source_revision,binding:{requestKind:'event_service',eventAdapter:actor},now,makeNonce:intake.base.makeNonce};
+const document=await readAuthenticatedWorkEventAgreementDocument(customer);assert.equal((await recordAuthenticatedWorkAgreementAction({...customer,action:'sign',operationId:uuid(90004),documentHash:document.document_sha256})).state,'recorded');
+const producer=createWorkEventAgreementEvidenceTransport({enabled:true,storage,secret:intake.secret,readAuthorizedSource:async()=>mapped.source,now});const readSignature=({binding})=>readWorkEventAgreementEvidence({kind:'event_signature',binding,secret:intake.secret,transport:producer,now});
+const draft='gid://shopify/DraftOrder/21',order='gid://shopify/Order/21';d1.sql.prepare("UPDATE jill_work_commerce_intents SET state='draft_linked',draft_gid=?").run(draft);d1.sql.prepare('INSERT INTO jill_work_commerce_links VALUES (?,?,?,?,?)').run(intake.SHOP,event.inquiry.request_id,draft,order,accepted.hash);accepted=await expected();
+const command=prepareWorkEventBookingCommand(options,accepted,'123'),terms=prepareWorkEventPaymentTerms({accepted,command});let paid=terms.terms.deposit_cents;
+const bag=n=>({shopMoney:{amount:(n/100).toFixed(2),currencyCode:'USD'},presentmentMoney:{amount:(n/100).toFixed(2),currencyCode:'USD'}});
+const readPayment=()=>readAuthorizedWorkOrder({enabled:true,includePaymentAmounts:true,db:d1.client,readExpected:expected,now,request:new Request('https://synthetic.invalid/admin'),authenticate:{admin:async()=>({session,admin:{graphql:async query=>{
+ assert(!/\bmutation\b/.test(query));const identity={shop:{myshopifyDomain:intake.SHOP,currencyCode:'USD'},currentAppInstallation:{app:{apiKey:intake.APP}}};if(query===WORK_QUOTE_SHOP_QUERY)return Response.json({data:identity});assert.equal(query,WORK_ORDER_PAYMENT_READ);const stamp=workDraftOrderCorrelation({accepted});
+ return Response.json({data:{...identity,draftOrder:{id:draft,customer:{id:intake.A},tags:[stamp.tag],customAttributes:stamp.customAttributes,order:{id:order,customer:{id:intake.A},currencyCode:'USD',cancelledAt:null,displayFinancialStatus:paid===terms.terms.total_cents?'PAID':'PARTIALLY_PAID',displayFulfillmentStatus:'UNFULFILLED',originalTotalPriceSet:bag(terms.terms.total_cents),currentTotalPriceSet:bag(terms.terms.total_cents),netPaymentSet:bag(paid),totalOutstandingSet:bag(terms.terms.total_cents-paid),updatedAt:new Date(now()).toISOString(),lineItems:{nodes:rawDraft.lineItems.nodes.map((l,i)=>({...l,id:'gid://shopify/LineItem/'+(i+1)})),pageInfo:{hasNextPage:false}},fulfillments:[]}}}});
+ }}})} });
+options.verifyConfirmationGate=createWorkEventPaymentGate({session,eventProof:proof,readPayment,readSignature,now});
+const calendar=()=>readWorkEventBookingCalendar({storage,authorize:options.authorize});assert.equal((await calendar()).events.length,0,'inquiry/accepted/signed/paid and reviewed plan are not bookings');
+// Receipt failure after staging a booking must leave no calendar/reservation.
+d1.state.failReceipt=true;assert.equal((await reserveWorkEventBooking(options)).state,'unavailable');assert.equal((await calendar()).events.length,0);assert.equal(d1.sql.prepare('SELECT count(*) n FROM jill_work_event_allocations').get().n,0);
+const committed=await reserveWorkEventBooking(options);assert.equal(committed.state,'confirmed');assert.equal((await calendar()).events.length,1);assert.equal((await reserveWorkEventBooking(options)).retry,true);assert.equal((await calendar()).events.length,1,'same-operation retry cannot duplicate calendar');assert.equal((await confirmAuthorizedWorkEventBooking({enabled:true,db:d1.client,session})).state,'permission_denied');
+assert.equal(d1.sql.prepare('SELECT count(*) n FROM jill_work_booking_commit_guards').get().n,0);assert.equal(intake.sheets.Submissions.rows[1][rawIndex],original,'full M6 journey never renews the original deadline');d1.sql.close();
+console.log('PASS integrated M6 from 04f55c30: actual signed Google intake/claim just before and exactly at server-issued seven-day expiry; unchanged retry deadline and surviving expired inquiry; real ownership → immutable agreement → reviewed plan → explicit signature producer/readback → mock native payment → atomic reservation/rollback/retry → confirmed-only calendar. All provider/booking/autopay execution OFF; no remote operations.');

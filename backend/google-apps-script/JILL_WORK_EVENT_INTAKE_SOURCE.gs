@@ -6,7 +6,7 @@
 function jillWorkEventInquiry_(request) {
  const p=request||{},props=PropertiesService.getScriptProperties();
  if(JILL_REWARDS_RUNTIME!=='WORK'||JILL_CUSTOM_ORDER_SANDBOX!==true||props.getProperty('JILL_WORK_EVENT_INTAKE_ENABLED')!=='true')return null;
- const secret=String(props.getProperty('JILL_CUSTOM_ORDER_GATEWAY_SECRET')||''),now=Date.now();
+ const secret=String(props.getProperty('JILL_CUSTOM_ORDER_GATEWAY_SECRET')||''),now=Date.now(),claimTtlMs=7*24*60*60*1000;
  const fields=['action','mode','shop','request_id','operation_id','actor','customer_gid','payload_json','claim_sha256','claim_ttl_ms','timestamp','nonce'];
  const hex=function(bytes){return bytes.map(function(v){return ('0'+((v+256)%256).toString(16)).slice(-2);}).join('');};
  const mac=function(domain,value,keys){return hex(Utilities.computeHmacSha256Signature(domain+'\n'+JSON.stringify(keys.map(function(k){return value[k];})),secret));};
@@ -20,7 +20,7 @@ function jillWorkEventInquiry_(request) {
   (p.action==='submit'&&p.actor==='merchant')||
   typeof p.payload_json!=='string'||p.payload_json.length>12000||
   (p.action==='read'?p.claim_sha256!=='':!/^[a-f0-9]{64}$/.test(p.claim_sha256||''))||
-  !Number.isSafeInteger(p.claim_ttl_ms)||(p.action==='submit'?p.claim_ttl_ms<1:p.claim_ttl_ms!==0)||
+  !Number.isSafeInteger(p.claim_ttl_ms)||(p.action==='submit'?p.claim_ttl_ms!==claimTtlMs:p.claim_ttl_ms!==0)||
   !Number.isSafeInteger(p.timestamp)||Math.abs(now-p.timestamp)>120000||!/^[A-Za-z0-9_-]{32}$/.test(p.nonce||'')||
   !constantTimeEqual_(p.signature,mac('jill_work_event_command_v1',p,fields)))return null;
  const result=function(state,record,history,owner,revision){
@@ -63,8 +63,9 @@ function jillWorkEventInquiry_(request) {
    if(record&&(record.intake.input_sha256!==inputHash||record.intake.claim_sha256!==p.claim_sha256||record.intake.owner_gid!==p.customer_gid||record.intake.operation_id!==p.operation_id))return result('conflicting');
    if(!record&&p.mode==='receipt')return result('missing');
    if(!record){
-    record={version:1,operation:'event_service.submit',submission_id:p.request_id,submitted_at:new Date(now).toISOString(),request:input,
-     intake:{operation_id:p.operation_id,input_sha256:inputHash,claim_sha256:p.claim_sha256,expires_at_ms:now+p.claim_ttl_ms,owner_gid:p.customer_gid}};
+    const issuedAtMs=Date.now(); // Authoritative issuance after acquiring the source lock.
+    record={version:1,operation:'event_service.submit',submission_id:p.request_id,submitted_at:new Date(issuedAtMs).toISOString(),request:input,
+     intake:{operation_id:p.operation_id,input_sha256:inputHash,claim_sha256:p.claim_sha256,issued_at_ms:issuedAtMs,expires_at_ms:issuedAtMs+claimTtlMs,owner_gid:p.customer_gid}};
     const raw=JSON.stringify(record);
     saveSubmission_(intake,{submission_id:p.request_id,submitted_at:record.submitted_at,raw_payload:raw,source:'JILL event service',status:'received',name:input.contact.name,email:input.contact.email});
    }
@@ -92,20 +93,25 @@ function jillWorkEventInquiry_(request) {
    return result('present',record,history,owner?.gid,history.length);
   }
   if(record.intake.owner_gid||!constantTimeEqual_(p.claim_sha256,record.intake.claim_sha256))return result('claim_unverified');
+  // No source row is rewritten on retry or expiry. Preserve an older shorter
+  // deadline; legacy server submitted_at is the issuance proof when needed.
+  const submittedAt=Date.parse(record.submitted_at),issuedAt=record.intake.issued_at_ms===undefined?submittedAt:record.intake.issued_at_ms;
+  if(!Number.isSafeInteger(issuedAt)||issuedAt!==submittedAt||!Number.isSafeInteger(record.intake.expires_at_ms)||record.intake.expires_at_ms<=issuedAt)return result('claim_unverified');
+  const deadline=Math.min(record.intake.expires_at_ms,issuedAt+claimTtlMs),claimAtMs=Date.now();
   const claims=history.filter(function(e){return e.source==='event_guest_claim_v1';});
   if(claims.length>1)return result('conflicting');
   if(claims.length){
    const prior=claims[0],info=JSON.parse(prior.internal_note);
    if(prior.event_id!==p.operation_id||info.customer_gid!==p.customer_gid||info.claim_sha256!==p.claim_sha256)return result('claim_unverified');
-   const occurred=Date.parse(prior.occurred_at);if(!Number.isFinite(occurred)||occurred>=record.intake.expires_at_ms)return result('claim_unverified');
+   const occurred=Date.parse(prior.occurred_at);if(!Number.isFinite(occurred)||occurred<issuedAt||occurred>=deadline)return result('claim_unverified');
   }else{
-   if(owner||now>=record.intake.expires_at_ms)return result('claim_unverified');
+   if(owner||claimAtMs>=deadline)return result('claim_unverified');
    if(p.mode==='receipt')return result('missing');
    if(history.length>=100)return result('unavailable');
    // Persist exact claim receipt BEFORE ownership attachment. If the second
    // write is interrupted, only this account/operation may complete it.
    jillCustomOrderAppendEvent_(events,{event_id:p.operation_id,submission_id:p.request_id,revision:history.length+1,customer_status:history[history.length-1].customer_status,internal_status:history[history.length-1].internal_status,
-    public_note:'',internal_note:JSON.stringify({version:1,kind:'event_guest_claim',customer_gid:p.customer_gid,claim_sha256:p.claim_sha256}),evidence_ref:'',actor:'shopify:WORK:customer:'+p.customer_gid.split('/').pop(),occurred_at:new Date(now).toISOString(),source:'event_guest_claim_v1'});
+    public_note:'',internal_note:JSON.stringify({version:1,kind:'event_guest_claim',customer_gid:p.customer_gid,claim_sha256:p.claim_sha256}),evidence_ref:'',actor:'shopify:WORK:customer:'+p.customer_gid.split('/').pop(),occurred_at:new Date(claimAtMs).toISOString(),source:'event_guest_claim_v1'});
    history=jillCustomOrderEventsFor_(events,p.request_id);
   }
   if(owner&&owner.gid!==p.customer_gid)return result('claim_unverified');

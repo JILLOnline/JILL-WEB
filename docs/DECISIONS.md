@@ -461,3 +461,8 @@ Use 50% of signed final payable total with half cents rounded up; exact remainde
 ## 2026-11-15 — explicit agreement signing and separate consent source actions
 
 Owner authorized receipt producers within the existing immutable agreement authority. Accept is not a signature or autopay opt-in. Reuse verified Customer Account ownership; exact request owner is the supported signer, with authority and server timestamp recorded. Consent is separate and exact to amount/currency/charge date/revision; method references require server verification, and revocation invalidates the active consent without deleting audit. Append-only agreement receipts share guarded D1 semantics and existing signed evidence readers. No route, schema deployment, provider/autopay/booking execution or customer communications authorized. Guest expiry and M0/WORK/0003 holds remain.
+
+
+## Approved seven-day guest expiry and integrated local M6 checkpoint
+
+Owner approved a seven-day event guest claim window from original server issuance, rejecting new claims at/after cutoff and preserving the original deadline on retries. Keep the existing exact-inquiry proof and verified account boundary. Recovering a durably completed exact operation is receipt recovery, not a new ownership claim or renewal. Expired inquiries remain canonical records for authorized HQ readback. Integrated source verification starts directly at 04f55c30 and reuses unchanged payment/resource/D1 evidence. Booking/provider/autopay execution OFF, WORK/0003 HOLD; no runtime commissioning or active migrations authorized.

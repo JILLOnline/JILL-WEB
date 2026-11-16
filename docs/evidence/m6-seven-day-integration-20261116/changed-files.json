@@ -1,0 +1,28 @@
+{
+  "requested_source_parent": "04f55c30ad519fbc8a4a1c24fe8ea84f977d7c94",
+  "changed_files": [
+    "backend/google-apps-script/JILL_WORK_EVENT_INTAKE_SOURCE.gs",
+    "backend/work-event-intake.mjs",
+    "docs/DECISIONS.md",
+    "docs/DOMAIN_OWNERSHIP.md",
+    "docs/EVENT_BOOKING_PAYMENT_POLICY.md",
+    "docs/EVENT_SERVICE_DOMAIN_CONTRACT.md",
+    "docs/FEATURE_CONTRACTS.md",
+    "docs/LOCAL_SOURCE_INTEGRATION_PLAN.md",
+    "docs/evidence/m6-seven-day-integration-20261116/README.md",
+    "docs/evidence/m6-seven-day-integration-20261116/changed-files.json",
+    "docs/evidence/m6-seven-day-integration-20261116/domain-guard.txt",
+    "docs/evidence/m6-seven-day-integration-20261116/integrated.json",
+    "scripts/fixtures/event-booking.mjs",
+    "scripts/fixtures/event-intake.mjs",
+    "scripts/test-work-event-expiry.mjs",
+    "scripts/test-work-event-intake.mjs",
+    "scripts/test-work-m6-integrated.mjs"
+  ],
+  "integrated_command": "node scripts/test-work-m6-integrated.mjs",
+  "integrated_exit_code": 0,
+  "prior_unchanged_evidence_reused": true,
+  "active_migrations_changed": false,
+  "Contact_shared_claim_primitive_changed": false,
+  "execution": "OFF"
+}

@@ -52,8 +52,8 @@ export function openBookingStore(path,{initialize=false}={}){
   catch(error){if(!committed)sqlite.exec('ROLLBACK');throw error;}
  }};return store;
 }
-export async function seedAgreement(store,event,{clock=NOW}={}){
- const proof=await proofFor(event,clock),source=workEventQuoteSource(proof,{nowMs:clock}).source,t=priceFixture.terms;
+export async function seedAgreement(store,event,{clock=NOW,proof}={}){
+ const source=workEventQuoteSource(proof??await proofFor(event,clock),{nowMs:clock}).source,t=priceFixture.terms;
  const calculation={shop:SHOP,customer_gid:A,currency:'USD',calculated_at_ms:clock,input_sha256:t.calculation_input_sha256,address_sha256:t.address_sha256,address:t.address,shipping_title:t.shipping_title,fulfillment:t.fulfillment,lines:t.lines,shipping_cents:t.totals.shipping_cents,tax_cents:t.totals.tax_cents,discount_cents:t.totals.discount_cents,total_cents:t.totals.total_cents,reward:t.reward};
  const frozen=freezeWorkQuote({submissionId:event.inquiry.request_id,revision:1,source,calculation,expiresAtMs:clock+3600000,nowMs:clock,staffId:'123'});
  await store.transaction(async()=>{
@@ -64,4 +64,4 @@ export async function seedAgreement(store,event,{clock=NOW}={}){
 export const authorize=async()=>({allowed:true,staffId:'123'});
 // Deliberately synthetic opaque future-policy proof, NOT a chosen paid/deposit rule.
 export const gate=async({command})=>({state:'verified',receipt_sha256:sha('synthetic policy fixture '+command.agreement_hash),request_id:command.request_id,agreement_revision:command.agreement_revision,agreement_hash:command.agreement_hash,staff_id:command.staff_id});
-export async function optionsFor(store,event,extra={}){return {storage:store,authorize,verifyConfirmationGate:gate,eventProof:await proofFor(event,extra.now?extra.now():NOW),agreementRevision:1,acceptanceOperationId:event.acceptanceOperationId,bookingId:'jill:booking:'+uuid(10000+Number(event.inquiry.operation_id.slice(-12))),operationId:uuid(20000+Number(event.inquiry.operation_id.slice(-12))),venueId:'venue:a',setupMs:0,teardownMs:0,needs:[{resource_id:'crew:one',quantity:1},{resource_id:'venue:a',quantity:1}],now:()=>NOW,...extra};}
+export async function optionsFor(store,event,extra={}){return {storage:store,authorize,verifyConfirmationGate:gate,eventProof:extra.eventProof??await proofFor(event,extra.now?extra.now():NOW),agreementRevision:1,acceptanceOperationId:event.acceptanceOperationId,bookingId:'jill:booking:'+uuid(10000+Number(event.inquiry.operation_id.slice(-12))),operationId:uuid(20000+Number(event.inquiry.operation_id.slice(-12))),venueId:'venue:a',setupMs:0,teardownMs:0,needs:[{resource_id:'crew:one',quantity:1},{resource_id:'venue:a',quantity:1}],now:()=>NOW,...extra};}

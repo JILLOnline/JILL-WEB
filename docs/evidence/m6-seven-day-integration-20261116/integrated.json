@@ -1,0 +1,6 @@
+{
+  "command": "node scripts/test-work-m6-integrated.mjs",
+  "exit_code": 0,
+  "stdout": "PASS event-service intake + exact-inquiry guest binding: date/IANA/offset/DST/venue/service validation; existing signed Google request/owner/history ledgers; immutable same-op retries and readback; account A/B, expired/replayed/competing claims, partial writes and lost responses; unchanged source hash/ID into canonical Quote Studio; no calendar, booking, provider or financial execution.\nPASS expired guest app-proxy authentication after asynchronous rate limiting denies before source transport.\nPASS integrated M6 from 04f55c30: actual signed Google intake/claim just before and exactly at server-issued seven-day expiry; unchanged retry deadline and surviving expired inquiry; real ownership \u2192 immutable agreement \u2192 reviewed plan \u2192 explicit signature producer/readback \u2192 mock native payment \u2192 atomic reservation/rollback/retry \u2192 confirmed-only calendar. All provider/booking/autopay execution OFF; no remote operations.\n",
+  "stderr": ""
+}

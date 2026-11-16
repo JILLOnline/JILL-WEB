@@ -4,9 +4,10 @@ import {createHash,createHmac,randomBytes} from 'node:crypto';
 import {verifyShopifyAppProxyRequest} from './shopify-work-app-proxy-auth.mjs';
 import {verifyWorkCustomerAccountSession} from './customer-account-work-session.mjs';
 import {readWorkMerchantPermission} from '../services/jill-order-desk/merchant-access.mjs';
-import {workRequestClaimDigest,sameWorkClaimDigest,WORK_REQUEST_CLAIM_MAX_AGE_MS} from './work-request-claim.mjs';
+import {workRequestClaimDigest,sameWorkClaimDigest} from './work-request-claim.mjs';
 const SHOP='jill-work.myshopify.com',UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const ID=/^jill:event:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+export const WORK_EVENT_GUEST_CLAIM_TTL_MS=7*24*60*60*1000;
 const SERVICES=Object.freeze(['planning','balloons','backdrops','table_styling','centerpieces','installation','teardown','personalized_product_extras']);
 const deny=()=>{throw Error('event_request_unverified');};
 const plain=x=>x&&Object.getPrototypeOf(x)===Object.prototype;
@@ -68,7 +69,7 @@ export async function exchangeWorkEventInquiry(options={}){
  const {action,now=Date.now,makeNonce=()=>randomBytes(24).toString('base64url'),secret,transport,rateLimit}=options;
  if(!['submit','claim','read'].includes(action)||typeof secret!=='string'||secret.length<32||typeof transport!=='function'||typeof rateLimit!=='function')return held('source_unavailable');
  try{
-  if(action==='submit'&&(!Number.isSafeInteger(options.claimTtlMs)||options.claimTtlMs<1||options.claimTtlMs>WORK_REQUEST_CLAIM_MAX_AGE_MS))return held('claim_expiry_policy_required');
+  if(action==='submit'&&options.claimTtlMs!==undefined&&options.claimTtlMs!==WORK_EVENT_GUEST_CLAIM_TTL_MS)return held('claim_expiry_policy_mismatch');
   const ctx=await context(options,action);await ctx.verify();
   if(await rateLimit({shop:SHOP,customer:ctx.customer||null})!==true)return held('rate_limited');await ctx.verify();
   const event=action==='submit'?normalizeWorkEventInquiry(options.inquiry):null;
@@ -77,7 +78,7 @@ export async function exchangeWorkEventInquiry(options={}){
   const digest=action==='read'?'':workRequestClaimDigest(options.claimToken,{requestId:id,domain:'jill_work_event_claim_v1'});
   const payload=event?JSON.stringify(event):'',inputHash=event?sha(payload):null;
   const send=async mode=>{
-   await ctx.verify();const packet={action,mode,shop:SHOP,request_id:id,operation_id:op,actor:ctx.actor,customer_gid:ctx.customer,payload_json:payload,claim_sha256:digest,claim_ttl_ms:action==='submit'?options.claimTtlMs:0,timestamp:now(),nonce:makeNonce()};
+   await ctx.verify();const packet={action,mode,shop:SHOP,request_id:id,operation_id:op,actor:ctx.actor,customer_gid:ctx.customer,payload_json:payload,claim_sha256:digest,claim_ttl_ms:action==='submit'?WORK_EVENT_GUEST_CLAIM_TTL_MS:0,timestamp:now(),nonce:makeNonce()};
    if(!Number.isSafeInteger(packet.timestamp)||!/^[A-Za-z0-9_-]{32}$/.test(packet.nonce))deny();
    const signed=Object.freeze({...packet,signature:sign('jill_work_event_command_v1',packet,COMMAND_FIELDS,secret)});
    const response=await transport(signed);await ctx.verify();

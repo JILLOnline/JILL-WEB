@@ -411,3 +411,8 @@ Owner approved half-cent-up 50% deposit, exact remainder, and balance due at ven
 ### Explicit agreement signature and one-time consent receipts (SOURCE)
 
 Signing is an explicit authenticated action within the existing agreement flow, separate from Accept. The exact request owner signs the server-computed immutable document fingerprint; receipt records verified signer/authority, agreement revision and server signing timestamp. Separate autopay opt-in binds exact balance/currency/charge instant/revision and an optional server-verified provider-method reference. Revocation appends immutable audit and invalidates the active consent. Current-authority readers reject changed/superseded terms rather than reflect client claims. All functions are default-OFF/unrouted; no charge, booking or calendar action follows a receipt. See EVENT_BOOKING_PAYMENT_POLICY.md.
+
+
+### Seven-day event guest claim policy (SOURCE)
+
+The Owner approved seven elapsed days from server-recorded original intake issuance. New claims at or after expiry are denied; submission retries and completed exact-operation recovery never renew the deadline. Exact-inquiry possession, verified Shopify identity, first-owner/operation isolation and replay protection remain unchanged. Expiry never deletes the inquiry or grants customer ownership from email. Event-specific implementation stays with the existing signed WORK intake owner; Contact/shared legacy claim behavior is unchanged. Full boundary: EVENT_SERVICE_DOMAIN_CONTRACT.md.

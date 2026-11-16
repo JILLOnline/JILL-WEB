@@ -202,3 +202,6 @@ M6 approved booking payment policy is owned by `services/jill-order-desk/work-ev
 
 
 Explicit event document signing and separate one-charge consent/revocation extend `work-quote-agreement.mjs`, its existing Customer Account source boundary and signed authority-evidence reader. Immutable command receipts live in the agreement authority's inert schema proposal, not the resource register or a second customer/payment database. Existing D1 dependency generation protects their writes and booking checks. Request ownership is the supported signer authority; no unsupported delegation or client-supplied provider-method ownership is inferred. Default-OFF/unrouted composition only.
+
+
+Event guest claims now use the Owner-approved seven-day policy in the existing signed Google intake owner. Server-recorded issuance and original expiry are immutable on submission/claim retries; no new claim can bind ownership at or after cutoff. Completed exact-operation receipt recovery is not a new claim or deadline renewal. Node serializes the same approved policy; Contact/shared legacy claim authority remains unchanged.
