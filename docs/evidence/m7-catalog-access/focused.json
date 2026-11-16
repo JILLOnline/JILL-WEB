@@ -1,0 +1,6 @@
+{
+  "command": "node scripts/test-work-catalog-access.mjs",
+  "exit_code": 0,
+  "stdout": "PASS M7 Catalog access: Owner with required scopes; all active/revoked staff roles denied under current policy; revoked/expired/scope/owner/principal/authority changes during Shopify and JSON waits withhold every feed, no records leaked, OFF zero provider calls. Page-two/search transport preserved. Mock SDK only.\n",
+  "stderr": ""
+}
