@@ -73,12 +73,19 @@ const routes=[{path:"/app",Component:App,loader:()=>({apiKey:"synthetic"}),
 children:[
  {index:true,Component:Home,loader:home,HydrateFallback:()=>null},
  {path:"messages",Component:Messages,loader:()=>({...model(),removedIds:[],today:fixed,
- now:Date.parse("2026-11-23T19:00:00Z"),conversationEnabled})},
+ now:Date.parse("2026-11-23T19:00:00Z"),conversationEnabled,detailSearchEnabled:true})},
  {path:"requests",id:"routes/app.requests.layout",Component:Outlet,loader:model,children:[
   {index:true,Component:Requests},
   {path:":submissionId",Component:Detail,loader:({params})=>detailModel(params.submissionId)}
  ]},
  {path:"requests/archive",loader:()=>({ok:true,enabled:false,removed_ids:[]})},
+ {path:"requests/search",action:async({request})=>{
+  const body=await request.formData();
+  const q=String(body.get("q")).toLowerCase();
+  const matches=records.filter((row,i)=>names[i].toLowerCase().includes(q)).map(row=>row.submission_id);
+  return {ok:true,code:"search_page",matches:[...matches,"fixture-UNOWNED1"],scanned:6,total:6,
+    tag:body.get("tag"),next_cursor:null,snapshot:"fixture-signed-search"};
+ }},
  {path:"requests/command",action:async({request})=>{
   const body=await request.formData();
   if(body.get("public_note")==="Retry please"){
@@ -121,7 +128,7 @@ async function bundle(){
  const result=await build({stdin:{contents:entry,sourcefile:'preview.tsx',resolveDir:join(app,'app'),loader:'tsx'},
   bundle:true,platform:'browser',format:'esm',jsx:'automatic',write:false,outfile:'fixture.js',
   plugins:[{name:'fixture-boundaries',setup(b){
-   b.onResolve({filter:/^(?:@shopify\/shopify-app-react-router\/(?:react|server)|.*shopify\.server|.*shopify-host\/app-home-route|.*requests-(?:detail-)?source\.server|.*app\.requests\.archive|.*work-admin-auth-once\.mjs)$/},
+   b.onResolve({filter:/^(?:@shopify\/shopify-app-react-router\/(?:react|server)|.*shopify\.server|.*shopify-host\/app-home-route|.*requests-(?:detail-)?source\.server|.*app\.requests\.(?:archive|search)|.*work-admin-auth-once\.mjs)$/},
     args=>({path:args.path,namespace:'test-adapter'}));
    b.onLoad({filter:/.*/,namespace:'test-adapter'},()=>({contents:`
       export const AppProvider=({children})=>children;
@@ -131,6 +138,7 @@ async function bundle(){
       export const authenticateWorkAdminOnce=workShopify;
       export const loadVerifiedMerchantInbox=workShopify;
       export const readArchiveOverlay=workShopify;
+      export const workRequestDetailSearchEnabled=workShopify;
       export const loadAuthorizedWorkRequestDetail=workShopify;`}));
   }}]});
  return Object.fromEntries(result.outputFiles.map(file=>[file.path.split('/').at(-1),file.contents]));
@@ -185,6 +193,14 @@ try{
   const search=page.getByRole('searchbox',{name:'Search conversations'});
   await search.fill("00001047");
   assert.equal(await page.locator('.jill-messages__thread').count(),1);
+  if(width===1440){
+   await search.fill("Maria Reed");
+   assert.equal(await page.locator('.jill-messages__thread').count(),0);
+   await page.getByRole('button',{name:'Search details',exact:true}).click();
+   await page.getByText('Searched 6 of 6 verified requests.').waitFor();
+   assert.equal(await page.locator('.jill-messages__thread').count(),1);
+   assert.doesNotMatch(page.url(),/Maria/);
+  }
   await search.fill("");
   await page.getByLabel("Sort").selectOption("oldest");
   assert.match(await page.locator('.jill-messages__thread').first().textContent(),/00001044/);

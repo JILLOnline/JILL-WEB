@@ -103,7 +103,10 @@ assert.doesNotMatch(style,/!important|@import|url\(/i);
 // Search and soft-archive actions are intentional new Owner-only routes.
 // They must use the dedicated WORK actions, never direct Google/browser IO.
 assert.match(route,/<form className="jill-inbox__search-form"/);
-assert.match(route,/action:"\/app\/requests\/search"/);
+const searchHook=readFileSync(
+  'services/jill-order-desk/app-home/app/components/useWorkRequestDetailSearch.ts','utf8');
+assert.match(route,/useWorkRequestDetailSearch\(data.records.length\)/);
+assert.match(searchHook,/action:"\/app\/requests\/search"/);
 assert.match(route,/action:"\/app\/requests\/archive"/);
 assert.doesNotMatch(route,/window\.location|SHOPIFY_ACCESS_TOKEN|JILL_SHEET_ID/);
 assert.match(route,/orderDetails\.load\("\/app\/requests\/"\+encodeURIComponent\(item\.submission_id\)\)/);

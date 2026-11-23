@@ -8,6 +8,7 @@ import {
 } from "../../../inbox-display.mjs";
 import {matchesWorkRequestFilter,sortWorkDashboardRequests,workPlanningDay,
   WORK_REQUEST_FILTERS} from "../../../work-hq-home-priorities.mjs";
+import {useWorkRequestDetailSearch} from "../components/useWorkRequestDetailSearch";
 import "../styles/inbox.css";
 import "../styles/request-detail.css";
 import {WorkOrderDetailsContent} from "../components/WorkOriginalRequestDetails";
@@ -27,10 +28,6 @@ type InboxRecord={
   item_count:number;
 };
 type ArchiveModel={ok:boolean;code:string;enabled?:boolean;removed_ids?:string[]};
-type SearchModel={ok:boolean;code:string;tag?:string;matches?:string[];
-  scanned?:number;total?:number;next_cursor?:number|null;snapshot?:string};
-type SearchProgress={tag:string;query:string;matches:string[];scanned:number;
-  total:number;next_cursor:number|null;snapshot:string;error:string};
 type InboxModel={
   state:"ready"|"source_not_connected"|"source_unavailable"|"access_denied";
   requestsConnected:boolean;
@@ -230,8 +227,7 @@ export default function WorkMerchantInbox() {
   const [status,setStatus]=useState("all");
   const [sort,setSort]=useState("recent");
   const archiveFetch=useFetcher<ArchiveModel>();
-  const detailSearch=useFetcher<SearchModel>();
-  const [search,setSearch]=useState<SearchProgress|null>(null);
+  const {search,searching,startSearch,loadMore,clearSearch}=useWorkRequestDetailSearch(data.records.length);
   const [archiveRefresh,setArchiveRefresh]=useState(0);
   // Soft-removal overlay is a separate, gated Owner+D1 read. If the feature
   // is off, status-based archives still work; no removed orders are guessed.
@@ -268,39 +264,10 @@ export default function WorkMerchantInbox() {
     return ordered.filter(row=>matched.has(row.submission_id));
   },[selected,view,status,sort,query,search,removedIds,today]);
   const startFullSearch=()=>{
-    const term=query.trim();
-    if(term.length<2)return;
-    const tag=crypto.randomUUID();
+    if(query.trim().length<2||searching)return;
     clearFocus();setView("all");setStatus("all");
-    setSearch({tag,query:term,matches:[],scanned:0,total:data.records.length,
-      next_cursor:0,snapshot:"",error:""});
-    detailSearch.submit({q:term,cursor:"0",snapshot:"",tag},
-      {method:"post",action:"/app/requests/search"});
+    startSearch(query);
   };
-  const loadMore=()=>{
-    if(!search||search.next_cursor===null||detailSearch.state!=="idle")return;
-    detailSearch.submit({q:search.query,cursor:String(search.next_cursor),
-      snapshot:search.snapshot,tag:search.tag},
-      {method:"post",action:"/app/requests/search"});
-  };
-  useEffect(()=>{
-    const result=detailSearch.data;
-    if(!result)return;
-    setSearch(current=>{
-      if(!current||(result.tag&&result.tag!==current.tag))return current;
-      // Pre-auth errors deliberately have no request tag; still show a clear
-      // failure rather than leaving the Owner with an endless search spinner.
-      if(!result.ok)return {...current,error:
-        "Search could not be verified. Refresh before searching again.",
-        next_cursor:null};
-      return {...current,error:"",scanned:current.scanned+(result.scanned??0),
-        total:result.total??current.total,
-        matches:[...new Set([...current.matches,...(result.matches??[])])],
-        next_cursor:result.next_cursor??null,
-        snapshot:result.snapshot??current.snapshot};
-    });
-  },[detailSearch.data]);
-  const searching=detailSearch.state!=="idle";
   const accessLabel=data.state==="access_denied"?"REQUEST PERMISSIONS":
     data.state==="ready"&&data.verifiedRole==="order_manager"?"SELLER":
     data.state==="ready"?"MANAGEMENT":"ACCESS UNVERIFIED";
@@ -372,7 +339,7 @@ export default function WorkMerchantInbox() {
                         event.preventDefault();startFullSearch();
                       }}>
                         <input id="jill-request-search" type="search" value={query}
-                          onChange={event=>{setQuery(event.target.value);setSearch(null);}}
+                          onChange={event=>{setQuery(event.target.value);clearSearch();}}
                           placeholder="Customer, item, theme, date, ID, personalization…"
                           maxLength={80} autoComplete="off"
                           aria-label="Search requests and order details"/>
@@ -414,7 +381,7 @@ export default function WorkMerchantInbox() {
                           {" "}verified requests · {search.matches.length} detail matches.
                           Only verified results are shown.</span>}
                       {!search.error&&search.next_cursor!==null&&
-                        detailSearch.state==="idle"?
+                        !searching?
                         <button type="button" onClick={loadMore}>Search next 6 requests</button>:null}
                       {searching?<span>Checking signed request details…</span>:null}
                     </div>:null}

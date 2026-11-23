@@ -2,6 +2,7 @@ import {Fragment,useEffect,useMemo,useRef,useState} from "react";
 import {Link,useFetcher,useLoaderData,useRevalidator,useSearchParams,type LoaderFunctionArgs} from "react-router";
 import {loadVerifiedMerchantInbox} from "./app.requests-source.server";
 import {readArchiveOverlay} from "./app.requests.archive";
+import {workRequestDetailSearchEnabled} from "./app.requests.search";
 import {
   INBOX_FILTERS,customerStatusLabel,dateLabel,internalStatusLabel,relativeRequestActivity,
   requestShortId,selectInboxRecords,shortTimeLabel,
@@ -11,13 +12,14 @@ import {workPlanningDay,workRequestedDateState} from "../../../work-hq-home-prio
 import {reconcileOwnerRequestThread} from "../../../../../shared/work-conversation-inbox-policy.mjs";
 import {WorkRequestQuickActions} from "../components/WorkRequestQuickActions";
 import {useWorkRequestIdentity,workRequestedItems} from "../components/WorkRequestIdentity";
+import {useWorkRequestDetailSearch} from "../components/useWorkRequestDetailSearch";
 import "../styles/hq-messages.css";
 import "../styles/request-actions.css";
 
 type RequestRecord={submission_id:string;revision:number;customer_status:string;internal_status:string;
   updated_at:string;submitted_at:string;date_needed:string;item_count:number};
 type Data={state:string;records:RequestRecord[];controlsEnabled?:boolean;conversationEnabled:boolean;
-  removedIds:string[]|null;now:number;today:string};
+  removedIds:string[]|null;now:number;today:string;detailSearchEnabled:boolean};
 type ThreadResult={ok:boolean;code?:string;thread?:{
   submission_id:string;revision:number;status:string;updated_at:string;timeline_version:2;
   timeline:Array<{revision:number;kind:string;author:string;note:string;occurred_at:string;status:string}>;
@@ -32,8 +34,9 @@ export async function loader(args:LoaderFunctionArgs){
   const conversationEnabled=model.state==="ready"&&
     args.context.cloudflare.env.JILL_WORK_CONVERSATION_ENABLED==="true";
   const removedIds=model.state==="ready"?await readArchiveOverlay(args):null;
+  const detailSearchEnabled=model.state==="ready"&&workRequestDetailSearchEnabled(args.context.cloudflare.env);
   const now=Date.now();
-  return Response.json({...model,conversationEnabled,removedIds,now,today:workPlanningDay(new Date(now))},{
+  return Response.json({...model,conversationEnabled,detailSearchEnabled,removedIds,now,today:workPlanningDay(new Date(now))},{
     status:response.status,headers:response.headers,
   });
 }
@@ -53,6 +56,7 @@ export default function WorkMessages(){
   const conversationHeading=useRef<HTMLHeadingElement>(null);
   const moveFocus=useRef(false);
   const records=useMemo(()=>data.state==="ready"?data.records:[],[data]);
+  const {search,searching,startSearch,loadMore,clearSearch}=useWorkRequestDetailSearch(records.length);
   const groups=useMemo(()=>data.removedIds===null?null:
     partitionWorkRequests(records,{removedIds:data.removedIds}),[records,data.removedIds]);
   const active=groups?.active as readonly RequestRecord[]|undefined;
@@ -80,10 +84,12 @@ export default function WorkMessages(){
   const replyReady=writesReady&&conversation!==null&&thread?.revision===record?.revision;
   const statusLabels=INBOX_FILTERS.filter(([value])=>value!=="all");
   const q=query.trim().toLocaleLowerCase();
+  const detailSearch=data.detailSearchEnabled&&search?.query===query.trim()?search:null;
+  const matchingDetails=new Set(detailSearch?.matches);
   const filtered=selectInboxRecords([...(selectedFolder.rows??[])],{status,sort}).filter((item:RequestRecord)=>{
     if(dateFilter!=="all"&&workRequestedDateState(item,data.today)!==dateFilter)return false;
     if(!q)return true;
-    return item.submission_id.toLocaleLowerCase().includes(q)||
+    return matchingDetails.has(item.submission_id)||item.submission_id.toLocaleLowerCase().includes(q)||
       customerStatusLabel(item.customer_status).toLocaleLowerCase().includes(q)||
       (item.submission_id===selected&&[name,...(conversation?.messages.map(message=>message.note)??[])]
         .some(value=>value?.toLocaleLowerCase().includes(q)));
@@ -146,10 +152,15 @@ export default function WorkMessages(){
 
         <section className="jill-messages__threads" aria-labelledby="work-conversations">
           <h2 id="work-conversations" tabIndex={-1} ref={threadListHeading}>Conversations</h2>
-          <div className="jill-messages__filters" role="search" aria-label="Find request conversations">
+          <form className="jill-messages__filters" role="search" aria-label="Find request conversations"
+            onSubmit={event=>{
+              event.preventDefault();
+              if(data.detailSearchEnabled){setPage(0);startSearch(query);}
+            }}>
             <label className="jill-messages__search">Search conversations
-              <input type="search" value={query} maxLength={120} placeholder="Request ID or status"
-                onChange={event=>{setQuery(event.target.value);setPage(0);}}/>
+              <input type="search" value={query} maxLength={80}
+                placeholder={data.detailSearchEnabled?"Request ID, status or customer":"Request ID or status"}
+                onChange={event=>{setQuery(event.target.value);clearSearch();setPage(0);}}/>
             </label>
             <label>Status<select value={status} onChange={event=>{setStatus(event.target.value);setPage(0);}}>
               <option value="all">All statuses</option>
@@ -164,7 +175,14 @@ export default function WorkMessages(){
               <option value="all">Any date</option><option value="upcoming">Next 7 days</option>
               <option value="past">Date passed</option>
             </select></label>
-          </div>
+            {data.detailSearchEnabled&&<button type="submit" disabled={query.trim().length<2||searching}>
+              {searching?"Searching…":"Search details"}
+            </button>}
+          </form>
+          {detailSearch&&<p className="jill-messages__hint" role="status">{detailSearch.error||
+            `Searched ${detailSearch.scanned} of ${detailSearch.total} verified requests.`}</p>}
+          {detailSearch&&detailSearch.next_cursor!==null&&!searching&&
+            <button type="button" onClick={loadMore}>Search next 6 requests</button>}
           <div className="jill-messages__thread-list">
             {filtered.length===0?<p role="status">No matching requests.</p>:visible.map(item=>{
               const current=selected===item.submission_id;
