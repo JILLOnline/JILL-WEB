@@ -1,5 +1,5 @@
 import {Fragment,useEffect,useMemo,useRef,useState} from "react";
-import {Link,useFetcher,useLoaderData,useSearchParams,type LoaderFunctionArgs} from "react-router";
+import {Link,useFetcher,useLoaderData,useRevalidator,useSearchParams,type LoaderFunctionArgs} from "react-router";
 import {loadVerifiedMerchantInbox} from "./app.requests-source.server";
 import {readArchiveOverlay} from "./app.requests.archive";
 import {
@@ -41,6 +41,7 @@ export async function loader(args:LoaderFunctionArgs){
 export default function WorkMessages(){
   const data=useLoaderData<typeof loader>() as Data;
   const threadRead=useFetcher<ThreadResult>();
+  const revalidator=useRevalidator();
   const [searchParams,setSearchParams]=useSearchParams();
   const [query,setQuery]=useState("");
   const [status,setStatus]=useState("all");
@@ -72,9 +73,11 @@ export default function WorkMessages(){
   const thread=record&&threadRead.data?.ok===true&&
     threadRead.data.thread?.submission_id===record.submission_id?threadRead.data.thread:null;
   const canRead=data.conversationEnabled===true;
-  const threadSync=record?reconcileOwnerRequestThread({authorizedRequest:record,thread}):null;
+  const threadSync=canRead&&record?reconcileOwnerRequestThread({authorizedRequest:record,thread}):null;
   const conversation=threadSync?.state==="verified"?threadSync.conversation:null;
   const preview=conversation?.last_message?.note;
+  const writesReady=data.controlsEnabled===true;
+  const replyReady=writesReady&&conversation!==null&&thread?.revision===record?.revision;
   const statusLabels=INBOX_FILTERS.filter(([value])=>value!=="all");
   const q=query.trim().toLocaleLowerCase();
   const filtered=selectInboxRecords([...(selectedFolder.rows??[])],{status,sort}).filter((item:RequestRecord)=>{
@@ -205,8 +208,11 @@ export default function WorkMessages(){
                 {archived?"Archived":customerStatusLabel(record.customer_status)}</span>
             </header>
             {canRead&&<div className="jill-messages__conversation-tools">
-              <button type="button" disabled={threadRead.state!=="idle"} onClick={()=>loadThread(record.submission_id)}>
-                {threadRead.state!=="idle"?"Verifying…":"Refresh conversation"}
+              <button type="button" disabled={threadRead.state!=="idle"||revalidator.state!=="idle"} onClick={()=>{
+                revalidator.revalidate();
+                loadThread(record.submission_id);
+              }}>
+                {threadRead.state!=="idle"||revalidator.state!=="idle"?"Verifying…":"Refresh conversation"}
               </button>
             </div>}
             {!canRead?<p className="jill-messages__placeholder">Secure conversation history and replies are unavailable.</p>:
@@ -226,11 +232,12 @@ export default function WorkMessages(){
                       <p>{event.note}</p>
                     </li>)}
                   </Fragment>)}</ol>
-                <div className="jill-messages__reply">
-                  <WorkRequestQuickActions key={record.submission_id} record={record} enabled={data.controlsEnabled===true}
-                    messageOnly onMessageCommitted={()=>loadThread(record.submission_id)}/>
-                </div>
               </>}
+            {canRead&&<div className="jill-messages__reply">
+              <WorkRequestQuickActions key={record.submission_id} record={record} enabled={replyReady}
+                unavailableReason={writesReady&&!replyReady?"Replies resume when the conversation and request have the same verified revision.":undefined}
+                messageOnly onMessageCommitted={()=>loadThread(record.submission_id)}/>
+            </div>}
           </>}
         </section>
 
