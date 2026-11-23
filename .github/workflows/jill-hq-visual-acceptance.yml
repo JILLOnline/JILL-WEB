@@ -1,0 +1,59 @@
+name: JILL HQ candidate checks
+
+on:
+  pull_request:
+    branches:
+      - jill/m1-hq-home-freshness-20261112
+    paths:
+      - '.github/workflows/jill-hq-visual-acceptance.yml'
+      - 'services/jill-order-desk/**'
+      - 'shared/**'
+      - 'scripts/test-work-hq-*.mjs'
+      - 'scripts/test-work-message-inboxes.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  work-candidate:
+    name: Test embedded WORK candidate with synthetic data
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      JILL_BUILD_TARGET: canary
+      JILL_HQ_BROWSER_TOOLS: ${{ runner.temp }}/jill-hq-browser
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated dependencies
+        run: |
+          npm install --prefix services/jill-order-desk/app-home --no-audit --no-fund --package-lock=false
+          npm install --prefix "$JILL_HQ_BROWSER_TOOLS" --no-audit --no-fund --no-save playwright-core@1.65.1
+      - name: Typecheck and build the WORK canary
+        working-directory: services/jill-order-desk/app-home
+        run: npm run check
+      - name: Validate request, message, contact and quote contracts
+        run: |
+          node scripts/test-work-hq-navigation-recovery.mjs
+          node scripts/test-work-hq-home-priorities.mjs
+          node scripts/test-work-hq-inbox-ui.mjs
+          node scripts/test-work-hq-row-disclosure.mjs
+          node scripts/test-work-hq-contact-route.mjs
+          node scripts/test-work-hq-shopify-catalog-browser.mjs
+          node scripts/test-work-message-inboxes.mjs
+          node scripts/test-work-hq-quote-messaging-hold.mjs
+          node scripts/test-work-hq-quote-http-lifecycle-preview.mjs
+      - name: Exercise the canary in local workerd
+        working-directory: services/jill-order-desk/app-home
+        run: |
+          npm run test:workerd-navigation-local
+          npm run test:workerd-connected-read-local
+          npm run test:workerd-v35-media-off
+      - name: Exercise four viewport widths and reply recovery
+        run: |
+          export JILL_HQ_CHROMIUM="$(command -v google-chrome || command -v chromium)"
+          node scripts/test-work-hq-browser-acceptance.mjs
