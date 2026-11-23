@@ -297,67 +297,91 @@ export function WorkQuoteWorksheet({
             This request is {customerStatus}. New quote preparation is disabled.
           </p>
         : <>
-          <div className="jill-quote__lines" aria-label="Verified items and unit prices">
-            <div className="jill-quote__row jill-quote__row--heading" aria-hidden="true">
-              <span>Verified item</span><span>Quantity</span><span>Unit price (USD)</span>
-            </div>
-            {items.map((item,index)=>
-              <div className="jill-quote__row" key={item.item_id+"-"+index}>
-                <div>
-                  <strong>{item.title||"Custom item"}</strong>
-                  <small>Item {index+1}</small>
-                  <WorkQuoteUnitReview item={item}/>
+          <div className="jill-quote__pricing">
+            <div>
+              <div className="jill-quote__lines" aria-label="Verified items and unit prices">
+                <div className="jill-quote__row jill-quote__row--heading" aria-hidden="true">
+                  <span>Verified item</span><span>Quantity</span><span>Unit price (USD)</span>
                 </div>
-                <span className="jill-quote__qty">{item.quantity}</span>
-                <label>
-                  <span className="jill-quote__mobile-label">
-                    Unit price (USD) for item {index+1}
-                  </span>
-                  <input type="text" inputMode="decimal" autoComplete="off"
-                    maxLength={8} placeholder="0.00"
-                    aria-label={"USD unit price for item "+(index+1)}
-                    value={prices[item.item_id]??""}
-                    disabled={busy}
-                    onChange={e=>{edited();setPrices(prev=>({
-                      ...prev,[item.item_id]:e.target.value,
-                    }));}}/>
-                </label>
-              </div>)}
-          </div>
-          <h4 className="jill-quote__fees-title">Additional amounts</h4>
-          <div className="jill-quote__fees">
-            {FIELD_LABELS.map(([key,label,hint])=>
-              <label key={key}>
-                <span>{label}</span>
-                <small>{hint}</small>
-                <input type="text" inputMode="decimal" autoComplete="off"
-                  maxLength={8} placeholder="0.00"
-                  aria-label={label+" in USD"}
-                  value={fees[key]}
-                  disabled={busy}
-                  onChange={e=>{edited();setFees(prev=>({
-                    ...prev,[key]:e.target.value,
-                  }));}}/>
-              </label>)}
-          </div>
-          <div className="jill-quote__summary" aria-live="polite">
-            {ready?<dl>
-              <div><dt>Item subtotal</dt><dd>{formatWorkUsd(readyQuote!.itemsSubtotalCents)}</dd></div>
-              <div><dt>Materials</dt><dd>{formatWorkUsd(readyQuote!.feesCents.materials)}</dd></div>
-              <div><dt>Labor</dt><dd>{formatWorkUsd(readyQuote!.feesCents.labor)}</dd></div>
-              <div><dt>Shipping</dt><dd>{formatWorkUsd(readyQuote!.feesCents.shipping)}</dd></div>
-              <div><dt>Other charge</dt><dd>{formatWorkUsd(readyQuote!.feesCents.other)}</dd></div>
-              <div><dt>Discount</dt><dd>−{formatWorkUsd(readyQuote!.discountCents)}</dd></div>
-              <div><dt>Manual estimated tax</dt><dd>{formatWorkUsd(readyQuote!.manualTaxCents)}</dd></div>
-              <div className="jill-quote__total">
-                <dt>Estimated total</dt>
-                <dd>{formatWorkUsd(readyQuote!.estimatedTotalCents)}</dd>
+                {items.map((item,index)=>
+                  <div className="jill-quote__row" key={item.item_id+"-"+index}>
+                    <div>
+                      <strong>{item.title||"Custom item"}</strong>
+                      <small>Item {index+1}</small>
+                      <WorkQuoteUnitReview item={item}/>
+                    </div>
+                    <span className="jill-quote__qty">{item.quantity}</span>
+                    <label>
+                      <span className="jill-quote__mobile-label">
+                        Unit price (USD) for item {index+1}
+                      </span>
+                      <input type="text" inputMode="decimal" autoComplete="off"
+                        maxLength={8} placeholder="0.00"
+                        aria-label={"USD unit price for item "+(index+1)}
+                        value={prices[item.item_id]??""}
+                        disabled={busy}
+                        onChange={e=>{edited();setPrices(prev=>({
+                          ...prev,[item.item_id]:e.target.value,
+                        }));}}/>
+                    </label>
+                  </div>)}
               </div>
-            </dl>:<p role="status">
-              {quote.state==="incomplete"
-                ?"Enter a unit price for every verified item to calculate the estimate."
-                : ERROR[quote.code]??"The quote cannot be calculated."}
-            </p>}
+              <h4 className="jill-quote__fees-title">Additional amounts</h4>
+              <div className="jill-quote__fees">
+                {FIELD_LABELS.map(([key,label,hint])=>
+                  <label key={key}>
+                    <span>{label}</span>
+                    <small>{hint}</small>
+                    <input type="text" inputMode="decimal" autoComplete="off"
+                      maxLength={8} placeholder="0.00"
+                      aria-label={label+" in USD"}
+                      value={fees[key]}
+                      disabled={busy}
+                      onChange={e=>{edited();setFees(prev=>({
+                        ...prev,[key]:e.target.value,
+                      }));}}/>
+                  </label>)}
+              </div>
+            </div>
+            <section className="jill-quote__estimate" aria-labelledby="work-quote-estimate">
+              <h4 id="work-quote-estimate">Estimate summary</h4>
+              <div className="jill-quote__summary" aria-live="polite">
+                {ready?<dl>
+                  <div><dt>Item subtotal</dt><dd>{formatWorkUsd(readyQuote!.itemsSubtotalCents)}</dd></div>
+                  <div><dt>Materials</dt><dd>{formatWorkUsd(readyQuote!.feesCents.materials)}</dd></div>
+                  <div><dt>Labor</dt><dd>{formatWorkUsd(readyQuote!.feesCents.labor)}</dd></div>
+                  <div><dt>Shipping</dt><dd>{formatWorkUsd(readyQuote!.feesCents.shipping)}</dd></div>
+                  <div><dt>Other charge</dt><dd>{formatWorkUsd(readyQuote!.feesCents.other)}</dd></div>
+                  <div><dt>Discount</dt><dd>−{formatWorkUsd(readyQuote!.discountCents)}</dd></div>
+                  <div><dt>Manual estimated tax</dt><dd>{formatWorkUsd(readyQuote!.manualTaxCents)}</dd></div>
+                  <div className="jill-quote__total">
+                    <dt>Estimated total</dt>
+                    <dd>{formatWorkUsd(readyQuote!.estimatedTotalCents)}</dd>
+                  </div>
+                </dl>:<p role="status">
+                  {quote.state==="incomplete"
+                    ?"Enter a unit price for every verified item to calculate the estimate."
+                    : ERROR[quote.code]??"The quote cannot be calculated."}
+                </p>}
+              </div>
+              <div className="jill-quote__draft-actions" aria-label="Quote draft management">
+                <div className="jill-quote__draft-buttons">
+                  <button type="button" className="jill-button" disabled={!canSaveDraft||!ready}
+                    onClick={onSaveDraft}>
+                    {saveFetcher.state!=="idle"?"Saving draft…":"Save Draft"}
+                  </button>
+                  <button type="button" className="jill-button jill-button--quiet" disabled={!canReloadDraft}
+                    onClick={onReloadDraft}>
+                    {readFetcher.state!=="idle"?"Checking draft…":"Reload saved draft"}
+                  </button>
+                </div>
+                {!saveDraftEnabled&&<p className="jill-quote__notice" role="status">
+                  Saving is unavailable in this WORK version. Entries are lost on refresh.
+                </p>}
+                {saveDraftEnabled&&feedback&&<p className="jill-quote__notice"
+                  role="status">{feedback}</p>}
+              </div>
+            </section>
           </div>
           <section className="jill-quote__preflight" aria-label="Quote release readiness">
             <h4>Quote → Customer → Shopify readiness</h4>
@@ -407,23 +431,6 @@ export function WorkQuoteWorksheet({
             submissionId={submissionId}/>}
           <WorkQuoteArtworkAudit detail={detail}
             submissionId={submissionId} sourceRevision={sourceRevision}/>
-          <div className="jill-quote__draft-actions" aria-label="Quote draft management">
-            <div className="jill-quote__draft-buttons">
-              <button type="button" disabled={!canSaveDraft||!ready}
-                onClick={onSaveDraft}>
-                {saveFetcher.state!=="idle"?"Saving draft…":"Save Draft"}
-              </button>
-              <button type="button" disabled={!canReloadDraft}
-                onClick={onReloadDraft}>
-                {readFetcher.state!=="idle"?"Checking draft…":"Reload saved draft"}
-              </button>
-            </div>
-            {!saveDraftEnabled&&<p className="jill-quote__notice" role="status">
-              Saving is unavailable in this WORK version. Entries are lost on refresh.
-            </p>}
-            {saveDraftEnabled&&feedback&&<p className="jill-quote__notice"
-              role="status">{feedback}</p>}
-          </div>
         </>}
     </div>
   </details>;

@@ -6,12 +6,20 @@
   border-radius:799px;padding:3px 7px;white-space:nowrap;line-height:1.2}
 .jill-quote__notice{padding:10px;border:1px solid #eadbc3;border-radius:8px;
   background:#fcf8f1;color:#775a32;font-size:12px;line-height:1.45}
+.jill-quote__pricing{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--jill-space-4);align-items:start}
+.jill-quote__estimate{min-width:0;padding:12px;border:1px solid var(--jill-border);
+  border-radius:var(--jill-radius);background:var(--jill-soft)}
+.jill-quote__estimate h4{color:var(--jill-plum);font-size:14px;margin:0 0 8px}
+@media(min-width:960px){
+  .jill-quote__pricing{grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr)}
+}
 .jill-quote__lines{border:1px solid var(--jill-border);border-radius:10px;
-  overflow:hidden;margin:10px 0 13px}
+  margin:0 0 13px}
 .jill-quote__row{display:grid;grid-template-columns:minmax(0,2fr) 70px minmax(120px,1fr);
   gap:11px;align-items:center;padding:7px 10px;border-bottom:1px solid #e9e8e4}
 .jill-quote__row:last-child{border-bottom:none}
-.jill-quote__row--heading{background:var(--jill-soft);color:#666970;
+.jill-quote__row--heading{background:var(--jill-soft);color:var(--jill-muted);
+  border-radius:9px 9px 0 0;
   font-size:11px;font-weight:760;letter-spacing:.025em}
 .jill-quote__row>div{min-width:0;overflow-wrap:anywhere}
 .jill-quote__row strong{font-size:12px;line-height:1.4;display:block}
@@ -28,19 +36,16 @@
   border-radius:6px;border:1px solid var(--jill-control-border);padding:6px;width:100%;
   min-width:0;min-height:var(--jill-control-height);font-variant-numeric:tabular-nums}
 .jill-quote input:focus-visible{outline:3px solid var(--jill-focus);outline-offset:2px}
-.jill-quote__summary{background:#f9faf9;border:1px solid #e1e6e0;
-  border-radius:10px;padding:10px;margin-top:11px}
-.jill-quote__summary>p{margin:0;font-size:12px;color:#76532e;line-height:1.5}
+.jill-quote__summary>p{margin:0;font-size:12px;color:var(--jill-muted);line-height:1.5}
 .jill-quote__summary dl{margin:0}
 .jill-quote__summary dl>div{display:flex;justify-content:space-between;
   align-items:baseline;gap:12px;padding:5px 0;font-size:12px}
-.jill-quote__summary dt{color:#62686b}
+.jill-quote__summary dt{color:var(--jill-muted)}
 .jill-quote__summary dd{font-weight:730;margin:0;font-variant-numeric:tabular-nums;
   white-space:nowrap}
-.jill-quote__summary .jill-quote__total{border-top:1px solid #dce3dd;
+.jill-quote__summary .jill-quote__total{border-top:1px solid var(--jill-border);
   margin-top:6px;padding-top:8px;font-size:14px;font-weight:800}
-.jill-quote__total dt{color:#202e26}
-.jill-quote__total dd{color:#28563c}
+.jill-quote__total dt,.jill-quote__total dd{color:var(--jill-plum)}
 .jill-quote__disclaimer{font-size:11px;color:var(--jill-muted);
   margin:12px 0 0;line-height:1.45}
 @media(max-width:750px){
@@ -57,18 +62,11 @@
 }
 
 
-.jill-quote__draft-actions{margin-top:14px;border-top:1px solid #e8e8e7;padding-top:10px}
-.jill-quote__draft-buttons{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px}
-.jill-quote__draft-buttons button{font:inherit;font-size:12px;font-weight:760;
-  min-height:var(--jill-control-height);border-radius:7px;border:1px solid #282b2d;
-  color:#fff;background:#282b2d;padding:6px 10px;cursor:pointer}
-.jill-quote__draft-buttons button+button{background:#fff;color:#303639;
-  border-color:var(--jill-control-border)}
-.jill-quote__draft-buttons button:disabled{color:#919292;background:#f0f1f1;
-  border-color:#d8dad9;cursor:not-allowed}
-.jill-quote__draft-buttons button:focus-visible{outline:3px solid var(--jill-focus);
-  outline-offset:2px}
-.jill-quote__draft-actions .jill-quote__notice{margin:0}
+.jill-quote__draft-actions{margin-top:12px;border-top:1px solid var(--jill-border);padding-top:10px}
+.jill-quote__draft-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.jill-quote__draft-buttons .jill-button:disabled{color:var(--jill-muted);background:#eee8f1;
+  border-color:var(--jill-border);cursor:not-allowed}
+.jill-quote__draft-actions .jill-quote__notice{margin:8px 0 0}
 @media(max-width:480px){
   .jill-quote__draft-buttons{flex-direction:column}
   .jill-quote__draft-buttons button{width:100%}

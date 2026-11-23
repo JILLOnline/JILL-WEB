@@ -225,13 +225,33 @@ try{
    await page.getByRole('button',{name:/Mark .* as read/}).first().click();
    assert.equal(Number((await page.getByText(/unread this session/).textContent()).split(' ')[0]),before-1);
    await page.keyboard.press('Escape');
-   await page.getByRole('link',{name:'Open request →'}).click();
-   await page.getByText('Items & personalization').click();
-   await page.getByText('Quote worksheet',{exact:true}).click();
-   assert.equal(await page.getByRole('button',{name:'Save Draft',exact:true}).isDisabled(),true);
-   assert.equal(await page.getByRole('button',{name:'Reload saved draft',exact:true}).isDisabled(),true);
   }
-  console.log(`PASS ${width}px Home, Requests and Messages; filters, sorting, accordion and no page overflow`);
+  await page.goto(url+'/app/requests/fixture-00001047');
+  await page.getByRole('heading',{name:'Request #00001047',exact:true}).waitFor();
+  assert.equal(await page.getByRole('link',{name:'Open in Messages →'}).getAttribute('href'),
+    '/app/messages?submission_id=fixture-00001047');
+  assert.equal(await page.getByRole('region',{name:'Source activity'}).getByRole('listitem').count(),2);
+  await page.getByText('Items & personalization',{exact:true}).click();
+  const worksheet=page.getByText('Quote worksheet',{exact:true}).locator('..');
+  await worksheet.focus();
+  await page.keyboard.press('Enter');
+  const estimate=page.getByRole('region',{name:'Estimate summary'});
+  const price=page.getByRole('textbox',{name:'USD unit price for item 1'});
+  assert.equal(await estimate.getByRole('button',{name:'Save Draft',exact:true}).isDisabled(),true);
+  assert.equal(await estimate.getByRole('button',{name:'Reload saved draft',exact:true}).isDisabled(),true);
+  await price.fill('65.50');
+  await page.getByRole('textbox',{name:'Discount in USD'}).fill('5');
+  await estimate.getByText('$60.50',{exact:true}).waitFor();
+  await worksheet.press('Enter');
+  assert.equal(await price.isVisible(),false);
+  await worksheet.press('Enter');
+  assert.equal(await price.inputValue(),'65.50');
+  const pricingBounds=await price.boundingBox();
+  const estimateBounds=await estimate.boundingBox();
+  if(width>=1024)assert.ok(estimateBounds.x>pricingBounds.x+pricingBounds.width);
+  else assert.ok(estimateBounds.y>pricingBounds.y+pricingBounds.height);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'Request detail '+width);
+  console.log(`PASS ${width}px Home, Requests, Messages and Request Detail; quote totals, collapse, draft gates and no page overflow`);
  }
  await page.setViewportSize({width:1440,height:1000});
  for(const [state,expected] of [["unavailable","Request counts are temporarily unavailable."],["staff","Settings are managed by the store owner."],["denied","Merchant access locked"],["loading","Loading request overview…"],["empty","No active requests in the current feed."]]){

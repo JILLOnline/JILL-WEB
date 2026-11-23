@@ -8,6 +8,7 @@ on:
       - '.github/workflows/jill-hq-visual-acceptance.yml'
       - 'services/jill-order-desk/**'
       - 'shared/**'
+      - 'scripts/test-hq-five-tab-connected-content.mjs'
       - 'scripts/test-work-hq-*.mjs'
       - 'scripts/test-work-message-inboxes.mjs'
 
@@ -42,6 +43,8 @@ jobs:
           node scripts/test-work-hq-home-priorities.mjs
           node scripts/test-work-hq-inbox-ui.mjs
           node scripts/test-work-hq-row-disclosure.mjs
+          node scripts/test-work-hq-request-detail.mjs
+          node scripts/test-hq-five-tab-connected-content.mjs
           node scripts/test-work-hq-contact-route.mjs
           node scripts/test-work-hq-shopify-catalog-browser.mjs
           node scripts/test-work-message-inboxes.mjs
@@ -57,7 +60,7 @@ jobs:
           npm run test:workerd-quote-save-owner-local
           npm run test:workerd-quote-read-restore-local
           npm run test:workerd-quote-agreement-local
-      - name: Exercise four viewport widths and reply recovery
+      - name: Exercise responsive HQ views, quote controls and reply recovery
         run: |
           export JILL_HQ_CHROMIUM="$(command -v google-chrome || command -v chromium)"
           node scripts/test-work-hq-browser-acceptance.mjs
