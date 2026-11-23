@@ -80,8 +80,8 @@
     }
   },
   "custom_order": {
-    "title": "Request a Custom Order",
-    "intro": "Dream it up — we’ll help bring your celebration to life, made just for you.",
+    "title": "Request a Custom Estimate",
+    "intro": "Share what you need and when you need it. JILL will review your details and follow up with pricing, availability, and next steps.",
     "common": {
       "choose_one": "Choose one",
       "yes": "Yes",
@@ -195,7 +195,7 @@
       "incomplete": "Assign the full product quantity across variations before continuing."
     },
     "review": {
-      "title": "Review your custom order request",
+      "title": "Review your estimate request",
       "help": "Please check the information below before sending it to JILL.",
       "marketing": "Yes — send me JILL party ideas, new designs, occasional offers, and reminders for future celebrations by email and text.",
       "marketing_help": "Text messages are only sent if you provide a phone number. Message frequency varies. Message and data rates may apply. Reply STOP to unsubscribe from texts. You can unsubscribe from emails anytime. Consent is not required to submit your request.",
@@ -208,12 +208,12 @@
       "personalization_finished": "Personalization finished ✓",
       "review": "Review",
       "back": "Back to edit",
-      "submit": "Request Custom Order",
+      "submit": "Send Estimate Request",
       "sending": "Sending request…"
     },
     "success": {
       "title": "Your request has been submitted",
-      "body": "Thank you for choosing JILL. We’ve received your custom order request. We’ll review the details you provided and contact you using your preferred contact method with pricing, availability, and next steps.",
+      "body": "Thank you for choosing JILL. We’ve received your estimate request. We’ll review the details you provided and contact you using your preferred contact method with pricing, availability, and next steps.",
       "action": "Continue Shopping"
     }
   },
