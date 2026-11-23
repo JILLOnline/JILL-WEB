@@ -22,7 +22,6 @@ jobs:
     timeout-minutes: 12
     env:
       JILL_BUILD_TARGET: canary
-      JILL_HQ_BROWSER_TOOLS: ${{ runner.temp }}/jill-hq-browser
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,7 +32,9 @@ jobs:
       - name: Install isolated dependencies
         run: |
           npm install --prefix services/jill-order-desk/app-home --no-audit --no-fund --package-lock=false
-          npm install --prefix "$JILL_HQ_BROWSER_TOOLS" --no-audit --no-fund --no-save playwright-core@1.65.1
+          browser_tools="$RUNNER_TEMP/jill-hq-browser"
+          npm install --prefix "$browser_tools" --no-audit --no-fund --no-save playwright-core@1.65.1
+          printf 'JILL_HQ_BROWSER_TOOLS=%s\n' "$browser_tools" >> "$GITHUB_ENV"
       - name: Typecheck and build the WORK canary
         working-directory: services/jill-order-desk/app-home
         run: npm run check
