@@ -72,7 +72,6 @@ export default function WorkRequestDetail(){
             </div>
           : <>
               <header className="jill-request__header">
-                <p className="jill-inbox__eyebrow">CUSTOM REQUEST</p>
                 <div className="jill-request__heading">
                   <div>
                     <h2>Request #{requestShortId(record.submission_id)}</h2>
@@ -81,14 +80,13 @@ export default function WorkRequestDetail(){
                   <span className="jill-request__status">{customerStatusLabel(record.customer_status)}</span>
                 </div>
               </header>
-              <p>
+              <p className="jill-request__links">
                 <Link to={"/app/messages?"+new URLSearchParams({submission_id:record.submission_id})}
                   className="jill-request__inline-link">Open request conversation →</Link>
-                {" · "}
                 <Link to="/app/catalog" className="jill-request__inline-link">Check Shopify Catalog →</Link>
               </p>
               <div className="jill-request__highlights">
-                <div><span>Needed by</span><strong>{dateLabel(record.date_needed)}</strong></div>
+                <div><span>Requested date</span><strong>{dateLabel(record.date_needed)}</strong></div>
                 <div><span>Items</span><strong>{record.item_count}</strong></div>
                 <div><span>Fulfillment</span><strong><FulfillmentName value={record.fulfillment}/></strong></div>
                 <div><span>Internal stage</span><strong>{internalStatusLabel(record.internal_status)}</strong></div>
@@ -122,7 +120,7 @@ export default function WorkRequestDetail(){
                 </div>
               </div>
               <WorkOriginalRequestDetails model={original} submissionId={record.submission_id}/>
-              <WorkRequestConversation key={record.submission_id} submissionId={record.submission_id}/>
+              <WorkRequestConversation key={"conversation-"+record.submission_id} submissionId={record.submission_id}/>
               <WorkQuoteWorksheet key={record.submission_id}
                 model={original} submissionId={record.submission_id}
                 customerStatus={record.customer_status}

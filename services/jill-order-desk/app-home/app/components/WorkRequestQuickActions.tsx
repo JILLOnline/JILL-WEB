@@ -109,8 +109,8 @@ export function WorkRequestQuickActions({
   const editorVisible=panel!==null||fetcher.data!==undefined||awaitingRefresh;
   const editor=<>
     {!enabled&&<p className="jill-actions__hint">
-      Status updates and customer messages are prepared, but the verified
-      WORK-only write connection is not enabled yet.
+      {messageOnly?"Replies are unavailable in this WORK version.":
+        "Status updates and messages require the verified WORK write connection."}
     </p>}
     {panel==="status"&&<div className="jill-actions__body jill-actions__body--status">
       <label>Customer status
@@ -154,22 +154,21 @@ export function WorkRequestQuickActions({
     </div>}
     {panel==="message"&&<div className="jill-actions__body jill-actions__body--message">
       <label>Message to customer
-        <textarea rows={direct?1:4} maxLength={500} value={message}
+        <textarea rows={direct?1:messageOnly?3:4} maxLength={500} value={message}
           aria-describedby={direct?"jill-message-delivery-"+record.submission_id:undefined}
-          placeholder="Write a warm, clear update about this request…"
+          placeholder={messageOnly?"Type a reply…":"Write a warm, clear update about this request…"}
           disabled={!enabled||pending||awaitingRefresh}
           onChange={e=>{onEdit();setMessage(e.target.value);}}/>
       </label>
       <p className={"jill-actions__hint"+(direct?" jill-actions__hint--composer":"")}
         id={"jill-message-delivery-"+record.submission_id}>
-        After confirmation, the message appears in My JILL for the request owner.
-        Email is queued in the private WORK outbox; it is not considered
-        delivered until a sending provider confirms delivery.
+        {messageOnly?"Replies appear in My JILL after they are recorded. Email delivery is tracked separately.":
+          "After confirmation the message appears in My JILL. Email is queued in the WORK outbox until the provider confirms delivery."}
       </p>
       <button className="jill-actions__primary" type="button"
         disabled={!enabled||pending||awaitingRefresh||!message.trim()||record.revision>=100}
         onClick={()=>submit("message")}>
-        {pending?"Recording…":direct?"Send":"Post to My JILL + queue email"}
+        {pending?"Recording…":direct?"Send":messageOnly?"Send reply":"Post to My JILL + queue email"}
       </button>
     </div>}
     {fetcher.data && <p className={"jill-actions__feedback"+

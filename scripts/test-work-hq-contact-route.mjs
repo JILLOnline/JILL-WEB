@@ -33,7 +33,7 @@ assert.match(detail,/expected_revision:ticket.revision/);
 assert.ok(detail.includes('crypto.randomUUID()'));
 assert.ok(detail.includes('encType:"application/json"'));
 assert.match(detail,/No contact details are displayed/);
-assert.match(detail,/Customer identity and reply availability are not yet verified/);
+assert.match(detail,/Customer account ownership or messaging permission is not verified/);
 assert.doesNotMatch(detail,/draftOrderCreate|fetch\(|localStorage|orderCreate/);
 const messageRoute=readFileSync(
  'services/jill-order-desk/app-home/app/routes/app.contacts.$ticketId.message.tsx','utf8');

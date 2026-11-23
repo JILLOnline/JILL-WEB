@@ -143,3 +143,5 @@
   outline:3px solid var(--jill-focus);outline-offset:3px
 }
 .jill-request__fold>.jill-request__fold-head::marker{content:""}
+
+.jill-request__links{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
