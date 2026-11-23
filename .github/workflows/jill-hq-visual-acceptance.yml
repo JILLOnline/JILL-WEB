@@ -53,6 +53,10 @@ jobs:
           npm run test:workerd-navigation-local
           npm run test:workerd-connected-read-local
           npm run test:workerd-v35-media-off
+          npm run test:workerd-quote-draft-local
+          npm run test:workerd-quote-save-owner-local
+          npm run test:workerd-quote-read-restore-local
+          npm run test:workerd-quote-agreement-local
       - name: Exercise four viewport widths and reply recovery
         run: |
           export JILL_HQ_CHROMIUM="$(command -v google-chrome || command -v chromium)"

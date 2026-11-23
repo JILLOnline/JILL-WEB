@@ -31,8 +31,8 @@ November 23, 2026
 | Milestone | Actual state |
 | --- | --- |
 | Calculate internal worksheet amounts | Existing worksheet and validation render locally. Shopify remains the source for authoritative native order totals. |
-| Save internal draft | Owner-gated source path exists. Synthetic HTTP/D1 tests confirm acknowledgement, authorization and idempotent retries. Current authenticated WORK save is unverified. |
-| Leave and reopen | Synthetic save and verified reload recover the draft. WORK Save → leave → reopen needs a designated QA request and current deployment proof. |
+| Save internal draft | Owner-gated source path exists. Synthetic HTTP and local D1 tests confirm acknowledgement, authorization, versioned edits and idempotent retries. Current authenticated WORK save is unverified. |
+| Leave and reopen | Synthetic save and verified reload recover the draft. Local D1 also rejects tampered, stale or unrelated draft versions. WORK Save → leave → reopen needs a designated QA request and current deployment proof. |
 | Edit and save again | Existing validation, revision and stale-recovery guards are wired. Run the two-save sequence against the same controlled WORK request and check the newest revision after reload. |
 | Merchant approval | Review and preflight source exist. A durable merchant release approval and its current WORK acceptance are outstanding. |
 | Publish or send customer-facing quote | Disabled or blocked. The worksheet is internal. Customer delivery and signed acceptance of the exact revision remain separate steps. |
@@ -40,7 +40,7 @@ November 23, 2026
 
 ## Verification
 
-Type checking, isolated WORK canary build, source regression tests and browser fixture checks at 1440, 1024, 768, and 390 px passed. The compiled Worker passed local Shopify SDK navigation, foreign-host and unauthorized read checks, and quote/media-off checks in workerd. The browser rendered the actual React routes with synthetic loader and command data. It exercised navigation, dashboard filters, collapsible sections, accordion disclosure, scoped request search, notification read state, mobile focus, and reply recovery. The reproducible fixture runs via `scripts/test-work-hq-browser-acceptance.mjs` with `JILL_HQ_BROWSER_TOOLS` set to the isolated directory containing Playwright Core and `JILL_HQ_CHROMIUM` set to the Chromium executable. File previews and provider delivery were unavailable for browser verification. The screenshot set uses synthetic data only.
+Type checking, isolated WORK canary build, source regression tests and browser fixture checks at 1440, 1024, 768, and 390 px passed. The compiled Worker passed local Shopify SDK navigation, foreign-host and unauthorized read checks, and quote/media-off checks in workerd. The local D1 quote suite passed 69 draft, 42 Owner-save and 40 reload cases, plus the isolated agreement scenario. The browser rendered the actual React routes with synthetic loader and command data. It exercised navigation, dashboard filters, collapsible sections, accordion disclosure, scoped request search, notification read state, mobile focus, and reply recovery. The reproducible fixture runs via `scripts/test-work-hq-browser-acceptance.mjs` with `JILL_HQ_BROWSER_TOOLS` set to the isolated directory containing Playwright Core and `JILL_HQ_CHROMIUM` set to the Chromium executable. File previews and provider delivery were unavailable for browser verification. The screenshot set uses synthetic data only.
 
 ## Remaining launch sequence
 
