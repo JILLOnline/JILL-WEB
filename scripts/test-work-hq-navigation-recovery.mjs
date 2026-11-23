@@ -17,8 +17,8 @@ for(const p of ['/auth/login','https://evil.example/app','//evil.example/app','/
 const home=fs.readFileSync(new URL('../services/jill-order-desk/app-home/app/routes/app.index.tsx',import.meta.url),'utf8');
 const shell=fs.readFileSync(new URL('../services/jill-order-desk/app-home/app/routes/app.tsx',import.meta.url),'utf8');
 assert.doesNotMatch(home,/to="\/app\/requests"/);assert.equal((shell.match(/to="\/app\/requests"/g)||[]).length,1);
-assert.match(home,/loadVerifiedMerchantInbox\(args\)/);assert.match(home,/inboxStats\(model.records\)/);
-assert.match(home,/summarizeWorkHomePriorities\(model\.records\)/);
+assert.match(home,/loadVerifiedMerchantInbox\(args\)/);assert.match(home,/partitionWorkRequests\(model.records,\{removedIds\}\)/);
+assert.match(home,/sortWorkDashboardRequests\(rows,today\)/);
 assert.match(home,/home.state==="staff_verified"&&home.role==="owner"/);
 assert.match(home,/<Suspense/);assert.match(home,/Request counts are temporarily unavailable/);
 assert.match(home,/request feed provides no freshness timestamp/i);
@@ -39,9 +39,10 @@ let loaderSource=home;
 for(const node of [...ast.statements].reverse())if(ts.isFunctionDeclaration(node)&&node.name?.text!=='loader')loaderSource=loaderSource.slice(0,node.pos)+loaderSource.slice(node.end);
 const appRoot=fileURLToPath(new URL('../services/jill-order-desk/app-home/',import.meta.url));
 const bundle=await build({stdin:{contents:loaderSource,sourcefile:'home-loader-review.tsx',resolveDir:appRoot+'app/routes',loader:'tsx'},bundle:true,format:'esm',platform:'node',write:false,loader:{'.css':'empty'},plugins:[{name:'synthetic-home-boundaries',setup(b){
- b.onResolve({filter:/shopify\.server|shopify-host\/app-home-route|app\.requests-source\.server/},args=>({path:args.path,namespace:'synthetic-home'}));
+ b.onResolve({filter:/shopify\.server|shopify-host\/app-home-route|app\.requests-source\.server|app\.requests\.archive/},args=>({path:args.path,namespace:'synthetic-home'}));
  b.onLoad({filter:/.*/,namespace:'synthetic-home'},args=>({contents:args.path.includes('shopify.server')?
-  'export function workShopify(env){return {authenticate:{admin:async()=>{env.sdkCalls++;return {session:{shop:"SYNTHETIC"}}}}}}':args.path.includes('app-home-route')?
+  'export function workShopify(env){return {authenticate:{admin:async()=>{env.sdkCalls++;return {session:{shop:"SYNTHETIC"}}}}}}':args.path.includes('app.requests.archive')?
+  'export async function readArchiveOverlay({context}){return Object.hasOwn(context.cloudflare.env,"removedIds")?context.cloudflare.env.removedIds:[]}':args.path.includes('app-home-route')?
   'export async function loadWorkShopifyAdminRoute({request,authenticate,env}){await authenticate.admin(request);return Response.json(env.home,{status:env.homeStatus||200,headers:{"cache-control":"private, no-store"}})}':
   'export async function loadVerifiedMerchantInbox({context}){const env=context.cloudflare.env;env.feedCalls++;if(env.feedGate)await env.feedGate;return Response.json(env.feed)}',loader:'js'}));
 }}]});
@@ -60,9 +61,14 @@ const env={home:{state:'staff_verified',role:'owner'},sdkCalls:0,feedCalls:0,fee
 const response=await loader(args(env));assert.equal(env.sdkCalls,1);assert.equal(env.feedCalls,1);assert.match(response.init.headers.get('cache-control'),/no-store/);
 let settled=false;response.data.requestSummary.then(()=>settled=true);await Promise.resolve();assert.equal(settled,false,'Home shell must not wait for canonical counts');
 releaseFeed();const summary=await response.data.requestSummary;
-assert.deepEqual(summary,{state:'ready',stats:{total:4,reviewing:1,needsQuote:1},
- nextActions:{pastDue:1,newRequests:1,approaching:1}});
-assert.doesNotMatch(JSON.stringify(summary),/PRIVATE_SYNTHETIC|ANOTHER_PRIVATE|PAST_DUE|UPCOMING|SYNTHETIC CUSTOMER/);
+assert.equal(summary.state,'ready');
+assert.equal(summary.rows.length,4);
+assert.equal(summary.rows[0].submission_id,'PRIVATE_SYNTHETIC_ID');
+assert.doesNotMatch(JSON.stringify(summary),/customer_name|SYNTHETIC CUSTOMER/);
+const archiveUnavailable=await loader(args({...env,removedIds:null}));
+assert.deepEqual(await archiveUnavailable.data.requestSummary,{state:'archive_unavailable'});
+const archived=await loader(args({...env,removedIds:['PRIVATE_SYNTHETIC_ID']}));
+assert.equal((await archived.data.requestSummary).rows.length,3);
 const outage=await loader(args({home:{state:'staff_verified',role:'owner'},sdkCalls:0,feedCalls:0,feed:{state:'source_unavailable',records:[]}}));
 assert.deepEqual(await outage.data.requestSummary,{state:'source_unavailable'},'Failed source read must not become zero requests');
-console.log('PASS actual Home loader: staff/denied never read feed; authorized KPIs and priority counts stream after shell; no request IDs serialize; outage is not zero.');
+console.log('PASS actual Home loader: staff/denied never read feed; authorized bounded rows stream after shell without PII; archive/source outage is not zero.');

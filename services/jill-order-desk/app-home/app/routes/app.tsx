@@ -4,6 +4,7 @@ import {NavLink,Outlet,useLoaderData,useRouteError,type LoaderFunctionArgs,type 
 import {workShopify} from "../shopify.server";
 import {authenticateWorkAdminOnce} from "../../../work-admin-auth-once.mjs";
 import {JILL_WORK_MERCHANT_CLIENT_ID} from "../../../../../backend/jill-merchant-auth.mjs";
+import {WorkNotifications} from "../components/WorkNotifications";
 import "../styles/hq-theme.css";
 export async function loader({request,context}:LoaderFunctionArgs) {
   await authenticateWorkAdminOnce({
@@ -41,7 +42,10 @@ export default function App(){
           <NavLink to="/app/catalog">Catalog</NavLink>
           <NavLink to="/app/access">Settings</NavLink>
         </div>
-        <span className="jill-workspace__work">WORK</span>
+        <div className="jill-workspace__tools">
+          <WorkNotifications/>
+          <span className="jill-workspace__work">WORK</span>
+        </div>
       </nav>
       <Outlet/>
     </div>

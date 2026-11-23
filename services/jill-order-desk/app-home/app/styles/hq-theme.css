@@ -90,3 +90,28 @@
 .jill-workspace__cards .jill-request__panel>ul{padding-left:14px;margin:0 0 5px}
 .jill-workspace__cards .jill-request__panel>.jill-button{margin-top:auto;align-self:start}
 @media(max-width:600px){.jill-workspace__navigation{gap:8px;padding:10px}.jill-workspace__navigation-items{width:100%;order:3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}.jill-workspace__navigation-items a{padding:6px 4px;font-size:12px}}
+
+.jill-workspace__badge[data-status=received]{background:#e7f4e9;color:#235536}
+.jill-workspace__badge[data-status=on_hold],.jill-workspace__badge[data-status=awaiting_approval]{background:#fff2d9;color:#694407}
+.jill-workspace__badge[data-status=archived],.jill-workspace__badge[data-status=cancelled],.jill-workspace__badge[data-status=completed]{background:#efedf2;color:#574f61}
+
+.jill-workspace__tools{display:flex;align-items:center;gap:8px;margin-left:auto}
+.jill-workspace__notifications{position:relative}
+.jill-workspace__notifications summary{list-style:none;display:grid;place-items:center;min-width:var(--jill-control-height);border:1px solid transparent;border-radius:6px;cursor:pointer}
+.jill-workspace__notifications summary::-webkit-details-marker{display:none}
+.jill-workspace__notifications summary:hover,.jill-workspace__notifications[open] summary{background:#3d2948;border-color:#846d91}
+.jill-workspace__notifications summary:focus-visible{outline-color:#f3ca78}
+.jill-workspace__notification-panel{position:absolute;z-index:10;right:0;top:calc(100% + 6px);width:min(350px,calc(100vw - 34px));border:1px solid var(--jill-border);border-radius:var(--jill-radius);padding:12px;background:var(--jill-surface);color:var(--jill-ink);box-shadow:0 8px 32px #21152530}
+.jill-workspace__notification-panel h2{margin:0 0 4px;font-size:16px}
+.jill-workspace__notification-panel p{color:var(--jill-muted)}
+.jill-workspace__notification-panel ul{list-style:none;padding:0;margin:8px 0 0;max-height:min(430px,55vh);overflow:auto}
+.jill-workspace__notification-panel li{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px;border-block-start:1px solid var(--jill-border)}
+.jill-workspace__notification-panel li[data-read=false]{background:var(--jill-soft)}
+.jill-workspace__notification-panel li a{color:var(--jill-plum)}
+.jill-workspace__notification-panel li :is(time,strong){display:block}
+.jill-workspace__notification-panel button{flex:none}
+@media(max-width:600px){
+  .jill-workspace__navigation{position:relative}
+  .jill-workspace__notifications{position:static}
+  .jill-workspace__notification-panel{top:54px;right:6px;width:min(350px,calc(100% - 12px))}
+}
