@@ -65,7 +65,7 @@
         "eyebrow": "Personalized celebrations, made with heart",
         "heading": "Celebrate the little things. Make them unforgettable.",
         "intro": "<p>Handmade piñatas, party favors, activities and gifts—designed around your story, your colors and the people you love.</p>",
-        "button_label": "Create a custom order",
+        "button_label": "Request an estimate",
         "custom_order_link": "/pages/custom-order",
         "shop_label": "Shop our collections",
         "collections_eyebrow": "Explore JILL",
@@ -91,10 +91,20 @@
         "submission_endpoint": "",
         "verified_submission_endpoint": "/apps/jill-custom-order"
       }
+    },
+    "events_decor": {
+      "type": "rich-text",
+      "settings": {
+        "heading": "",
+        "body": "<h2>Events &amp; Decor in Jacksonville and Ocala</h2><p>Ask about balloons, backdrops, table setups, and centerpieces. Share your date, venue, and what you have in mind so we can check availability.</p>",
+        "button_label": "Ask about event decor",
+        "button_link": "/pages/contact"
+      }
     }
   },
   "order": [
     "home",
+    "events_decor",
     "story",
     "work_custom_order_preview"
   ]
