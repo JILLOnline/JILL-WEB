@@ -8,6 +8,7 @@ on:
       - '.github/workflows/jill-hq-visual-acceptance.yml'
       - 'services/jill-order-desk/**'
       - 'shared/**'
+      - 'scripts/check-jill-app-home-canary-manifest.mjs'
       - 'scripts/test-hq-five-tab-connected-content.mjs'
       - 'scripts/test-work-hq-*.mjs'
       - 'scripts/test-work-message-inboxes.mjs'
@@ -25,6 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -38,6 +40,32 @@ jobs:
       - name: Typecheck and build the WORK canary
         working-directory: services/jill-order-desk/app-home
         run: npm run check
+      - name: Package and dry-run the exact WORK build
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        working-directory: services/jill-order-desk/app-home
+        env:
+          CANDIDATE_SHA: ${{ github.event.pull_request.head.sha }}
+          CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: 'false'
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          test "$(git rev-parse HEAD)" = "$CANDIDATE_SHA"
+          node ../../../scripts/check-jill-app-home-canary-manifest.mjs
+
+          bundle_dir="$RUNNER_TEMP/jill-hq-bundle"
+          unpack_dir="$RUNNER_TEMP/jill-hq-unpacked"
+          mkdir -p "$bundle_dir" "$unpack_dir"
+          tar -C dist -czf "$bundle_dir/jill-hq-work.tar.gz" \
+            client server/index.js server/index.js.map server/assets server/wrangler.json
+          tar -C "$unpack_dir" -xzf "$bundle_dir/jill-hq-work.tar.gz"
+
+          node node_modules/wrangler/bin/wrangler.js versions upload --dry-run --keep-vars \
+            --config "$unpack_dir/server/wrangler.json" --outdir "$RUNNER_TEMP/jill-hq-wrangler-dry-run"
+          printf 'source_commit=%s\nsource_tree=%s\nworker=jill-order-desk-canary-work\n' \
+            "$CANDIDATE_SHA" "$(git rev-parse HEAD^{tree})" > "$bundle_dir/build-source.txt"
+          (
+            cd "$bundle_dir"
+            sha256sum jill-hq-work.tar.gz build-source.txt > SHA256SUMS
+          )
       - name: Validate request, message, contact and quote contracts
         run: |
           node scripts/test-work-hq-navigation-recovery.mjs
@@ -65,3 +93,11 @@ jobs:
         run: |
           export JILL_HQ_CHROMIUM="$(command -v google-chrome || command -v chromium)"
           node scripts/test-work-hq-browser-acceptance.mjs
+      - name: Publish verified WORK build artifact
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: jill-hq-work-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/jill-hq-bundle/
+          if-no-files-found: error
+          retention-days: 7

@@ -46,6 +46,8 @@ The browser rendered the actual React routes with synthetic loader and command d
 
 The reproducible fixture runs via `scripts/test-work-hq-browser-acceptance.mjs` with `JILL_HQ_BROWSER_TOOLS` set to the isolated directory containing Playwright Core and `JILL_HQ_CHROMIUM` set to the Chromium executable. File previews and provider delivery were unavailable for browser verification. The screenshot set uses synthetic data only.
 
+Successful HQ candidate checks on the JILL-WEB draft branch publish a GitHub Actions artifact named `jill-hq-work-<commit>` for seven days. It contains the compiled Worker and client assets, the Git commit and tree, and SHA-256 checksums. CI dry-runs Wrangler from the unpacked archive. The archived manifest uses the canary build defaults, including OAuth and Owner bootstrap off. Before staging, derive deployment settings from the current authenticated WORK allocation and confirm the existing bindings and rollback version. The older October release profiles reference earlier allocations.
+
 ## Remaining launch sequence
 
 1. **Visual acceptance.** Review the draft PR and use an approved isolated WORK candidate to check the exact embedded views and Shopify navigation. Validate Owner and denied-session behavior. Confirm the locked reference fidelity with the capabilities actually enabled.
