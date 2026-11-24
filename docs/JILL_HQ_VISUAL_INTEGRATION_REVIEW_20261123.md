@@ -48,6 +48,8 @@ The reproducible fixture runs via `scripts/test-work-hq-browser-acceptance.mjs` 
 
 Successful HQ candidate checks on the JILL-WEB draft branch publish a GitHub Actions artifact named `jill-hq-work-<commit>` for seven days. It contains the compiled Worker and client assets, the Git commit and tree, and SHA-256 checksums. CI dry-runs Wrangler from the unpacked archive. The archived manifest uses the canary build defaults, including OAuth and Owner bootstrap off. Before staging, derive deployment settings from the current authenticated WORK allocation and confirm the existing bindings and rollback version. The older October release profiles reference earlier allocations.
 
+The synthetic browser fixture now covers the Owner draft flow with persistence enabled. It saves a revised estimate, rejects an older readback without overwriting inputs or releasing the save hold, restores the matching revision after an explicit reload, and verifies a second save after leaving and reopening the request.
+
 ## Remaining launch sequence
 
 1. **Visual acceptance.** Review the draft PR and use an approved isolated WORK candidate to check the exact embedded views and Shopify navigation. Validate Owner and denied-session behavior. Confirm the locked reference fidelity with the capabilities actually enabled.

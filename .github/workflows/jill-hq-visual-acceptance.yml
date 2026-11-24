@@ -78,6 +78,8 @@ jobs:
           node scripts/test-work-hq-shopify-catalog-browser.mjs
           node scripts/test-work-message-inboxes.mjs
           node scripts/test-work-hq-quote-messaging-hold.mjs
+          node scripts/test-work-hq-quote-ui-wiring.mjs
+          node scripts/test-work-hq-quote-release-candidate.mjs
           node scripts/test-work-hq-quote-http-lifecycle-preview.mjs
       - name: Exercise the canary in local workerd
         working-directory: services/jill-order-desk/app-home

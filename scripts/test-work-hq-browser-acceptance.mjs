@@ -40,11 +40,11 @@ const detailModel=id=>{
  const i=records.findIndex(item=>item.submission_id===id);
  if(i<0)return {state:"not_found",detail:null};
  const row=records[i];
- return {state:"ready",detail:{
+ return {state:"ready",quoteDraftEnabled:state==="quote",detail:{
  submission_id:id,revision:row.revision,submitted_at:row.submitted_at,
  customer:{name:names[i],email:"preview@example.invalid",phone:"",preferred_contact:"Email"},
  planning:{date_needed:row.date_needed,fulfillment:"pickup",address:{city:"Jacksonville",state:"FL"},attributes:[]},
- items:[{item_id:"item-one",product_id:"product-one",variant_id:"variant-one",title:products[i],
+ items:[{item_id:"fixture-item-one",product_id:"product-one",variant_id:"variant-one",title:products[i],
  quantity:1,collection_ids:[],reference_ids:[],attributes:[],variant_allocations:[],personalization_groups:[]}],
  request_attributes:[],reference_ids:[],attachment_state:"unresolved"}};
 };
@@ -58,7 +58,14 @@ const timeline=[
  {revision:4,kind:"customer_reply",author:"customer",occurred_at:"2026-11-23T14:21:00Z",note:"Lavender is perfect. Could you include the fabric backdrop in the estimate?",status:"reviewing"}
 ];
 const state=new URLSearchParams(location.search).get("fixture")||"ready";
-const controlsEnabled=state==="enabled";
+const controlsEnabled=state==="enabled"||state==="quote";
+const initialDraft={state:"ready",submission_id:"fixture-00001047",source_revision:4,
+ draft_revision:1,estimated_total_cents:5000,
+ lines:[{id:"fixture-item-one",quantity:1,unitPrice:"50.00"}],
+ fees:{materials:"0.00",labor:"0.00",shipping:"0.00",other:"0.00",discount:"0.00",tax:"0.00"}};
+let savedDraft=initialDraft;
+let staleDraftRead=false;
+window.useStaleFixtureDraft=enabled=>{staleDraftRead=enabled;};
 let conversationEnabled=state!=="off";
 window.disconnectFixtureConversation=()=>{conversationEnabled=false;};
 const model=()=>({state:state==="unavailable"?"source_unavailable":"ready",records,readOnly:!controlsEnabled,controlsEnabled});
@@ -79,6 +86,17 @@ children:[
   {path:":submissionId",Component:Detail,loader:({params})=>detailModel(params.submissionId)}
  ]},
  {path:"requests/archive",loader:()=>({ok:true,enabled:false,removed_ids:[]})},
+ {path:"requests/quote-draft",
+  loader:()=>({ok:true,code:"draft_ready",draft:staleDraftRead?initialDraft:savedDraft}),
+  action:async({request})=>{
+   const payload=await request.json();
+   if(payload.expected_draft_revision!==savedDraft.draft_revision)
+    return {ok:false,code:"stale_draft_revision"};
+   const lines=payload.lines.map(line=>({...line,unitPrice:Number(line.unitPrice).toFixed(2)}));
+   savedDraft={...savedDraft,lines,draft_revision:savedDraft.draft_revision+1,
+    estimated_total_cents:Math.round(Number(lines[0].unitPrice)*100)};
+   return {ok:true,code:"draft_saved",revision:savedDraft.draft_revision};
+  }},
  {path:"requests/search",action:async({request})=>{
   const body=await request.formData();
   const q=String(body.get("q")).toLowerCase();
@@ -254,6 +272,41 @@ try{
   console.log(`PASS ${width}px Home, Requests, Messages and Request Detail; quote totals, collapse, draft gates and no page overflow`);
  }
  await page.setViewportSize({width:1440,height:1000});
+ await page.goto(url+'/app/requests/fixture-00001047?fixture=quote');
+ const quoteHeading=page.getByText('Quote worksheet',{exact:true});
+ await quoteHeading.click();
+ const quotePrice=page.getByRole('textbox',{name:'USD unit price for item 1'});
+ const saveDraft=page.getByRole('button',{name:'Save Draft',exact:true});
+ const reloadDraft=page.getByRole('button',{name:'Reload saved draft',exact:true});
+ await page.getByText('Verified draft revision 1 restored.',{exact:true}).waitFor();
+ await quotePrice.fill('65.50');
+ await saveDraft.click();
+ await page.getByText(/Draft revision 2 was acknowledged/).waitFor();
+ assert.equal(await saveDraft.isDisabled(),true);
+ await page.evaluate(()=>window.useStaleFixtureDraft(true));
+ await reloadDraft.click();
+ const staleNotice=page.getByText(/The saved draft did not match the expected revision/);
+ await staleNotice.waitFor();
+ assert.equal(await quotePrice.inputValue(),'65.50');
+ await quotePrice.fill('70.00');
+ assert.equal(await staleNotice.isVisible(),true);
+ assert.equal(await saveDraft.isDisabled(),true);
+ await page.evaluate(()=>window.useStaleFixtureDraft(false));
+ await reloadDraft.click();
+ await page.getByText('Verified draft revision 2 restored.',{exact:true}).waitFor();
+ assert.equal(await quotePrice.inputValue(),'65.50');
+ await page.getByRole('link',{name:'← Requests'}).click();
+ await page.locator('.jill-inbox__row-trigger').first().waitFor();
+ await page.goBack();
+ await quoteHeading.click();
+ await page.getByText('Verified draft revision 2 restored.',{exact:true}).waitFor();
+ await quotePrice.fill('75.00');
+ await saveDraft.click();
+ await page.getByText(/Draft revision 3 was acknowledged/).waitFor();
+ await reloadDraft.click();
+ await page.getByText('Verified draft revision 3 restored.',{exact:true}).waitFor();
+ assert.equal(await quotePrice.inputValue(),'75.00');
+ console.log('PASS quote save, stale read refusal, explicit reload, reopen and second save');
  for(const [state,expected] of [["unavailable","Request counts are temporarily unavailable."],["staff","Settings are managed by the store owner."],["denied","Merchant access locked"],["loading","Loading request overview…"],["empty","No active requests in the current feed."]]){
   await page.goto(url+'/app?fixture='+state);
   await page.getByText(expected,{exact:true}).waitFor();

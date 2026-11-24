@@ -136,7 +136,7 @@ export function WorkQuoteWorksheet({
   const operation=useRef<string|null>(null);
   const initialReadStarted=useRef(false);
   const merchantEdited=useRef(false);
-  const merchantExplicitReload=useRef(false);
+  const pendingRead=useRef<{explicit:boolean;previous:DraftResult|undefined}|null>(null);
   const [draftRevision,setDraftRevision]=useState(restored?.draftRevision??0);
   const [restoredActive,setRestoredActive]=useState(restored!==null);
   const [blocked,setBlocked]=useState(false);
@@ -152,6 +152,7 @@ export function WorkQuoteWorksheet({
     if(!saveDraftEnabled||!verifiedSource||initialReadStarted.current)
       return;
     initialReadStarted.current=true;
+    pendingRead.current={explicit:false,previous:readFetcher.data};
     readFetcher.load(workQuoteDraftReadPath(submissionId));
   },[saveDraftEnabled,verifiedSource,submissionId]);
   // A failed or ambiguous commit is never automatically retried. Reopen
@@ -176,22 +177,26 @@ export function WorkQuoteWorksheet({
     }
   },[saveDraftEnabled,saveFetcher.state,saveFetcher.data]);
   useEffect(()=>{
+    const requested=pendingRead.current;
     if(!saveDraftEnabled||readFetcher.state!=="idle"||
-       !readFetcher.data)return;
+       !requested||!readFetcher.data||readFetcher.data===requested.previous)return;
+    // React Router can revalidate the quote loader after a save or another
+    // action. Only the requested read may change the worksheet or clear a hold.
+    pendingRead.current=null;
     if(readFetcher.data.ok&&readFetcher.data.code==="draft_ready"){
       const projection=hydrateVerifiedWorkQuoteWorksheet({
         draft:readFetcher.data.draft,
         detail:model?.state==="ready"?model.detail:null,
         submissionId,
       });
-      if(projection){
-        if(merchantEdited.current&&!merchantExplicitReload.current){
+      if(projection&&projection.draftRevision>=draftRevision){
+        if(merchantEdited.current&&!requested.explicit){
+          setBlocked(true);
           setFeedback("A saved draft exists. Your newer unsaved inputs were "+
             "kept. Select Reload saved draft to replace them explicitly.");
           return;
         }
         merchantEdited.current=false;
-        merchantExplicitReload.current=false;
         setPrices(projection.prices);
         setFees(projection.fees as Fees);
         setDraftRevision(projection.draftRevision);
@@ -202,8 +207,11 @@ export function WorkQuoteWorksheet({
           projection.draftRevision+" restored.");
         return;
       }
+      setBlocked(true);
+      setFeedback("The saved draft did not match the expected revision. Reload to verify.");
+      return;
     }
-    if(readFetcher.data.ok&&readFetcher.data.code==="no_saved_draft"){
+    if(readFetcher.data.ok&&readFetcher.data.code==="no_saved_draft"&&draftRevision===0){
       setFeedback("No saved quote draft exists for this request.");
       return;
     }
@@ -211,13 +219,15 @@ export function WorkQuoteWorksheet({
     setFeedback("Draft could not be verified ("+readFetcher.data.code+
       "). No prices were overwritten.");
   },[saveDraftEnabled,readFetcher.state,readFetcher.data,
-    model,submissionId]);
+    model,submissionId,draftRevision]);
   const edited=()=>{
     // Do not replace the operation ID after an ambiguous commit.
     merchantEdited.current=true;
-    if(!blocked)operation.current=null;
+    if(!blocked){
+      operation.current=null;
+      setFeedback("");
+    }
     setRestoredActive(false);
-    setFeedback("");
   };
 
   const detail=model?.state==="ready"&&
@@ -271,7 +281,7 @@ export function WorkQuoteWorksheet({
     if(!canReloadDraft)return;
     // Explicit user action may replace unsaved form inputs. The
     // initial automatic read cannot.
-    merchantExplicitReload.current=true;
+    pendingRead.current={explicit:true,previous:readFetcher.data};
     readFetcher.load(workQuoteDraftReadPath(submissionId));
   };
 
@@ -283,7 +293,8 @@ export function WorkQuoteWorksheet({
     <summary className="jill-request__fold-head">
       <span className="jill-request__fold-title">Quote worksheet</span>
       <span className="jill-quote__tag">
-        {restoredActive?"RESTORED DRAFT · NOT SENT":"NOT SAVED · NOT SENT"}
+        {blocked?"VERIFY SAVED DRAFT":
+          restoredActive?"RESTORED DRAFT · NOT SENT":"NOT SAVED · NOT SENT"}
       </span>
       <span className="jill-request__fold-chevron jill-ui__end-chevron" aria-hidden="true"><JillChevronDown/></span>
     </summary>
