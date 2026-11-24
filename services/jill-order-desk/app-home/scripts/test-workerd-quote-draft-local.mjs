@@ -23,7 +23,8 @@ const OP3='jill:hq:quote:11111111-2222-4333-8444-555555555557';
 const NOW=Date.parse('2026-10-17T13:00:00Z');
 const cfg=JSON.parse(readFileSync(CFG,'utf8'));
 const active=['0001_staff_authority.sql','0002_shopify_sessions.sql',
-  '0003_work_verified_inbox_index.sql'];
+  '0003_work_verified_inbox_index.sql','0004_work_contact_tickets_source_only.sql',
+  '0005_work_contact_customer_replies_source_only.sql'];
 assert.deepEqual(readdirSync(resolve(SVC,'migrations')).sort(),active);
 assert.equal(cfg.name,'jill-work-phase19-local-media-only');
 assert.equal(cfg.workers_dev,false);

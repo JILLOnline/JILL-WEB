@@ -35,3 +35,19 @@ assert.equal(summarizeWorkHomePriorities(rows,{today:'invalid'}),null);
 assert.doesNotMatch(JSON.stringify(summarizeWorkHomePriorities(rows,{today:'2026-10-21'})),
  /submission_id|customer_name|SECRET/);
 console.log('PASS authenticated Home priorities: bounded source projection, zero PII and no fabricated message/payment state.');
+
+const {workPlanningDay,workRequestedDateState,matchesWorkRequestFilter,sortWorkDashboardRequests}
+  =await import('../services/jill-order-desk/work-hq-home-priorities.mjs');
+const today='2026-11-22';
+assert.equal(workPlanningDay(new Date('2026-11-23T01:00:00Z')),today);
+assert.equal(workRequestedDateState({date_needed:'2026-11-29'},today),'upcoming');
+assert.equal(workRequestedDateState({date_needed:'2026-11-30'},today),null);
+assert.equal(workRequestedDateState({date_needed:'2026-02-30'},today),null);
+assert.equal(workRequestedDateState(rows[0],today),'past');
+assert.equal(matchesWorkRequestFilter(rows[0],'review',today),true);
+assert.equal(matchesWorkRequestFilter(rows[0],'quote',today),true);
+assert.equal(matchesWorkRequestFilter(rows[0],'attention',today),true);
+assert.equal(matchesWorkRequestFilter(rows[0],'upcoming',today),false);
+assert.deepEqual(sortWorkDashboardRequests([rows[4],rows[0],rows[2]],today).map(row=>row.submission_id),
+  ['req-NEEDS123','req-NEW12345','req-FUTURE12']);
+console.log('PASS WORK dashboard separates workflow and calendar urgency, using Jacksonville calendar days.');

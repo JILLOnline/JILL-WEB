@@ -12,15 +12,18 @@ import {readWorkGoogleQaMerchantDetail}
 export async function loader(){
   return new Response(null,{status:405,headers:{"cache-control":"no-store"}});
 }
+export function workRequestDetailSearchEnabled(env:{
+  JILL_WORK_HOST_STAGE?:string;JILL_WORK_HQ_DETAIL_ENABLED?:string;JILL_HQ_MERCHANT_READ_SECRET?:string;
+}){
+  return env.JILL_WORK_HOST_STAGE==="canary"&&env.JILL_WORK_HQ_DETAIL_ENABLED==="true"&&
+    Boolean(env.JILL_HQ_MERCHANT_READ_SECRET);
+}
+
 export async function action({request,context}:ActionFunctionArgs){
-  const env=context.cloudflare.env as typeof context.cloudflare.env & {
-    JILL_WORK_HQ_DETAIL_ENABLED?:string;
-  };
+  const env=context.cloudflare.env;
   return handleWorkRequestDetailSearch({
     request,
-    enabled:env.JILL_WORK_HOST_STAGE==="canary" &&
-      env.JILL_WORK_HQ_DETAIL_ENABLED==="true" &&
-      Boolean(env.JILL_HQ_MERCHANT_READ_SECRET),
+    enabled:workRequestDetailSearchEnabled(env),
     authenticate:workShopify(env).authenticate,
     db:env.JILL_ORDER_DESK_WORK_DB,
     readFreshList:()=>readWorkGoogleQaMerchantList({

@@ -1,77 +1,68 @@
-/* WORK HQ Messages: one authenticated request list and selected public timeline.
-   Normal page flow, no Shopify iframe/body scroll manipulation. */
-.jill-messages{width:100%;min-width:0;max-width:100%;color:var(--jill-ink)}
-.jill-messages__intro{display:flex;align-items:center;justify-content:space-between;
-  gap:12px;flex-wrap:wrap;margin-bottom:12px}
-.jill-messages__intro h2{margin:0 0 4px;font-size:20px}
-.jill-messages__intro p,.jill-messages__conversation-head p{margin:0;color:var(--jill-muted)}
-.jill-messages__work{font-size:11px;font-weight:800;color:#795b2e;background:#fcf5e6;
-  border:1px solid #e8dab7;border-radius:999px;padding:4px 9px}
-.jill-messages__notice{padding:12px;background:#fff8e9;border:1px solid #e8d6aa;
-  border-radius:9px;color:#785b28}
-.jill-messages__hint{color:var(--jill-muted);font-size:12px;margin:8px 0 12px}
-.jill-messages__layout{display:grid;grid-template-columns:minmax(220px,.9fr) minmax(0,2fr);
-  align-items:start;gap:12px;min-height:0}
-.jill-messages__threads{display:grid;gap:5px;border:1px solid var(--jill-border);
-  background:#faf7fc;border-radius:10px;padding:8px;min-width:0}
-.jill-messages__thread{display:grid;gap:4px;width:100%;min-width:0;min-height:62px;
-  text-align:left;padding:10px;border:1px solid transparent;border-radius:8px;
-  color:var(--jill-ink);background:#fff;cursor:pointer}
-.jill-messages__thread strong{font-size:13px;overflow-wrap:anywhere}
-.jill-messages__thread span{font-size:12px;color:#704c8e}
-.jill-messages__thread small{font-size:11px;color:var(--jill-muted)}
-.jill-messages__thread:hover,.jill-messages__thread--active{
-  border-color:#ab7bc9;background:#f2e8f9}
-.jill-messages__conversation{border:1px solid var(--jill-border);background:#fff;
-  border-radius:10px;padding:13px;min-width:0;min-height:200px}
-.jill-messages__placeholder{color:var(--jill-muted);padding:15px}
-.jill-messages__conversation-head{display:flex;justify-content:space-between;
-  align-items:start;flex-wrap:wrap;gap:10px;margin-bottom:14px;
-  border-bottom:1px solid var(--jill-border);padding-bottom:11px}
-.jill-messages__conversation-head h3{font-size:15px;margin:0 0 4px}
-.jill-messages__conversation-head a{font-weight:750;color:var(--jill-plum)}
-.jill-messages__timeline{list-style:none;padding:0;display:grid;gap:10px;
-  margin:11px 0 17px}
-.jill-messages__timeline li{max-width:min(100%,620px);padding:11px;
-  border-radius:10px;border:1px solid #e7def0;background:#f8f4fb;overflow-wrap:anywhere}
-.jill-messages__timeline li.jill-messages__customer{background:#f0f6fc;
-  border-color:#d7e7f5;margin-left:auto}
-.jill-messages__timeline strong{font-size:12px;margin-right:10px}
-.jill-messages__timeline time{font-size:11px;color:var(--jill-muted)}
-.jill-messages__timeline p{white-space:pre-wrap;margin:7px 0 0}
-.jill-messages__reply{padding-top:10px;border-top:1px solid var(--jill-border)}
-.jill-messages__reply h3{font-size:14px;margin:0 0 7px}
+.jill-messages{width:100%;min-width:0;margin-bottom:16px}
+.jill-messages__layout{display:grid;grid-template-columns:minmax(132px,.63fr) minmax(195px,1fr) minmax(0,2fr) minmax(200px,1.13fr);grid-template-areas:"folders threads conversation context";gap:8px;align-items:start}
+.jill-messages__layout> :is(nav,section,aside){min-width:0;border:1px solid var(--jill-border);border-radius:var(--jill-radius);padding:11px;background:var(--jill-surface)}
+.jill-messages__layout :is(h1,h2){font-size:16px;margin:0 0 10px;letter-spacing:-.025em}
+.jill-messages__layout h3{font-size:13px;margin:0 0 5px}
+.jill-messages__notice,.jill-messages__placeholder{padding:10px;border:1px solid var(--jill-border);border-radius:8px;background:var(--jill-soft);color:var(--jill-muted)}
+.jill-messages__notice{margin-bottom:10px;background:#fff7e5;border-color:#f1dfb7;color:#68490c}
+.jill-messages__hint{color:var(--jill-muted);font-size:12px}
+.jill-messages__folders{grid-area:folders;display:grid;gap:3px}
+.jill-messages__folders button{display:flex;align-items:center;justify-content:space-between;gap:4px;border-color:transparent;background:transparent;color:var(--jill-ink);font-size:12px;text-align:left}
+.jill-messages__folders button[aria-pressed=true],.jill-messages__folders button:hover:enabled{background:#eee1fa;color:#4f216d}
+.jill-messages__folders button:disabled{color:var(--jill-muted)}
+.jill-messages__folders button span{border-radius:12px;background:#f0edf3;padding:1px 6px;font-variant-numeric:tabular-nums}
+.jill-messages__threads{grid-area:threads}
+.jill-messages__filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:9px}
+.jill-messages__filters label{display:grid;gap:3px;font-size:11px;font-weight:700;color:var(--jill-muted);min-width:0}
+.jill-messages__search{grid-column:1/-1}
+.jill-messages__filters :is(input,select){width:100%;min-width:0;min-height:var(--jill-control-height);padding:4px 6px;border:1px solid var(--jill-control-border);border-radius:6px;background:#fff;color:var(--jill-ink);font-size:var(--jill-field-size)}
+.jill-messages__thread-list{display:grid;gap:4px}
+.jill-messages__thread{display:grid;justify-items:start;gap:4px;width:100%;padding:8px;border:1px solid var(--jill-border);border-radius:8px;background:#fdfbfe;color:var(--jill-ink);text-align:left;overflow-wrap:anywhere}
+.jill-messages__thread:hover,.jill-messages__thread--active{border-color:#8856b6;background:#f2e9fa}
+.jill-messages__thread-heading{display:flex;width:100%;justify-content:space-between;gap:5px;align-items:baseline}
+.jill-messages__thread :is(time,small){color:var(--jill-muted);font-size:11px}
+.jill-messages__thread time{flex:none}
+.jill-messages__snippet{min-width:0;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+.jill-messages__pagination{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;color:var(--jill-muted)}
+.jill-messages__pagination button{min-width:var(--jill-control-height);margin-left:3px}
+.jill-messages__conversation{grid-area:conversation}
+.jill-messages__mobile-back{display:none}
+.jill-messages__conversation-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:9px;border:1px solid #dfc9f0;border-radius:8px;background:#fbf8fe}
+.jill-messages__conversation-head p{margin:0;color:var(--jill-muted)}
+.jill-messages__conversation-head>.jill-workspace__badge{margin-left:auto}
+.jill-messages__avatar{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:#fcebd2;color:#6d3a08;font-weight:800}
+.jill-messages__date{color:#825006}
+.jill-messages__conversation-tools{display:flex;justify-content:end;margin-top:7px}
+.jill-messages__timeline,.jill-messages__activity{list-style:none;padding:0;margin:9px 0;display:grid;gap:7px}
+.jill-messages__day{text-align:center;color:var(--jill-muted);font-size:11px}
+.jill-messages__day time{display:inline-block;padding:2px 8px;border-radius:10px;background:#f3eff5}
+.jill-messages__bubble{justify-self:end;max-width:90%;min-width:0}
+.jill-messages__bubble[data-author=customer]{justify-self:start}
+.jill-messages__bubble div{display:flex;justify-content:end;align-items:baseline;gap:7px;margin:0 3px 3px}
+.jill-messages__bubble[data-author=customer] div{justify-content:start}
+.jill-messages__bubble time{font-size:11px;color:var(--jill-muted)}
+.jill-messages__bubble p{white-space:pre-wrap;border:1px solid #e9dcf3;border-radius:9px;background:#f2e9fa;padding:8px 10px;margin:0}
+.jill-messages__bubble[data-author=customer] p{background:#f4f2f6;border-color:#e8e1ed}
+.jill-messages__reply{border-top:1px solid var(--jill-border);margin-top:10px;padding-top:4px}
+.jill-messages__context{grid-area:context}
+.jill-messages__context-card{border:1px solid var(--jill-border);border-radius:8px;padding:8px;margin-top:7px;background:#fdfbfe;overflow-wrap:anywhere}
+.jill-messages__context-card dl{margin:0;display:grid;gap:4px}
+.jill-messages__context-card dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 7px}
+.jill-messages__context-card dt,.jill-messages__activity time{color:var(--jill-muted);font-size:11px}
+.jill-messages__context-card dd{margin:0;max-width:100%}
+.jill-messages__activity li{border-left:2px solid #ddc6ed;padding-left:7px}
+.jill-messages__activity time{display:block}
+@media(max-width:1120px){
+  .jill-messages__layout{grid-template-columns:minmax(135px,.65fr) minmax(200px,1fr) minmax(0,2fr);grid-template-areas:"folders threads conversation" "folders threads context"}
+}
+@media(max-width:860px){
+  .jill-messages__layout{grid-template-columns:minmax(205px,1fr) minmax(0,1.65fr);grid-template-areas:"folders folders" "threads conversation" "threads context"}
+  .jill-messages__folders{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+  .jill-messages__folders h1{width:100%;margin:0}
+}
 @media(max-width:760px){
-  .jill-messages__layout{grid-template-columns:minmax(0,1fr)}
-  .jill-messages__thread{min-height:52px}
-  .jill-messages__conversation{min-height:120px}
-}
-@media(pointer:coarse){.jill-messages__thread{min-height:44px}}
-
-/* Search and status filter only the already Owner-authorized list.
-   They do not trigger additional data reads or a nested scroll container. */
-.jill-messages__filters{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;
-  align-items:end;gap:10px;padding:10px;margin:10px 0 12px;
-  background:#faf7fc;border:1px solid var(--jill-border);border-radius:9px}
-.jill-messages__filters label{display:grid;gap:4px;min-width:0;font-size:11px;
-  font-weight:720;color:var(--jill-muted)}
-.jill-messages__filters input,.jill-messages__filters select{
-  display:block;width:100%;max-width:100%;min-height:38px;padding:7px 9px;
-  border:1px solid var(--jill-control-border);border-radius:7px;
-  background:#fff;color:var(--jill-ink);font:inherit;font-size:12px}
-.jill-messages__filters p{margin:0 0 9px;white-space:nowrap;font-size:11px;
-  color:var(--jill-muted)}
-.jill-messages__conversation-tools{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.jill-messages__conversation-tools button{min-height:38px;white-space:nowrap}
-@media(max-width:850px){
-  .jill-messages__filters{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .jill-messages__filters p{grid-column:1/-1;margin:0}
-}
-@media(max-width:520px){
-  .jill-messages__filters{grid-template-columns:minmax(0,1fr)}
-  .jill-messages__filters p{grid-column:1}
-}
-@media(pointer:coarse){
-  .jill-messages__filters input,.jill-messages__filters select,
-  .jill-messages__conversation-tools button{min-height:44px}
+  .jill-messages__layout{grid-template-columns:minmax(0,1fr);grid-template-areas:"folders" "threads" "conversation" "context"}
+  .jill-messages__layout[data-selected=true] :is(.jill-messages__folders,.jill-messages__threads),
+  .jill-messages__layout[data-selected=false] :is(.jill-messages__conversation,.jill-messages__context){display:none}
+  .jill-messages__mobile-back{display:inline-flex;margin-bottom:8px}
 }

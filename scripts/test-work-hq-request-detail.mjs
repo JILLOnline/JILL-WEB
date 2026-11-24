@@ -81,6 +81,7 @@ assert.match(route,/export async function loader\(args:LoaderFunctionArgs\)/);
 assert.match(route,/Quotes below are internal drafts/);
 assert.match(route,/Customer approval and Shopify payments are not enabled here/);
 assert.match(route,/WorkQuoteWorksheet key=\{record\.submission_id\}/);
+assert.match(route,/WorkRequestConversation key=\{"conversation-"\+record\.submission_id\}/);
 assert.match(route,/WorkRequestQuickActions/);
 assert.match(route,/WorkOrderDetails model=\{original\} submissionId=\{record\.submission_id\}/);
 assert.match(route,/Last recorded update/);

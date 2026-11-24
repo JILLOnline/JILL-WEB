@@ -126,15 +126,16 @@ for(const marker of [
   'const initialReadStarted=useRef(false)',
   'if(!saveDraftEnabled||!verifiedSource||initialReadStarted.current)',
   'readFetcher.load(workQuoteDraftReadPath(submissionId))',
-  'if(merchantEdited.current&&!merchantExplicitReload.current)',
-  'merchantExplicitReload.current=true',
+  'if(merchantEdited.current&&!requested.explicit)',
+  'pendingRead.current={explicit:true,previous:readFetcher.data}',
+  'projection.draftRevision>=draftRevision',
   'setPrices(projection.prices)',
   'setDraftRevision(projection.draftRevision)',
   'setBlocked(true)',
 ]){
   expect(ui.includes(marker),true,'UI restore safety '+marker);
 }
-expect(ui.includes('if(!canUseDraft||!readyQuote)return;'),true,
+expect(ui.includes('if(!canSaveDraft||!readyQuote)return;'),true,
   'saving must require complete prices and fresh source');
 expect(!/localStorage|sessionStorage|indexedDB|navigator\.sendBeacon/.test(ui),
   true,'no persistence or beacon in browser');

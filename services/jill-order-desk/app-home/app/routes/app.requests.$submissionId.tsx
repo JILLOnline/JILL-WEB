@@ -72,23 +72,23 @@ export default function WorkRequestDetail(){
             </div>
           : <>
               <header className="jill-request__header">
-                <p className="jill-inbox__eyebrow">CUSTOM REQUEST</p>
                 <div className="jill-request__heading">
                   <div>
                     <h2>Request #{requestShortId(record.submission_id)}</h2>
                     <p>Submitted {dateLabel(record.submitted_at,{includeTime:true})}</p>
                   </div>
-                  <span className="jill-request__status">{customerStatusLabel(record.customer_status)}</span>
+                  <span className="jill-workspace__badge jill-request__status" data-status={record.customer_status}>
+                    {customerStatusLabel(record.customer_status)}
+                  </span>
+                </div>
+                <div className="jill-request__links">
+                  <Link to={"/app/messages?"+new URLSearchParams({submission_id:record.submission_id})}
+                    className="jill-button">Open in Messages →</Link>
+                  <Link to="/app/catalog" className="jill-button jill-button--quiet">Shopify Catalog →</Link>
                 </div>
               </header>
-              <p>
-                <Link to={"/app/messages?"+new URLSearchParams({submission_id:record.submission_id})}
-                  className="jill-request__inline-link">Open request conversation →</Link>
-                {" · "}
-                <Link to="/app/catalog" className="jill-request__inline-link">Check Shopify Catalog →</Link>
-              </p>
               <div className="jill-request__highlights">
-                <div><span>Needed by</span><strong>{dateLabel(record.date_needed)}</strong></div>
+                <div><span>Requested date</span><strong>{dateLabel(record.date_needed)}</strong></div>
                 <div><span>Items</span><strong>{record.item_count}</strong></div>
                 <div><span>Fulfillment</span><strong><FulfillmentName value={record.fulfillment}/></strong></div>
                 <div><span>Internal stage</span><strong>{internalStatusLabel(record.internal_status)}</strong></div>
@@ -98,18 +98,16 @@ export default function WorkRequestDetail(){
                 <div className="jill-request__side">
                   <section className="jill-request__panel" aria-labelledby="request-activity">
                     <h3 id="request-activity">Source activity</h3>
-                    <div className="jill-request__activity">
-                      <div><span className="jill-request__activity-marker"/>
-                        <div><strong>Request submitted</strong>
-                          <small>{dateLabel(record.submitted_at,{includeTime:true})}</small>
-                        </div>
-                      </div>
-                      <div><span className="jill-request__activity-marker"/>
-                        <div><strong>Last recorded update</strong>
-                          <small>{dateLabel(record.updated_at,{includeTime:true})}</small>
-                        </div>
-                      </div>
-                    </div>
+                    <ol className="jill-request__activity" role="list">
+                      <li>
+                        <strong>Request submitted</strong>
+                        <time dateTime={record.submitted_at}>{dateLabel(record.submitted_at,{includeTime:true})}</time>
+                      </li>
+                      <li>
+                        <strong>Last recorded update</strong>
+                        <time dateTime={record.updated_at}>{dateLabel(record.updated_at,{includeTime:true})}</time>
+                      </li>
+                    </ol>
                   </section>
                   <section className="jill-request__panel" aria-labelledby="request-next">
                     <h3 id="request-next">Request management</h3>
@@ -122,7 +120,7 @@ export default function WorkRequestDetail(){
                 </div>
               </div>
               <WorkOriginalRequestDetails model={original} submissionId={record.submission_id}/>
-              <WorkRequestConversation key={record.submission_id} submissionId={record.submission_id}/>
+              <WorkRequestConversation key={"conversation-"+record.submission_id} submissionId={record.submission_id}/>
               <WorkQuoteWorksheet key={record.submission_id}
                 model={original} submissionId={record.submission_id}
                 customerStatus={record.customer_status}

@@ -1,11 +1,14 @@
 import {useEffect,useMemo,useRef,useState} from "react";
-import {Link,useFetcher,useRouteLoaderData} from "react-router";
+import {Link,useFetcher,useRouteLoaderData,useSearchParams} from "react-router";
 import {archiveReason,filterArchivedRequests,partitionWorkRequests,WORK_ARCHIVE_FILTERS}
   from "../../../work-request-archive-model.mjs";
 import {
   customerStatusLabel,internalStatusLabel,requestShortId,dateLabel,
   selectInboxRecords,inboxStats,INBOX_FILTERS,
 } from "../../../inbox-display.mjs";
+import {matchesWorkRequestFilter,sortWorkDashboardRequests,workPlanningDay,
+  WORK_REQUEST_FILTERS} from "../../../work-hq-home-priorities.mjs";
+import {useWorkRequestDetailSearch} from "../components/useWorkRequestDetailSearch";
 import "../styles/inbox.css";
 import "../styles/request-detail.css";
 import {WorkOrderDetailsContent} from "../components/WorkOriginalRequestDetails";
@@ -25,10 +28,6 @@ type InboxRecord={
   item_count:number;
 };
 type ArchiveModel={ok:boolean;code:string;enabled?:boolean;removed_ids?:string[]};
-type SearchModel={ok:boolean;code:string;tag?:string;matches?:string[];
-  scanned?:number;total?:number;next_cursor?:number|null;snapshot?:string};
-type SearchProgress={tag:string;query:string;matches:string[];scanned:number;
-  total:number;next_cursor:number|null;snapshot:string;error:string};
 type InboxModel={
   state:"ready"|"source_not_connected"|"source_unavailable"|"access_denied";
   requestsConnected:boolean;
@@ -211,13 +210,24 @@ function RequestCard({item,controlsEnabled,archiveEnabled,removed,onArchiveChang
 
 export default function WorkMerchantInbox() {
   const data=useRouteLoaderData("routes/app.requests.layout") as InboxModel;
+  const [params,setParams]=useSearchParams();
+  const requestedFocus=params.get("focus");
+  const focus=WORK_REQUEST_FILTERS.some(([id])=>id===requestedFocus)?requestedFocus!:"all";
+  const today=workPlanningDay();
+  const clearFocus=()=>{
+    if(!params.has("focus"))return;
+    setParams(previous=>{
+      const next=new URLSearchParams(previous);
+      next.delete("focus");
+      return next;
+    },{replace:true});
+  };
   const [query,setQuery]=useState("");
   const [view,setView]=useState<"active"|"archive"|"all">("active");
   const [status,setStatus]=useState("all");
   const [sort,setSort]=useState("recent");
   const archiveFetch=useFetcher<ArchiveModel>();
-  const detailSearch=useFetcher<SearchModel>();
-  const [search,setSearch]=useState<SearchProgress|null>(null);
+  const {search,searching,startSearch,loadMore,clearSearch}=useWorkRequestDetailSearch(data.records.length);
   const [archiveRefresh,setArchiveRefresh]=useState(0);
   // Soft-removal overlay is a separate, gated Owner+D1 read. If the feature
   // is off, status-based archives still work; no removed orders are guessed.
@@ -234,57 +244,30 @@ export default function WorkMerchantInbox() {
     [data.records,removedIds]);
   const stats=useMemo(()=>inboxStats(grouped.active),[grouped.active]);
   const selected=useMemo(()=>{
-    if(view==="active")return grouped.active;
+    if(view==="active")return (grouped.active as readonly InboxRecord[])
+      .filter(row=>matchesWorkRequestFilter(row,focus,today));
     if(view==="archive")return grouped.archive;
     return data.records;
-  },[view,grouped,data.records]);
+  },[view,grouped,data.records,focus,today]);
   const visible=useMemo(()=>{
     const pool=view==="archive"
       ?filterArchivedRequests(selected,status,removedIds):selected;
     const allowed=view==="archive"?"all":status;
     const matching=selectInboxRecords(pool,{query:"",status:allowed,sort});
+    const ordered=sort==="priority"?sortWorkDashboardRequests(matching,today):matching;
     const textQuery=query.trim().toLowerCase();
-    if(!textQuery)return matching;
+    if(!textQuery)return ordered;
     const local=selectInboxRecords(pool,{query,status:allowed,sort});
     const matched=new Set(local.map(r=>r.submission_id));
     if(search?.query===query.trim())
       for(const id of search.matches)matched.add(id);
-    return matching.filter(row=>matched.has(row.submission_id));
-  },[selected,view,status,sort,query,search,removedIds]);
+    return ordered.filter(row=>matched.has(row.submission_id));
+  },[selected,view,status,sort,query,search,removedIds,today]);
   const startFullSearch=()=>{
-    const term=query.trim();
-    if(term.length<2)return;
-    const tag=crypto.randomUUID();
-    setView("all");setStatus("all");
-    setSearch({tag,query:term,matches:[],scanned:0,total:data.records.length,
-      next_cursor:0,snapshot:"",error:""});
-    detailSearch.submit({q:term,cursor:"0",snapshot:"",tag},
-      {method:"post",action:"/app/requests/search"});
+    if(query.trim().length<2||searching)return;
+    clearFocus();setView("all");setStatus("all");
+    startSearch(query);
   };
-  const loadMore=()=>{
-    if(!search||search.next_cursor===null||detailSearch.state!=="idle")return;
-    detailSearch.submit({q:search.query,cursor:String(search.next_cursor),
-      snapshot:search.snapshot,tag:search.tag},
-      {method:"post",action:"/app/requests/search"});
-  };
-  useEffect(()=>{
-    const result=detailSearch.data;
-    if(!result)return;
-    setSearch(current=>{
-      if(!current||(result.tag&&result.tag!==current.tag))return current;
-      // Pre-auth errors deliberately have no request tag; still show a clear
-      // failure rather than leaving the Owner with an endless search spinner.
-      if(!result.ok)return {...current,error:
-        "Search could not be verified. Refresh before searching again.",
-        next_cursor:null};
-      return {...current,error:"",scanned:current.scanned+(result.scanned??0),
-        total:result.total??current.total,
-        matches:[...new Set([...current.matches,...(result.matches??[])])],
-        next_cursor:result.next_cursor??null,
-        snapshot:result.snapshot??current.snapshot};
-    });
-  },[detailSearch.data]);
-  const searching=detailSearch.state!=="idle";
   const accessLabel=data.state==="access_denied"?"REQUEST PERMISSIONS":
     data.state==="ready"&&data.verifiedRole==="order_manager"?"SELLER":
     data.state==="ready"?"MANAGEMENT":"ACCESS UNVERIFIED";
@@ -332,12 +315,16 @@ export default function WorkMerchantInbox() {
                     {(["active","archive","all"] as const).map(folder=>
                       <button type="button" key={folder}
                         aria-pressed={view===folder}
-                        onClick={()=>{setView(folder);setStatus("all");}}>
+                        onClick={()=>{clearFocus();setView(folder);setStatus("all");}}>
                         {folder==="active"?"Active":folder==="archive"?"Archive":"All requests"}
                         <span>{folder==="active"?grouped.active.length:
                           folder==="archive"?grouped.archive.length:data.records.length}</span>
                       </button>)}
                   </nav>
+                  {view==="active"&&focus!=="all"&&<p className="jill-inbox__archive-note">
+                    {WORK_REQUEST_FILTERS.find(([id])=>id===focus)?.[1]}{" "}
+                    <button type="button" onClick={clearFocus}>Clear dashboard filter</button>
+                  </p>}
                   {view==="archive"?
                     <p className="jill-inbox__archive-note">
                       Cancelled and completed requests stay here automatically.
@@ -352,7 +339,7 @@ export default function WorkMerchantInbox() {
                         event.preventDefault();startFullSearch();
                       }}>
                         <input id="jill-request-search" type="search" value={query}
-                          onChange={event=>{setQuery(event.target.value);setSearch(null);}}
+                          onChange={event=>{setQuery(event.target.value);clearSearch();}}
                           placeholder="Customer, item, theme, date, ID, personalization…"
                           maxLength={80} autoComplete="off"
                           aria-label="Search requests and order details"/>
@@ -378,6 +365,7 @@ export default function WorkMerchantInbox() {
                       Sort
                       <span className="jill-ui__select">
                       <select value={sort} onChange={event=>setSort(event.target.value)}>
+                        <option value="priority">Needs attention first</option>
                         <option value="recent">Newest first</option>
                         <option value="oldest">Oldest first</option>
                         <option value="needed">Needed date</option>
@@ -393,7 +381,7 @@ export default function WorkMerchantInbox() {
                           {" "}verified requests · {search.matches.length} detail matches.
                           Only verified results are shown.</span>}
                       {!search.error&&search.next_cursor!==null&&
-                        detailSearch.state==="idle"?
+                        !searching?
                         <button type="button" onClick={loadMore}>Search next 6 requests</button>:null}
                       {searching?<span>Checking signed request details…</span>:null}
                     </div>:null}

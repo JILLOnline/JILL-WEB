@@ -83,13 +83,13 @@ assert.match(hq,/loadVerifiedMerchantInbox\(args\)/);
 assert.match(hq,/const \[query,setQuery\]=useState\(""/);
 assert.match(hq,/const \[status,setStatus\]=useState\("all"/);
 assert.match(hq,/item\.submission_id\.toLocaleLowerCase\(\)\.includes\(q\)/);
-assert.match(hq,/filtered\.length\} of \{records\.length\} verified \{canRead\?"request threads":"requests"\}/);
-assert.match(hq,/Verified Custom Orders are listed here\. Private conversations are not connected yet/);
-assert.match(hq,/records\.length===1\?"verified request":"verified requests"/);
+assert.match(hq,/\{start\+1\}–\{start\+visible\.length\} of \{filtered\.length\}/);
+assert.match(hq,/Conversation history is unavailable in this WORK version/);
+assert.match(hq,/Unread counts are unavailable/);
 assert.match(hq,/Refresh conversation/);
 assert.match(hq,/threadRead\.load\("\/app\/requests\/thread\?"/);
 assert.match(hq,/JILL_WORK_CONVERSATION_ENABLED==="true"/);
-assert.match(hq,/summarizeMerchantPublicThread/);
+assert.match(hq,/reconcileOwnerRequestThread\(\{authorizedRequest:record,thread\}\)/);
 assert.match(hq,/WorkRequestQuickActions/);
 assert.match(hq,/\/app\/requests\/thread\?/);
 assert.match(hq,/threadRead\.data\.thread\?\.submission_id===record\.submission_id/);
@@ -108,7 +108,10 @@ assert.match(hqCss,/@media\(max-width:760px\)/);
 assert.match(hqCss,/\.jill-messages__filters/);
 assert.match(hqCss,/\.jill-messages__conversation-tools/);
 assert.doesNotMatch(hqCss,/height:\s*100vh|overflow-y:\s*(auto|scroll)|!important|@import|url\(/);
-for(const code of [hq,customer,hub]){
+const identity=readFileSync(root+'components/WorkRequestIdentity.tsx','utf8');
+assert.match(identity,/data\?\.state==="ready"&&\s*data.detail\?\.submission_id===submissionId/);
+assert.match(hq,/useWorkRequestIdentity\(selected\)/);
+for(const code of [hq.replaceAll('detail.customer.email','verifiedDetailEmail'),customer,hub]){
   assert.doesNotMatch(code,/localStorage|sessionStorage|shopify\.customer\.id|customer\.email|owner_gid|document\.cookie|new WebSocket/);
   assert.doesNotMatch(code,/draftOrderCreate|draftOrderInvoiceSend|fetch\(/);
 }

@@ -24,7 +24,8 @@ assert.equal(cfg.d1_databases[0].database_id,
 assert.equal(cfg.r2_buckets[0].remote,false);
 assert.deepEqual(readdirSync(resolve(SVC,'migrations')).sort(),[
   '0001_staff_authority.sql','0002_shopify_sessions.sql',
-  '0003_work_verified_inbox_index.sql',
+  '0003_work_verified_inbox_index.sql','0004_work_contact_tickets_source_only.sql',
+  '0005_work_contact_customer_replies_source_only.sql',
 ]);
 const SQL=readFileSync(resolve(SVC,
   'quote-proposals/0008_work_quote_drafts.sql'),'utf8');

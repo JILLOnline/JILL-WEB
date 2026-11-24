@@ -46,6 +46,8 @@ assert.equal(customerStatusLabel('unknown'),'Unknown status');
 assert.equal(dateLabel('2026-10-30'),'Oct 30, 2026');
 assert.equal(dateLabel('2026-10-13T21:13:57.364Z',{includeTime:true}),
   'Oct 13, 2026, 9:13 PM UTC');
+assert.equal(dateLabel('2026-01-01T00:30:00+14:00'),'Dec 31, 2025');
+assert.equal(dateLabel('2025-12-31T23:30:00-03:00'),'Jan 1, 2026');
 assert.equal(dateLabel(''),'Not supplied');
 assert.equal(dateLabel('bad-date'),'Not supplied');
 assert.equal(INBOX_FILTERS[0][0],'all');
@@ -101,7 +103,10 @@ assert.doesNotMatch(style,/!important|@import|url\(/i);
 // Search and soft-archive actions are intentional new Owner-only routes.
 // They must use the dedicated WORK actions, never direct Google/browser IO.
 assert.match(route,/<form className="jill-inbox__search-form"/);
-assert.match(route,/action:"\/app\/requests\/search"/);
+const searchHook=readFileSync(
+  'services/jill-order-desk/app-home/app/components/useWorkRequestDetailSearch.ts','utf8');
+assert.match(route,/useWorkRequestDetailSearch\(data.records.length\)/);
+assert.match(searchHook,/action:"\/app\/requests\/search"/);
 assert.match(route,/action:"\/app\/requests\/archive"/);
 assert.doesNotMatch(route,/window\.location|SHOPIFY_ACCESS_TOKEN|JILL_SHEET_ID/);
 assert.match(route,/orderDetails\.load\("\/app\/requests\/"\+encodeURIComponent\(item\.submission_id\)\)/);
@@ -122,6 +127,7 @@ assert.match(route,/onClick=\{toggleDetails\}/);
 assert.match(route,/<div className="jill-inbox__columns"/);
 assert.match(route,/<div className="jill-inbox__row"/);
 assert.match(route,/<time dateTime=\{item\.submitted_at\}/);
+assert.match(route,/dateLabel\(item\.submitted_at\)/);
 assert.match(executableRoute,/<WorkRequestQuickActions record=\{item\} enabled=\{controlsEnabled\}\s+direct editorHost=\{editorHost\}\/>/);
 assert.doesNotMatch(route,/<WorkRequestQuickActions record=\{item\} enabled=\{controlsEnabled\} compact\/>/);
 assert.match(quickActions,/: compact\s*\? <div className="jill-actions__quick-menu">/);

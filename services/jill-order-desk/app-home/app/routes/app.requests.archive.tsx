@@ -36,3 +36,13 @@ export async function action({request,context}:ActionFunctionArgs){
     }),
   });
 }
+
+// Home and Messages use the same authorized overlay as Requests. A failed
+// read must never be presented as a verified empty archive.
+export async function readArchiveOverlay(args:LoaderFunctionArgs):Promise<string[]|null>{
+  if(!archiveEnabled(args.context.cloudflare.env))return [];
+  const response=await loader(args);
+  if(!response.ok)return null;
+  const model=await response.json() as {ok?:boolean;removed_ids?:string[]};
+  return model.ok&&Array.isArray(model.removed_ids)?model.removed_ids:null;
+}
