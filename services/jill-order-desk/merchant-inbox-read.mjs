@@ -47,6 +47,7 @@ export function projectWorkMerchantInbox(source) {
     throw Error('invalid_canonical_merchant_list');
   const seen=new Set();
   const records=source.records.map(item=>{
+    const event=item?.request_type==='event';
     if(!item || typeof item!=='object' || Array.isArray(item) ||
       !ID.test(item.submission_id||'') ||
       seen.has(item.submission_id) ||
@@ -60,10 +61,12 @@ export function projectWorkMerchantInbox(source) {
       (item.date_needed!=='' && !DATE.test(item.date_needed)) ||
       !['pickup','shipping',''].includes(item.fulfillment) ||
       !Number.isSafeInteger(item.item_count) ||
-      item.item_count<1 || item.item_count>500)
+      (event ? item.item_count!==0 || !DATE.test(item.date_needed) || item.fulfillment!=='' :
+        item.item_count<1 || item.item_count>500))
       throw Error('invalid_canonical_merchant_record');
     seen.add(item.submission_id);
     return Object.freeze({
+      ...(event?{request_type:'event'}:{}),
       submission_id:item.submission_id,
       revision:item.revision,
       customer_status:item.customer_status,

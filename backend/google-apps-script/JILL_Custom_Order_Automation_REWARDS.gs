@@ -1203,6 +1203,14 @@ function jillWorkHqReadOnlySheet_(ss,name,expected) {
   return sheet;
 }
 
+function jillWorkRequestItemsValid_(payload) {
+  if(!Array.isArray(payload.items)||payload.items.length>500)return false;
+  if(payload.request_type==='event')return payload.items.length===0&&
+    /^\d{4}-\d{2}-\d{2}$/.test(payload.planning?.event_date||'');
+  return (payload.request_type===undefined||payload.request_type==='custom_order')&&
+    payload.items.length>0;
+}
+
 function jillWorkHqCanonicalList_() {
   // NEVER call setupJill(), getSheet_() or jillCustomOrderEventsSheet_()
   // here: those helpers may create sheets. This handler is strictly read-only.
@@ -1249,8 +1257,7 @@ function jillWorkHqCanonicalList_() {
     if(!payload || payload.version!==1 ||
        payload.operation!=='custom_order.submit' ||
        payload.submission_id!==id ||
-       !Array.isArray(payload.items) ||
-       payload.items.length<1 || payload.items.length>500)
+       !jillWorkRequestItemsValid_(payload))
       throw new Error('Invalid immutable Custom Order payload.');
     const submitted=new Date(row[HEADERS.indexOf('submitted_at')]);
     const supplied=new Date(payload.submitted_at);
@@ -1261,13 +1268,15 @@ function jillWorkHqCanonicalList_() {
     if(!history.length)throw new Error('Missing canonical event log.');
     const latest=history[history.length-1];
     const planning=payload.planning||{};
-    const date=planning.date_needed===undefined?'':planning.date_needed;
+    const isEvent=payload.request_type==='event';
+    const date=isEvent?planning.event_date:(planning.date_needed===undefined?'':planning.date_needed);
     const fulfillment=planning.fulfillment===undefined?'':planning.fulfillment;
     if(typeof date!=='string' ||
        (date!=='' && !/^\d{4}-\d{2}-\d{2}$/.test(date)) ||
        !['','pickup','shipping'].includes(fulfillment))
       throw new Error('Invalid canonical planning.');
     return {
+      ...(isEvent?{request_type:'event'}:{}),
       submission_id:id,revision:latest.revision,
       customer_status:latest.customer_status,
       internal_status:latest.internal_status,
@@ -1396,8 +1405,7 @@ function jillWorkHqCanonicalDetail_(id) {
   const payload=JSON.parse(raw);
   if(!payload||payload.version!==1||
      payload.operation!=='custom_order.submit'||payload.submission_id!==id ||
-     !Array.isArray(payload.items)||payload.items.length<1||
-     payload.items.length>500)
+     !jillWorkRequestItemsValid_(payload))
     throw new Error('bad_raw');
   const submitted=new Date(matches[0][submittedColumn]);
   const payloadTime=new Date(payload.submitted_at);

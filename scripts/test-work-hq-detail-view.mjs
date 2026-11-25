@@ -40,6 +40,9 @@ for(const feature of [
   'Qty {item.quantity}','Verified revision {details.revision}',
   'No unverified information is shown',
 ])assert.ok(component.includes(feature),'Missing '+feature);
+assert.match(component,/details\.request_type==="event"\?"Event date":"Needed by"/);
+assert.match(component,/details\.request_type!=="event"\?<div><dt>Fulfillment/);
+assert.match(component,/if\(details\?\.request_type==="event"\)return null;/);
 assert.match(component,/details\.items\.map/);
 assert.match(component,/item\.personalization_groups\.map/);
 assert.match(component,/g\.allocations\.map/);

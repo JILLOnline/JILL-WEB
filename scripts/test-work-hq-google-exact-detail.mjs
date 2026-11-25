@@ -117,6 +117,10 @@ const ctx={
   json_:v=>v,Date,console,
 };
 vm.createContext(ctx);
+const itemsValidationStart=source.indexOf('function jillWorkRequestItemsValid_(');
+const itemsValidationEnd=source.indexOf('function jillWorkHqCanonicalList_(',itemsValidationStart);
+assert.ok(itemsValidationStart>0&&itemsValidationEnd>itemsValidationStart);
+vm.runInContext(source.slice(itemsValidationStart,itemsValidationEnd),ctx);
 vm.runInContext(isolated,ctx);
 const params={
   jill_order_merchant_detail:'1',shop:SHOP,submission_id:ID,
@@ -188,6 +192,22 @@ assert.equal(details.items[0].personalization_groups[0].attributes[0].value,
 assert.deepEqual([...details.items[0].reference_ids],['private-file-id']);
 assert.equal(details.attachment_state,'unresolved');
 assert.equal(details.raw_payload,undefined);
+const eventRaw=JSON.stringify({...JSON.parse(raw),request_type:'event',items:[],
+  planning:{event_date:'2027-06-01'},request_attributes:[{id:'request_type',label:'Request type',value:'Event'}]});
+const eventRow=row.map((value,index)=>HEADERS[index]==='raw_payload'?eventRaw:value);
+sheets.set('Submissions',sheet(HEADERS,[eventRow]));
+const eventAccepted=invoke();
+assert.equal(eventAccepted.ok,true);
+assert.equal(eventAccepted.raw_payload,eventRaw);
+const eventDetails=await readWorkGoogleQaMerchantDetail({
+  secret:SECRET,submissionId:ID,now:()=>Number(TS),makeNonce:()=>NONCE,
+  backendFetch:async()=>Response.json(eventAccepted),
+});
+assert.equal(eventDetails.request_type,'event');
+assert.equal(eventDetails.planning.date_needed,'2027-06-01');
+assert.equal(eventDetails.items.length,0);
+assert.equal(eventDetails.request_attributes[0].value,'Event');
+sheets.set('Submissions',sheet(HEADERS,[row]));
 const invalidSources=[
   {...accepted,submission_id:'jill:wrong'},
   {...accepted,shop:'jqtdgr-1y.myshopify.com'},
