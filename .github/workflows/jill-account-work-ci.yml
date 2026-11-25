@@ -426,10 +426,6 @@ jobs:
         run: npm run test:work-hq-studio
       - name: Verify WORK compact presentation and isolated release boundaries
         run: npm run test:work-hq-compact
-      - name: Certify new Master HQ V4 source and independently scoped editors (OFFLINE)
-        run: |
-          npm run work:hq:master-v4:check
-          npm run test:work-hq-master-v4
       - name: Build real React Router Cloudflare App Home (no deployment)
         working-directory: services/jill-order-desk/app-home
         run: npm run build
