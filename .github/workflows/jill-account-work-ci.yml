@@ -64,8 +64,11 @@ jobs:
           npm run test:custom-order-account-read
           npm run test:customer-custom-orders
 
+      - name: Verify typed Custom Requests intake on the candidate source (OFFLINE)
+        run: npm run test:custom-order-gateway
+
       - name: Verify WORK merchant online staff authorization and owner registry
-        run: npm run test:work-qa-read-audit && npm run test:work-hq-branding && npm run test:work-hq-merchant-release && npm run test:jill-private-catalog && npm run test:work-hq-stage-existing-key && npm run test:work-hq-existing-merchant-key && npm run test:work-hq-inbox-rollout && npm run test:work-hq-google-merchant-feed && npm run test:work-merchant-inbox && npm run test:work-hq-master-v4 && npm run test:work-hq-request-detail && npm run test:work-hq-request-auth-stages && npm run test:work-hq-full-request-projection && npm run test:work-hq-google-exact-detail && npm run test:work-hq-qa-detail-stage && npm run test:work-hq-qa-detail-reconcile && npm run test:work-hq-qa-detail-probe && npm run test:work-hq-qa-detail-pin && npm run test:work-hq-detail-v9-stage && npm run test:work-hq-detail-v9-off-release && npm run test:work-hq-detail-v9-on-stage && npm run test:work-hq-detail-v9-on-release && npm run test:work-hq-detail-v9-live-audit && npm run test:work-hq-detail-view && npm run test:work-hq-reference-provenance && npm run test:work-hq-private-media-intent && npm run test:work-hq-private-media-ingest-contract && npm run test:work-hq-private-r2-quarantine && npm run test:work-hq-r2-private-preflight && npm run test:work-hq-r2-quota-plan && npm run test:work-hq-r2-object-intent && npm run test:work-hq-r2-d1-batch-plan && npm run test:work-hq-r2-prewrite-evidence && npm run test:work-hq-r2-account-usage && npm run test:work-hq-private-images-sanitizer && npm run test:work-hq-media-budget-gate && npm run test:work-hq-media-registry && npm run test:work-hq-media-registry-sql-plan && npm run test:work-hq-media-0004-readiness && npm run test:work-hq-media-d1-preflight && npm run test:work-hq-inbox-0003-readiness && npm run test:work-hq-0003-recovery-readiness && npm run test:work-hq-inbox-0003-release && npm run test:work-hq-source-cache && npm run test:work-hq-d1-index && npm run test:work-hq-google-source-cache && npm run test:work-hq-write-key && npm run test:work-hq-write-key-stage && npm run test:work-hq-qa-versions && npm run test:work-hq-qa-write-key-probe && npm run test:work-hq-write-release-stage && npm run test:work-hq-navigation-stage && npm run test:work-hq-navigation-activation && npm run test:work-hq-write-release-activation && npm run test:work-hq-merchant-command && npm run test:work-hq-mail-outbox && npm run test:work-hq-ui-rollout && npm run test:jill-merchant-auth && npm run test:jill-order-desk-home && npm run test:jill-order-desk-work-config && npm run test:work-merchant-runtime-audit && npm run test:jill-shopify-host-wiring && npm run test:jill-shopify-d1-sessions && npm run test:jill-shopify-runtime-composition && npm run test:jill-app-home-scaffold && npm run test:jill-work-owner-setup && npm run test:jill-app-home-canary && npm run test:work-canary-runtime-audit && npm run test:work-canary-oauth-manifest && npm run test:work-owner-commissioning
+        run: npm run test:work-qa-read-audit && npm run test:work-hq-branding && npm run test:work-hq-merchant-release && npm run test:jill-private-catalog && npm run test:work-hq-stage-existing-key && npm run test:work-hq-existing-merchant-key && npm run test:work-hq-inbox-rollout && npm run test:work-hq-google-merchant-feed && npm run test:work-merchant-inbox && npm run test:work-hq-request-detail && npm run test:work-hq-request-auth-stages && npm run test:work-hq-full-request-projection && npm run test:work-hq-google-exact-detail && npm run test:work-hq-qa-detail-stage && npm run test:work-hq-qa-detail-reconcile && npm run test:work-hq-qa-detail-probe && npm run test:work-hq-qa-detail-pin && npm run test:work-hq-detail-v9-stage && npm run test:work-hq-detail-v9-off-release && npm run test:work-hq-detail-v9-on-stage && npm run test:work-hq-detail-v9-on-release && npm run test:work-hq-detail-v9-live-audit && npm run test:work-hq-detail-view && npm run test:work-hq-reference-provenance && npm run test:work-hq-private-media-intent && npm run test:work-hq-private-media-ingest-contract && npm run test:work-hq-private-r2-quarantine && npm run test:work-hq-r2-private-preflight && npm run test:work-hq-r2-quota-plan && npm run test:work-hq-r2-object-intent && npm run test:work-hq-r2-d1-batch-plan && npm run test:work-hq-r2-prewrite-evidence && npm run test:work-hq-r2-account-usage && npm run test:work-hq-private-images-sanitizer && npm run test:work-hq-media-budget-gate && npm run test:work-hq-media-registry && npm run test:work-hq-media-registry-sql-plan && npm run test:work-hq-media-0004-readiness && npm run test:work-hq-media-d1-preflight && npm run test:work-hq-inbox-0003-readiness && npm run test:work-hq-0003-recovery-readiness && npm run test:work-hq-inbox-0003-release && npm run test:work-hq-source-cache && npm run test:work-hq-d1-index && npm run test:work-hq-google-source-cache && npm run test:work-hq-write-key && npm run test:work-hq-write-key-stage && npm run test:work-hq-qa-versions && npm run test:work-hq-qa-write-key-probe && npm run test:work-hq-write-release-stage && npm run test:work-hq-navigation-stage && npm run test:work-hq-navigation-activation && npm run test:work-hq-write-release-activation && npm run test:work-hq-merchant-command && npm run test:work-hq-mail-outbox && npm run test:work-hq-ui-rollout && npm run test:jill-merchant-auth && npm run test:jill-order-desk-home && npm run test:jill-order-desk-work-config && npm run test:work-merchant-runtime-audit && npm run test:jill-shopify-host-wiring && npm run test:jill-shopify-d1-sessions && npm run test:jill-shopify-runtime-composition && npm run test:jill-app-home-scaffold && npm run test:jill-work-owner-setup && npm run test:jill-app-home-canary && npm run test:work-canary-runtime-audit && npm run test:work-canary-oauth-manifest && npm run test:work-owner-commissioning
 
       - name: Verify canonical WORK QA synthetic status write and independent signed readback (OFFLINE)
         run: npm run test:work-hq-phase34-local-status-readback
@@ -258,10 +261,18 @@ jobs:
         working-directory: services/custom-order-cloudflare
         run: npm run test:diagnostic-http
 
-      - name: Verify minimal zero-byte release package and actual staged Workers HTTP
+      - name: Verify the historical zero-byte release package in local workerd
+        env:
+          CERTIFIED_WORK_COMMIT: b53b9f7f1146a0bad4b734a8e7f48c3ee66309f8
         run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/jill-gateway-certified" "$CERTIFIED_WORK_COMMIT"
+          cd "$RUNNER_TEMP/jill-gateway-certified"
+          test "$(git rev-parse HEAD)" = "$CERTIFIED_WORK_COMMIT"
+          npm install --prefix services/custom-order-cloudflare --no-audit --no-fund
           npm run test:work-gateway-empty-post-release
           npm run test:work-gateway-empty-post-http
+          test -z "$(git status --porcelain --untracked-files=no)"
 
       - name: Verify actual Preact conversation refresh and receipt recovery locally
         run: |
@@ -307,11 +318,37 @@ jobs:
       - name: Install isolated App Home dependencies
         working-directory: services/jill-order-desk/app-home
         run: npm install --no-audit --no-fund
-      - name: Verify current 37-file WORK Requests row actions, Messaging, Catalog and Quote source (OFFLINE)
+      - name: Verify the historical Master HQ V4 source edition (OFFLINE)
+        env:
+          CERTIFIED_WORK_COMMIT: b53b9f7f1146a0bad4b734a8e7f48c3ee66309f8
         run: |
+          set -euo pipefail
+          git clone --local --no-hardlinks . "$RUNNER_TEMP/jill-hq-certified-v4"
+          cd "$RUNNER_TEMP/jill-hq-certified-v4"
+          git switch -C jill/rewards-work "$CERTIFIED_WORK_COMMIT"
+          test "$(git rev-parse HEAD)" = "$CERTIFIED_WORK_COMMIT"
+          npm install --prefix services/jill-order-desk/app-home --no-audit --no-fund
           npm run work:hq:master-v4:check
-          npm run test:work-hq-customer-name
           npm run test:work-hq-master-v4
+
+      - name: Verify WORK Requests, Messaging, Catalog and Quote on the candidate source (OFFLINE)
+        env:
+          CERTIFIED_WORK_COMMIT: b53b9f7f1146a0bad4b734a8e7f48c3ee66309f8
+        run: |
+          set -euo pipefail
+          git show "$CERTIFIED_WORK_COMMIT:scripts/work-hq-master-v4-blobs.json" |
+            node --input-type=module -e '
+              import fs from "node:fs";
+              const {files} = JSON.parse(fs.readFileSync(0, "utf8"));
+              const eventDetail = "services/jill-order-desk/app-home/app/components/WorkOriginalRequestDetails.tsx";
+              if (!Object.hasOwn(files, eventDetail)) process.exit(1);
+              for (const file of Object.keys(files)) {
+                if (file !== eventDetail) process.stdout.write(file + "\0");
+              }
+            ' |
+            xargs -0 git diff --exit-code "$CERTIFIED_WORK_COMMIT" HEAD --
+          npm run test:work-hq-customer-name
+          npm run test:work-hq-detail-view
           npm run test:work-hq-archive-search
           npm run test:work-hq-archive-soft-delete
           npm run test:work-message-inboxes
