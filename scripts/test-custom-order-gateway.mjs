@@ -182,6 +182,48 @@ const differentContactResponse=await run(request(differentContactBody),{
   },
 });
 assert.equal(differentContactResponse.status,200);
+const eventDate='2027-06-01';
+const eventPayload={...raw,request_type:'event',account_session_expected:true,items:[],reference_ids:[],
+  planning:{event_date:eventDate},request_attributes:[
+    {id:'request_type',label:'Request type',value:'Event'},
+    {id:'event_date',label:'Event date',value:eventDate},
+    {id:'event_occasion',label:'Occasion',value:'Graduation'},
+  ]};
+function eventForm(payload=eventPayload) {
+  const body=form();
+  body.set('products','');
+  body.set('event_date',payload.planning.event_date);
+  body.set('raw_payload',JSON.stringify(payload));
+  return body;
+}
+let eventPosts=0;
+const eventUpstream=async(_url,{body})=>{
+  eventPosts++;
+  if(body.get('jill_order_receipt'))
+    return validResult({operation:'custom_order.receipt.result',ok:true,submission_id:id,status:'received',revision:1});
+  const payload=JSON.parse(body.get('raw_payload'));
+  assert.equal(payload.request_type,'event');
+  assert.equal(body.get('jill_order_owner_gid'),payload.account_session_expected?ownerGid:null);
+  assert.equal(body.get('jill_order_gateway_sig'),receiptSignature({
+    action:'submit',id,timestamp:body.get('jill_order_gateway_ts'),secret,
+    rawPayload:body.get('raw_payload'),ownerGid:body.get('jill_order_owner_gid')||'',
+  }));
+  return validResult({operation:'custom_order.submit.result',ok:true,submission_id:id,status:'received'});
+};
+const missingSession=await run(request(eventForm()),{backendFetch:eventUpstream});
+assert.equal(missingSession.status,401);
+assert.equal((await missingSession.json()).error.code,'customer_session_required');
+assert.equal(eventPosts,0);
+assert.equal((await run(request(eventForm()),{
+  authenticateProxy:async()=>({shop,loggedInCustomerId:'123456'}),backendFetch:eventUpstream,
+})).status,200);
+const {account_session_expected,...guestEvent}=eventPayload;
+assert.equal((await run(request(eventForm(guestEvent)),{backendFetch:eventUpstream})).status,200);
+assert.equal(eventPosts,4);
+assert.throws(()=>validateCustomOrderPayload(eventForm({...eventPayload,items:raw.items}).toString()));
+assert.throws(()=>validateCustomOrderPayload(eventForm({...eventPayload,request_type:'custom_order'}).toString()));
+assert.throws(()=>validateCustomOrderPayload(eventForm({...eventPayload,
+  planning:{event_date:'2027-02-30'}}).toString()));
 assert.equal((await run(request(),{
   authenticateProxy:async()=>({shop,loggedInCustomerId:'gid://shopify/Customer/111'}),
 })).status,401,'Only validated numeric Shopify app-proxy customer IDs accepted');

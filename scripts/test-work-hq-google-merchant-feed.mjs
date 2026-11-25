@@ -106,6 +106,15 @@ assert.equal(projected.state,'ready');
 assert.equal(projected.records[0].submission_id,requestId);
 assert.equal(projected.records[0].revision,1);
 assert.equal(projected.records[0].customer_status,'received');
+const eventRequest=JSON.stringify({...JSON.parse(raw),request_type:'event',items:[],
+  planning:{event_date:'2027-06-01'}});
+const eventRow=row.map((value,index)=>HEADERS[index]==='raw_payload'?eventRequest:value);
+stores.set('Submissions',makeSheet(HEADERS,[eventRow]));
+const eventListing=projectWorkMerchantInbox(ctx.jillWorkHqMerchantList_(request));
+assert.equal(eventListing.records[0].request_type,'event');
+assert.equal(eventListing.records[0].item_count,0);
+assert.equal(eventListing.records[0].date_needed,'2027-06-01');
+stores.set('Submissions',intake);
 const shown=JSON.stringify(projected);
 for(const forbidden of [
   'secret.customer@example.invalid','555-555-5555','PRIVATE_INTERNAL_NOTE',
