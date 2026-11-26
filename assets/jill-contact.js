@@ -115,6 +115,7 @@
           new Uint8Array(32))))
           .replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
       record = contract.normalizedForm(entries, uuid, claimToken);
+      if (root.dataset.jillWorkContactAccount === 'true') record.account_expected = true;
     } catch {
       contactWorkNotice(root,
         'Please review the Contact Us fields before sending.', true);
@@ -139,12 +140,21 @@
           data?.operation !== 'jill.contact.intake.result' ||
           data?.ok !== true ||
           !['received','already_received'].includes(data.code) ||
-          data.ticket_id !== record.ticket_id) throw Error('receipt_unverified');
+          data.ticket_id !== record.ticket_id ||
+          (record.account_expected && data.account_linked !== true)) {
+        if (data?.code === 'account_sign_in_required') {
+          contactWorkNotice(root, 'Sign in to My JILL again, then retry this request.', true);
+          return;
+        }
+        throw Error('receipt_unverified');
+      }
       state.confirmed = true;
       contactWorkNotice(root,
         'Your Contact Us request was recorded as ' + record.ticket_id +
-        '. Save this private My JILL claim code: ' + record.claim_token +
-        '. JILL will review your message.');
+        (record.account_expected
+          ? '. This ticket is linked to your My JILL account.'
+          : '. Save this private My JILL claim code: ' + record.claim_token +
+            '. JILL will review your message.'));
     } catch {
       contactWorkNotice(root,
         'We could not confirm your ticket. Use Send message again to retry ' +
