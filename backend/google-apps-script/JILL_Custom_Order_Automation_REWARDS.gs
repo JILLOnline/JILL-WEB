@@ -1314,9 +1314,10 @@ function jillWorkHqMerchantList_(e) {
            Array.isArray(saved.records) && saved.records.length<=50 &&
            saved.records.every(function(row){
              const event=row&&row.request_type==='event';
-             return row&&Object.keys(row).sort().join(',')===
-               'customer_reply_events,customer_status,date_needed,fulfillment,internal_status,item_count,'+
-               (event?'request_type,':'')+'revision,submission_id,submitted_at,updated_at' &&
+             return row&&Object.keys(row).filter(function(key){
+               return key!=='customer_reply_events'&&(!event||key!=='request_type');
+             }).sort().join(',')===
+               'customer_status,date_needed,fulfillment,internal_status,item_count,revision,submission_id,submitted_at,updated_at' &&
                Array.isArray(row.customer_reply_events)&&row.customer_reply_events.length<100 &&
                row.customer_reply_events.every(function(entry,index,events){
                  return Array.isArray(entry)&&entry.length===2&&Number.isInteger(entry[0])&&

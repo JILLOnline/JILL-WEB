@@ -7,8 +7,8 @@ import {handleWorkNotifications,workNotificationEvents}
   from '../services/jill-order-desk/work-notifications.mjs';
 
 const sql=new DatabaseSync(':memory:');
-for(const file of ['0001_staff_authority.sql','0011_work_notification_reads.sql'])
-  sql.exec(readFileSync(new URL('../services/jill-order-desk/migrations/'+file,import.meta.url),'utf8'));
+for(const file of ['migrations/0001_staff_authority.sql','notification-proposals/0011_work_notification_reads.sql'])
+  sql.exec(readFileSync(new URL('../services/jill-order-desk/'+file,import.meta.url),'utf8'));
 const db={prepare(statement){
   return {bind(...values){
     const query=sql.prepare(statement);
