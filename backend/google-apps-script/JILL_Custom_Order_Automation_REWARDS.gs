@@ -1168,7 +1168,7 @@ function jillWorkMerchantThread_(e) {
    JILL_HQ_MERCHANT_READ_SECRET Script Property (32+ chars).
    No user identity from the form, no cross-shop source, no PII in responses.
 */
-const JILL_WORK_HQ_CACHE_KEY='jill:work:hq:merchant:summary:v2';
+const JILL_WORK_HQ_CACHE_KEY='jill:work:hq:merchant:summary:v3';
 const JILL_WORK_HQ_CACHE_SECONDS=15;
 
 function jillWorkHqMerchantReadVerified_(e) {
@@ -1243,7 +1243,8 @@ function jillWorkHqCanonicalList_() {
     if(!Number.isFinite(updated.getTime()))
       throw new Error('Invalid event time.');
     list.push({revision:revision,customer_status:String(row[3]),
-      internal_status:String(row[4]),updated_at:updated.toISOString()});
+      internal_status:String(row[4]),updated_at:updated.toISOString(),
+      customer_reply:String(row[10])==='customer_reply_v1'});
   });
   const ids={};
   const records=entries.map(function(row) {
@@ -1281,11 +1282,14 @@ function jillWorkHqCanonicalList_() {
       customer_status:latest.customer_status,
       internal_status:latest.internal_status,
       submitted_at:submitted.toISOString(),updated_at:latest.updated_at,
-      date_needed:date,fulfillment:fulfillment,item_count:payload.items.length
+      date_needed:date,fulfillment:fulfillment,item_count:payload.items.length,
+      customer_reply_events:history.filter(function(event){return event.customer_reply;})
+        .map(function(event){return [event.revision,event.updated_at];})
     };
   });
   return {version:1,operation:'custom_order.merchant.list.result',
-    ok:true,shop:'jill-work.myshopify.com',complete:true,records:records};
+    ok:true,shop:'jill-work.myshopify.com',complete:true,
+    notification_events_version:1,records:records};
 }
 
 function jillWorkHqMerchantList_(e) {
@@ -1305,17 +1309,26 @@ function jillWorkHqMerchantList_(e) {
         const saved=JSON.parse(prior);
         if(saved&&saved.version===1&&
            saved.operation==='custom_order.merchant.list.result' &&
-           saved.ok===true && saved.complete===true &&
+           saved.ok===true && saved.complete===true && saved.notification_events_version===1 &&
            saved.shop==='jill-work.myshopify.com' &&
            Array.isArray(saved.records) && saved.records.length<=50 &&
            saved.records.every(function(row){
-             return row&&Object.keys(row).sort().join(',')===
+             const event=row&&row.request_type==='event';
+             return row&&Object.keys(row).filter(function(key){
+               return key!=='customer_reply_events'&&(!event||key!=='request_type');
+             }).sort().join(',')===
                'customer_status,date_needed,fulfillment,internal_status,item_count,revision,submission_id,submitted_at,updated_at' &&
+               Array.isArray(row.customer_reply_events)&&row.customer_reply_events.length<100 &&
+               row.customer_reply_events.every(function(entry,index,events){
+                 return Array.isArray(entry)&&entry.length===2&&Number.isInteger(entry[0])&&
+                   entry[0]>(index?events[index-1][0]:1)&&entry[0]<=row.revision&&
+                   typeof entry[1]==='string'&&Number.isFinite(Date.parse(entry[1]));
+               }) &&
                /^[A-Za-z0-9._:-]{8,128}$/.test(row.submission_id) &&
                Number.isSafeInteger(row.revision)&&row.revision>=1&&row.revision<=100 &&
                JILL_CUSTOM_WORKFLOW.STATUSES.indexOf(row.customer_status)>=0 &&
                JILL_CUSTOM_WORKFLOW.INTERNAL.indexOf(row.internal_status)>=0 &&
-               Number.isSafeInteger(row.item_count)&&row.item_count>=1&&row.item_count<=500 &&
+               Number.isSafeInteger(row.item_count)&&(event?row.item_count===0&&row.fulfillment===''&&row.date_needed!=='':row.item_count>=1&&row.item_count<=500) &&
                ['','pickup','shipping'].indexOf(row.fulfillment)>=0 &&
                typeof row.date_needed==='string' &&
                (row.date_needed===''||/^\d{4}-\d{2}-\d{2}$/.test(row.date_needed)) &&

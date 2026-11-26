@@ -257,6 +257,9 @@ jobs:
       - name: Check signed WORK gateway and shared SQLite quotas
         run: node scripts/test-cloudflare-custom-order-gateway.mjs
 
+      - name: Verify WORK notification events and durable read acknowledgements
+        run: node scripts/test-work-notifications.mjs
+
       - name: Verify real Workers HTTP normalization of an empty diagnostic POST
         working-directory: services/custom-order-cloudflare
         run: npm run test:diagnostic-http

@@ -114,6 +114,22 @@ const eventListing=projectWorkMerchantInbox(ctx.jillWorkHqMerchantList_(request)
 assert.equal(eventListing.records[0].request_type,'event');
 assert.equal(eventListing.records[0].item_count,0);
 assert.equal(eventListing.records[0].date_needed,'2027-06-01');
+const customerEvent=EVENT_HEADERS.map(key=>({
+  event_id:'test:customer:reply',submission_id:requestId,revision:2,
+  customer_status:'received',internal_status:'new',public_note:'PRIVATE_REPLY_TEXT',
+  actor:'PRIVATE_CUSTOMER',occurred_at:at,source:'customer_reply_v1',
+})[key]??'');
+const ownerEvent=EVENT_HEADERS.map(key=>({
+  event_id:'test:merchant:reply',submission_id:requestId,revision:3,
+  customer_status:'reviewing',internal_status:'new',public_note:'PRIVATE_OWNER_TEXT',
+  actor:'PRIVATE_OPERATOR',occurred_at:at,source:'merchant',
+})[key]??'');
+stores.set('CustomOrderEvents',makeSheet(EVENT_HEADERS,[event,customerEvent,ownerEvent]));
+const notificationListing=projectWorkMerchantInbox(ctx.jillWorkHqMerchantList_(request));
+assert.equal(notificationListing.notification_events_version,1);
+assert.deepEqual(notificationListing.records[0].customer_reply_events,[[2,at]]);
+assert.doesNotMatch(JSON.stringify(notificationListing),/PRIVATE_(REPLY_TEXT|OWNER_TEXT|CUSTOMER|OPERATOR)/);
+stores.set('CustomOrderEvents',events);
 stores.set('Submissions',intake);
 const shown=JSON.stringify(projected);
 for(const forbidden of [

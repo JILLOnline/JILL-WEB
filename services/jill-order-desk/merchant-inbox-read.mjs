@@ -25,11 +25,12 @@ function validTime(value) {
     /^\d{4}-\d{2}-\d{2}T/.test(value) &&
     Number.isFinite(Date.parse(value));
 }
-function safeModel(state,records=[],connected=false) {
+function safeModel(state,records=[],connected=false,notifications=false) {
   return Object.freeze({
     state,source:'google_qa',requestsConnected:connected,
     // Do not call an unconnected source an empty inbox.
     records:Object.freeze(records),
+    ...(notifications?{notification_events_version:1}:{}),
     readOnly:true,invoiceEnabled:false,fulfillmentEnabled:false,
   });
 }
@@ -45,6 +46,7 @@ export function projectWorkMerchantInbox(source) {
     source.ok!==true || source.shop!==SHOP || source.complete!==true ||
     !Array.isArray(source.records) || source.records.length>50)
     throw Error('invalid_canonical_merchant_list');
+  const notifications=source.notification_events_version===1;
   const seen=new Set();
   const records=source.records.map(item=>{
     const event=item?.request_type==='event';
@@ -64,8 +66,22 @@ export function projectWorkMerchantInbox(source) {
       (event ? item.item_count!==0 || !DATE.test(item.date_needed) || item.fulfillment!=='' :
         item.item_count<1 || item.item_count>500))
       throw Error('invalid_canonical_merchant_record');
+    let replies;
+    if(notifications){
+      if(!Array.isArray(item.customer_reply_events)||item.customer_reply_events.length>=100)
+        throw Error('invalid_canonical_merchant_notifications');
+      let previous=1;
+      replies=Object.freeze(Array.from(item.customer_reply_events,entry=>{
+        if(!Array.isArray(entry)||entry.length!==2||!Number.isSafeInteger(entry[0])||
+          entry[0]<=previous||entry[0]>item.revision||!validTime(entry[1]))
+          throw Error('invalid_canonical_merchant_notifications');
+        previous=entry[0];
+        return Object.freeze([entry[0],entry[1]]);
+      }));
+    }
     seen.add(item.submission_id);
     return Object.freeze({
+      ...(notifications?{customer_reply_events:replies}:{}),
       ...(event?{request_type:'event'}:{}),
       submission_id:item.submission_id,
       revision:item.revision,
@@ -78,7 +94,7 @@ export function projectWorkMerchantInbox(source) {
       item_count:item.item_count,
     });
   });
-  return safeModel('ready',records,true);
+  return safeModel('ready',records,true,notifications);
 }
 
 /** @param {{
