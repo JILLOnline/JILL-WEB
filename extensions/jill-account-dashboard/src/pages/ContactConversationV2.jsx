@@ -8,9 +8,9 @@ import {loadOwnedContactConversationV2,postOwnedContactReply}
 // signed-ticket-scoped ledger. They survive section navigation, never
 // browser storage. No inferred email, push delivery or read receipts.
 export default function ContactConversationV2({
- ticketId,enabled=false,draft={},onDraftChange=()=>{},
+ ticketId,enabled=false,initiallyOpen=false,draft={},onDraftChange=()=>{},
 }){
- const [opened,setOpened]=useState(false);
+ const [opened,setOpened]=useState(initiallyOpen);
  const [attempt,setAttempt]=useState(0);
  const [state,setState]=useState({ticketId:null,status:'closed',thread:null});
  const [busy,setBusy]=useState(false);
@@ -22,9 +22,9 @@ export default function ContactConversationV2({
  const feedback=draft.state??'idle';
 
  useEffect(()=>{
-  setOpened(false);
+  setOpened(initiallyOpen);
   setState({ticketId:null,status:'closed',thread:null});
- },[ticketId,enabled]);
+ },[ticketId,enabled,initiallyOpen]);
  useEffect(()=>()=>{
   // Old asynchronous results must not render on an unmounted account screen.
   liveTicket.current=null;

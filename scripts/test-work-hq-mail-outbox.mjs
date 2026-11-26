@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {previewWorkReplyHeadsUps} from '../backend/work-customer-reply-heads-up.mjs';
 
 // Exercise ACTUAL QA-only outbox logic. No Google, email, Shopify or network calls.
 const source=readFileSync(
@@ -82,6 +83,20 @@ assert.equal(queued[2],2);
 assert.equal(queued[3],email);
 assert.equal(queued[5],note);
 assert.equal(queued[6],'QUEUED');
+// Pass the real legacy producer's row to the rehearsal. Its immutable operation
+// consumes the reservation even when today's preference would choose SMS.
+const shop='jill-work.myshopify.com',owner='gid://shopify/Customer/111';
+const entry={revision:2,kind:'merchant_message',author:'jill',note,public_reply:true};
+const options={outbox:[],replies:[{shop,ownership:{submission_id:id,owner_customer_gid:owner},
+  event:{source:'merchant',actor:'shopify:WORK:staff:123',event_id:op,submission_id:id,revision:2,public_note:note},
+  thread:{submission_id:id,timeline_version:2,timeline:[entry]}}],
+  accounts:[{shop,ownerGid:owner,suppressed:false,preference:{channel:'sms',verified:true},
+    sms:{number:'+12025550123',verified:true,eligible:true,suppressed:false,replyAlertsOptIn:true}}],
+  page:{shop,handle:'jill-account-dashboard',signInVerified:true,
+    pinnedOrigin:'https://account.example.invalid',url:'https://account.example.invalid/hub'}};
+assert.equal(previewWorkReplyHeadsUps(options)[0].channel,'sms');
+const legacy=Object.fromEntries(data.CustomOrderMailOutbox[0].map((field,i)=>[field,queued[i]]));
+assert.deepEqual(previewWorkReplyHeadsUps({...options,outbox:[legacy]}),[]);
 assert.equal(ctx.jillWorkHqQueueEmail_(command,2),'queued');
 assert.equal(data.CustomOrderMailOutbox.length,2,
   'same event may never create duplicate email');

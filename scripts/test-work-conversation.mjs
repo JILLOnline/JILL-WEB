@@ -112,6 +112,14 @@ assert.equal(account.status,200);
 const customer=(await account.json()).orders[0];
 assert.equal(customer.timeline_version,2);
 assert.equal(customer.timeline.length,3,'Internal-only event does not enter public thread');
+assert.deepEqual(customer.timeline.filter(event=>event.public_reply===true).map(event=>event.revision),[2],
+  'Only the committed, public HQ message creates a customer alert');
+const original=box.jillCustomOrderEventsFor_(sheets.CustomOrderEvents,ID);
+for(const patch of [{event_id:'jill:hq:status:'+randomUUID()},{actor:'spreadsheet staff'},
+  {internal_note:'PRIVATE'},{source:'customer_reply_v1'},{customer_status:'reviewing'}]){
+  const projected=box.jillCustomOrderPublicThread_(ID,[original[0],{...original[1],...patch}],raw);
+  assert.ok(projected.timeline.every(event=>event.public_reply!==true));
+}
 assert.equal(customer.timeline.at(-1).author,'customer');
 assert.equal(customer.timeline.at(-1).note,command.text);
 assert(!JSON.stringify(customer).includes('PRIVATE_MATERIAL_COST'));

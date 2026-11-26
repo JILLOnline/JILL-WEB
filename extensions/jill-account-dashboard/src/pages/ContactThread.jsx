@@ -4,13 +4,13 @@ import ContactConversationV2 from './ContactConversationV2.jsx';
 
 // Status and public messages only. Not a composer, delivery receipt, email,
 // notification, Shopify Order, private contact form or staff action.
-export default function ContactThread({ticketId,enabled=false,v2Enabled=false,
+export default function ContactThread({ticketId,enabled=false,v2Enabled=false,initiallyOpen=false,
  draft={},onDraftChange=()=>{}}){
- const [opened,setOpened]=useState(false);
+ const [opened,setOpened]=useState(initiallyOpen);
  const [attempt,setAttempt]=useState(0);
  const [state,setState]=useState({status:'closed',messages:[]});
  useEffect(()=>{
-  if(!opened||enabled!==true){
+  if(!opened||enabled!==true||v2Enabled===true){
    setState({status:'closed',messages:[]});
    return;
   }
@@ -26,11 +26,11 @@ export default function ContactThread({ticketId,enabled=false,v2Enabled=false,
    if(active)setState({status:'error',messages:[]});
   });
   return ()=>{active=false;controller.abort();};
- },[ticketId,enabled,opened,attempt]);
+ },[ticketId,enabled,v2Enabled,opened,attempt]);
  // The original V1 read remains unchanged until V2 has its own approval.
  // Both V2 and the existing Contact account/ticket flags must opt in.
  if(v2Enabled===true)return <ContactConversationV2 ticketId={ticketId}
-  enabled={enabled===true} draft={draft} onDraftChange={onDraftChange}/>;
+  enabled={enabled===true} initiallyOpen={initiallyOpen} draft={draft} onDraftChange={onDraftChange}/>;
  if(enabled!==true)return <s-text color="subdued">
   Verified My JILL conversation history is not connected yet.
  </s-text>;
