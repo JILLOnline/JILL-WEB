@@ -47,6 +47,7 @@ export async function readWorkMerchantSourceCached({
     const source=Object.freeze({
       version:1,operation:'custom_order.merchant.list.result',
       ok:true,shop:SHOP,complete:true,records:verified.records,
+      ...(verified.notification_events_version===1?{notification_events_version:1}:{}),
     });
     const expiresAt=now()+WORK_MERCHANT_CACHE_MS;
     // Do not let an invalidated/superseded fetch warm the cache.
