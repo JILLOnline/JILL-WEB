@@ -2,6 +2,10 @@
   assign contact_name = ''
   assign contact_email = ''
   assign contact_phone = ''
+  assign work_contact_mode = 'off'
+  if shop.permanent_domain == 'jill-work.myshopify.com' and section.settings.enable_work_contact
+    assign work_contact_mode = 'qa-enabled'
+  endif
   assign custom_order_url = section.settings.custom_order_url | default: '/pages/custom-order'
 
   if customer
@@ -14,7 +18,9 @@
   endif
 %}
 
-<section class="jill-contact jill-page-width" data-jill-contact>
+<section class="jill-contact jill-page-width" data-jill-contact
+  data-jill-work-contact-mode="{{ work_contact_mode }}"
+  data-jill-work-contact-endpoint="/apps/jill-custom-order/contact">
   <header class="jill-contact__header">
     <h1 class="jill-contact__title">{{ section.settings.heading | escape }}</h1>
     {% if section.settings.intro != blank %}
@@ -242,7 +248,9 @@
 
     <div class="jill-contact__actions">
       {% render 'ui-button', type: 'submit', label: 'Send message' %}
-      <small>Protected by Shopify’s built-in spam detection.</small>
+      {% if work_contact_mode == 'off' %}
+        <small>Protected by Shopify’s built-in spam detection.</small>
+      {% endif %}
     </div>
   {% endform %}
 </section>
@@ -251,6 +259,12 @@
 {
   "name": "Contact JILL",
   "settings": [
+    {
+      "type": "checkbox",
+      "id": "enable_work_contact",
+      "label": "Enable WORK Contact Us tickets",
+      "default": false
+    },
     {
       "type": "text",
       "id": "heading",
