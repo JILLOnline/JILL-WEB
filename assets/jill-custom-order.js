@@ -770,13 +770,26 @@
     return mediaState(root).items.filter((item) => item.url);
   }
 
+  function customerDetails(root) {
+    const fields = root.querySelector('[data-jill-custom-order-customer]');
+    const signedIn = root.dataset.customerLoggedIn === 'true';
+    return {
+      name: (signedIn && root.dataset.customerName?.trim()) || readNamed(fields, 'name'),
+      email: ((signedIn && root.dataset.customerEmail?.trim()) || readNamed(fields, 'email')).toLowerCase(),
+      phone: signedIn ? undefined : globalThis.JILLEmailValidation?.getPhoneValue(fields) || readNamed(fields, 'phone') || undefined,
+      preferred_contact: signedIn ? 'email' : readNamed(fields, 'preferred_contact') || undefined,
+    };
+  }
+
   function buildRequest(root) {
-    const customer = root.querySelector('[data-jill-custom-order-customer]');
     const planning = root.querySelector('[data-jill-custom-order-planning]');
-    const itemNodes = selectedItems(root);
+    const eventFields = root.querySelector('[data-jill-custom-order-event]');
+    const requestType = readChecked(root, 'request_type') || 'custom_order';
+    const eventRequest = requestType === 'event';
+    const itemNodes = eventRequest ? [] : selectedItems(root);
     const items = itemNodes.map(itemRequest);
-    if (!items.length) fail('at least one product is required');
-    applyOrderPersonalization(root, itemNodes, items);
+    if (!eventRequest && !items.length) fail('at least one product is required');
+    if (!eventRequest) applyOrderPersonalization(root, itemNodes, items);
 
     const submissionId = globalThis.crypto?.randomUUID
       ? `jill:${globalThis.crypto.randomUUID()}`
@@ -796,39 +809,43 @@
 
     const submittedAt = new Date().toISOString();
     const granted = Boolean(root.querySelector('[data-jill-marketing-consent]')?.checked);
-    const personalization = personalizationState(root);
     const attributes = [
-      requestAttribute('order_type', 'Order type', readChecked(root, 'order_type')),
-      requestAttribute('collections_selected', 'Collections selected', selectedCollectionChoices(root).map((choice) => choice.dataset.collectionTitle).join(', ')),
-      requestAttribute('theme', 'Theme / character / style', readNamed(root, 'theme')),
-      requestAttribute('colors', 'Colors', readNamed(root, 'colors')),
-      requestAttribute('personalization_mode', 'Personalization', personalization.mode),
-      requestAttribute('reference_instructions', 'Reference instructions', readNamed(root, 'reference_instructions')),
+      requestAttribute('request_type', 'Request type', eventRequest ? 'Event' : 'Custom Order'),
+      ...(eventRequest ? [
+        requestAttribute('event_occasion', 'Occasion', readNamed(eventFields, 'event_occasion')),
+        requestAttribute('event_date', 'Event date', readNamed(eventFields, 'event_date')),
+        requestAttribute('event_location', 'Event location', readNamed(eventFields, 'event_location')),
+        requestAttribute('event_guest_count', 'Expected guests', readNamed(eventFields, 'event_guest_count')),
+      ] : [
+        requestAttribute('order_type', 'Order type', readChecked(root, 'order_type')),
+        requestAttribute('collections_selected', 'Collections selected', selectedCollectionChoices(root).map((choice) => choice.dataset.collectionTitle).join(', ')),
+        requestAttribute('theme', 'Theme / character / style', readNamed(root, 'theme')),
+        requestAttribute('colors', 'Colors', readNamed(root, 'colors')),
+        requestAttribute('personalization_mode', 'Personalization', personalizationState(root).mode),
+        requestAttribute('reference_instructions', 'Reference instructions', readNamed(root, 'reference_instructions')),
+        requestAttribute('recommend_matching', 'Recommend matching items', readChecked(root, 'recommend_matching')),
+      ]),
       requestAttribute('budget', 'Approximate budget', readNamed(root, 'budget')),
       requestAttribute('priority', 'What matters most', readNamed(root, 'priority')),
-      requestAttribute('recommend_matching', 'Recommend matching items', readChecked(root, 'recommend_matching')),
       requestAttribute('notes', 'Anything else', readNamed(root, 'notes')),
     ].filter(Boolean);
 
     return {
       version: 1,
       operation: 'custom_order.submit',
+      request_type: requestType,
+      ...(root.dataset.customerLoggedIn === 'true' ? {account_session_expected: true} : {}),
       submission_id: submissionId,
       submitted_at: submittedAt,
-      customer: {
-        name: readNamed(customer, 'name'),
-        email: readNamed(customer, 'email').toLowerCase(),
-        phone: globalThis.JILLEmailValidation?.getPhoneValue(customer) || readNamed(customer, 'phone') || undefined,
-        preferred_contact: readNamed(customer, 'preferred_contact') || undefined,
-      },
-      planning: {
+      customer: customerDetails(root),
+      planning: eventRequest ? {event_date: readNamed(eventFields, 'event_date')} : {
         date_needed: readNamed(planning, 'date_needed') || undefined,
         fulfillment: readChecked(planning, 'fulfillment') || undefined,
         address: Object.keys(address).length ? address : undefined,
       },
       items,
       request_attributes: attributes,
-      reference_ids: uploadedMedia(root).map((item) => item.url),
+      reference_ids: eventRequest ? [] : uploadedMedia(root).map((item) => item.url),
       marketing_consent: {
         granted,
         recorded_at: granted ? submittedAt : undefined,
@@ -946,6 +963,8 @@
     const review = root.querySelector('[data-jill-custom-order-review]');
     const content = root.querySelector('[data-jill-custom-order-review-content]');
     if (!review || !content) return;
+    const title = review.querySelector('[data-jill-review-title]');
+    if (title) title.textContent = request.request_type === 'event' ? root.dataset.eventReviewLabel : root.dataset.orderReviewLabel;
     const sheet = node('div', 'jill-custom-order-review');
 
     const customer = node('section', 'jill-custom-order-review__card jill-card');
@@ -955,13 +974,28 @@
     const preferredValue = request.customer.phone && request.customer.preferred_contact === 'phone'
       ? `${preferredContact} · ${request.customer.phone}`
       : preferredContact;
-    appendRows(customerDetails, [
+    appendRows(customerDetails, request.account_session_expected ? [
+      reviewRow('Account', root.dataset.accountReviewLabel, 'jill-custom-order-review__summary-item'),
+    ] : [
       reviewRow('Name', request.customer.name, 'jill-custom-order-review__summary-item'),
       reviewRow('Email', request.customer.email, 'jill-custom-order-review__summary-item'),
       reviewRow('Preferred contact', preferredValue, 'jill-custom-order-review__summary-item'),
     ]);
     customer.append(customerDetails);
     sheet.append(customer);
+
+    if (request.request_type === 'event') {
+      const event = node('section', 'jill-custom-order-review__card jill-card');
+      event.append(reviewHeading(root, 'date', 'Event details'));
+      const details = node('div', 'jill-custom-order-review__summary-grid');
+      appendRows(details, request.request_attributes.map((entry) =>
+        reviewRow(entry.label, displayValue(entry.value), 'jill-custom-order-review__summary-item')));
+      event.append(details);
+      sheet.append(event);
+      content.replaceChildren(sheet);
+      setVisible(review, true);
+      return;
+    }
 
     const itemsSection = node('section', 'jill-custom-order-review__card jill-custom-order-review__items-card jill-card');
     itemsSection.append(reviewHeading(root, 'items', 'Items', 'Here’s what you’re requesting.'));
@@ -1158,8 +1192,10 @@
       phone: request.customer.phone || '',
       preferred_contact: request.customer.preferred_contact || '',
       order_type: requestValue(request, 'order_type'),
+      event_date: request.planning.event_date || '',
       date_needed: request.planning.date_needed || '',
-      fulfillment: request.planning.fulfillment === 'pickup' ? 'Jacksonville pickup' : 'Shipping',
+      fulfillment: request.planning.fulfillment === 'pickup' ? 'Jacksonville pickup' :
+        request.planning.fulfillment === 'shipping' ? 'Shipping' : '',
       city: request.planning.address?.city || '',
       state: request.planning.address?.state || '',
       zip: request.planning.address?.postal_code || '',
@@ -1222,6 +1258,7 @@
         : typeof receipt?.error === 'string' ? receipt.error : '';
       const knownCodes = {
         unauthenticated_proxy: 'Shopify WORK did not authenticate the app proxy.',
+        customer_session_required: 'Your My JILL sign-in could not be verified. Sign in again before submitting.',
         wrong_shop: 'The proxy is not connected to JILL WORK.',
         invalid_origin: 'The gateway did not receive the expected WORK storefront origin.',
         gateway_unavailable: 'The WORK gateway is not fully configured or online.',
@@ -1236,6 +1273,7 @@
       };
       const code = Object.prototype.hasOwnProperty.call(knownCodes, rawCode)
         ? rawCode : 'unclassified_response';
+      if (code === 'customer_session_required') fail(knownCodes[code]);
       const safeReasons = {
         gateway_required: 'WORK Google QA rejected the gateway signature; verify the Worker and Google QA signing secret match.',
         invalid_source: 'WORK Google QA rejected the order source marker.',
@@ -1877,19 +1915,9 @@
     });
   }
 
-  function applyLoggedInCustomerPrefill(root) {
-    if (root.dataset.customerLoggedIn !== 'true') return false;
-    const customer = root.querySelector('[data-jill-custom-order-customer]');
-    if (!customer) return false;
-    const name = customer.querySelector('[name="name"]');
-    const email = customer.querySelector('[name="email"]');
-    const phone = customer.querySelector('[data-jill-phone-number]');
-    if (name && !name.value.trim() && root.dataset.customerName) name.value = root.dataset.customerName;
-    if (email && !email.value.trim() && root.dataset.customerEmail) email.value = root.dataset.customerEmail;
-    if (phone && !phone.value.trim() && root.dataset.customerPhone) {
-      globalThis.JILLEmailValidation?.setPhoneValue(customer, root.dataset.customerPhone);
-    }
-    return true;
+  function needsContactDetails(root) {
+    return root.dataset.customerLoggedIn !== 'true' ||
+      !root.dataset.customerName?.trim() || !root.dataset.customerEmail?.trim();
   }
 
   function syncProgression(root) {
@@ -1901,6 +1929,7 @@
     syncOptionsActions(root);
 
     const customerStage = root.querySelector('[data-jill-stage="customer"]');
+    const eventStage = root.querySelector('[data-jill-stage="event"]');
     const orderStage = root.querySelector('[data-jill-stage="order"]');
     const productsStage = root.querySelector('[data-jill-stage="products"]');
     const configurationStage = root.querySelector('[data-jill-stage="configuration"]');
@@ -1913,18 +1942,49 @@
     const referenceStage = root.querySelector('[data-jill-reference-stage]');
     const referenceFields = root.querySelector('[data-jill-reference-fields]');
     const planning = root.querySelector('[data-jill-custom-order-planning]');
+    const event = root.querySelector('[data-jill-custom-order-event]');
+    const kind = readChecked(root, 'request_type');
+    const eventRequest = kind === 'event';
+    const needsContact = needsContactDetails(root);
+    setVisible(customerStage, Boolean(kind) && needsContact);
+    const customerReady = Boolean(kind) && (!needsContact || validateControlGroup(customer, false).valid);
+    const orderReady = customerReady && kind === 'custom_order';
+    setVisible(orderStage, orderReady);
+    setVisible(eventStage, customerReady && eventRequest);
+    setVisible(root.querySelector('[data-jill-catalog-unavailable]'), kind === 'custom_order');
+    setVisible(root.querySelector('[data-jill-order-only]'), !eventRequest);
+    setVisible(root.querySelector('[data-jill-review-gate]'), customerReady);
+    const reviewOpen = root.querySelector('[data-jill-review-open]');
+    if (reviewOpen?.hasAttribute('data-order-catalog-unavailable')) {
+      reviewOpen.disabled = !eventRequest;
+      if (eventRequest) reviewOpen.removeAttribute('aria-describedby');
+      else reviewOpen.setAttribute('aria-describedby', 'JillWorkCollectionsUnavailable');
+    }
+    const finalIndex = finalStage?.querySelector('.jill-custom-order__step-index');
+    if (finalIndex) finalIndex.textContent = eventRequest ? '3' : '6';
 
-    const customerReady = validateControlGroup(customer, false).valid;
-    setVisible(orderStage, customerReady);
+    if (!orderReady) {
+      for (const stage of [productsStage, configurationStage, planningStage]) setVisible(stage, false);
+      const date = event?.querySelector('[name="event_date"]');
+      if (date) date.min = todayLocal();
+      const eventReady = customerReady && eventRequest && validateControlGroup(event, false).valid;
+      setVisible(finalStage, eventReady);
+      syncStageStates(root, [
+        {stage: customerStage, available: Boolean(kind) && needsContact, complete: customerReady},
+        {stage: eventStage, available: customerReady && eventRequest, complete: eventReady},
+        {stage: finalStage, available: eventReady, complete: Boolean(root.querySelector('[data-jill-request-acknowledgment]')?.checked)},
+      ]);
+      return;
+    }
 
     const orderType = readChecked(root, 'order_type');
     const collectionHelp = root.querySelector('[data-jill-collection-help]');
     if (collectionHelp) {
       collectionHelp.textContent = orderType === 'multiple' ? collectionHelp.dataset.multipleHelp : collectionHelp.dataset.oneHelp;
     }
-    setVisible(collectionStage, customerReady && Boolean(orderType));
+    setVisible(collectionStage, Boolean(orderType));
     const collectionCount = selectedCollectionChoices(root).length;
-    const collectionsReady = customerReady && Boolean(orderType) && (orderType === 'one' ? collectionCount === 1 : collectionCount > 0);
+    const collectionsReady = Boolean(orderType) && (orderType === 'one' ? collectionCount === 1 : collectionCount > 0);
     setVisible(productsStage, collectionsReady);
     if (collectionsReady) syncProductVisibility(root);
 
@@ -2140,17 +2200,15 @@
       syncProgression(root);
     }));
 
-    root.addEventListener('input', (event) => {
-      if (event.target.closest('[data-jill-custom-order-customer], [data-jill-design-core], [data-jill-custom-order-planning], [data-jill-stage="final"]')) syncProgression(root);
-    });
-    root.addEventListener('change', (event) => {
-      if (event.target.closest('[data-jill-custom-order-customer], [data-jill-design-core], [data-jill-custom-order-planning], [data-jill-stage="final"]')) syncProgression(root);
-    });
+    const progressionControls = '[data-jill-stage="request"], [data-jill-custom-order-customer], [data-jill-custom-order-event], [data-jill-design-core], [data-jill-custom-order-planning], [data-jill-stage="final"]';
+    const updateProgression = (event) => {
+      if (event.target.closest(progressionControls)) syncProgression(root);
+    };
+    root.addEventListener('input', updateProgression);
+    root.addEventListener('change', updateProgression);
 
-    function firstReviewIssue() {
+    function firstOrderReviewIssue() {
       const issue = (target, message) => ({target, message});
-      const customer = validateControlGroup(root.querySelector('[data-jill-custom-order-customer]'), true);
-      if (!customer.valid) return issue(customer.firstInvalid, 'Step 1 — Check the required contact information.');
       if (!readChecked(root, 'order_type'))
         return issue(root.querySelector('[name="order_type"]'), 'Step 2 — Choose one item or multiple items.');
       if (!selectedCollectionChoices(root).length)
@@ -2181,10 +2239,29 @@
       }
       const planning = validateControlGroup(root.querySelector('[data-jill-custom-order-planning]'), true);
       if (!planning.valid)
-        return issue(planning.firstInvalid, 'Step 5 — Complete the event date and shipping or pickup details.');
+        return issue(planning.firstInvalid, 'Step 5 — Complete the date needed and shipping or pickup details.');
+      return null;
+    }
+
+    function firstReviewIssue() {
+      const kind = readChecked(root, 'request_type');
+      if (!kind) return {target: root.querySelector('[name="request_type"]'), message: 'Step 1 — Choose Event or Custom Order.'};
+      if (needsContactDetails(root)) {
+        const contact = validateControlGroup(root.querySelector('[data-jill-custom-order-customer]'), true);
+        if (!contact.valid) return {target: contact.firstInvalid, message: 'Check the required contact information.'};
+      }
+      if (kind === 'event') {
+        const event = validateControlGroup(root.querySelector('[data-jill-custom-order-event]'), true);
+        if (!event.valid) return {target: event.firstInvalid, message: 'Step 2 — Complete the required event details.'};
+      } else {
+        const orderIssue = firstOrderReviewIssue();
+        if (orderIssue) return orderIssue;
+      }
       const acknowledgment = root.querySelector('[data-jill-request-acknowledgment]');
       if (!acknowledgment?.checked)
-        return issue(acknowledgment, 'Step 6 — Accept the required request acknowledgment.');
+        return {target: acknowledgment, message: kind === 'event'
+          ? 'Step 3 — Accept the required request acknowledgment.'
+          : 'Step 6 — Accept the required request acknowledgment.'};
       return null;
     }
 
@@ -2207,6 +2284,7 @@
         requestSentOnce = false;
         editScroll = globalThis.scrollY || 0;
         renderReview(root, request);
+        requestSubmit.textContent = request.request_type === 'event' ? root.dataset.eventRequestLabel : root.dataset.requestLabel;
         root.dataset.jillCustomOrderRequest = JSON.stringify(request);
         if (edit) edit.hidden = true;
         if (header) header.hidden = true;
@@ -2261,7 +2339,7 @@
         setStatus(error.message.replace(/^JILL custom order:\s*/, ''));
         requestSubmit.disabled = false;
         requestSubmit.setAttribute('aria-disabled', 'false');
-        requestSubmit.textContent = root.dataset.requestLabel || 'Request Custom Order';
+        requestSubmit.textContent = request.request_type === 'event' ? root.dataset.eventRequestLabel : root.dataset.requestLabel;
       }
     }
 
@@ -2274,9 +2352,12 @@
     });
     requestSubmit?.addEventListener('click', submit);
 
-    applyLoggedInCustomerPrefill(root);
     applyCatalogPrefill(root);
-    if (root.dataset.jillCustomOrderPrefilled === 'true') syncProductVisibility(root);
+    if (root.dataset.jillCustomOrderPrefilled === 'true') {
+      const choice = root.querySelector('[name="request_type"][value="custom_order"]');
+      if (choice) choice.checked = true;
+      syncProductVisibility(root);
+    }
     renderPersonalization(root);
     syncProgression(root);
   }

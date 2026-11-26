@@ -25,6 +25,12 @@
   assign postal_code_label = 'custom_order.planning.postal_code' | t
   assign notes_label = 'custom_order.final.notes' | t
   assign optional_label = 'custom_order.final.optional' | t
+  assign saved_name = customer.first_name | append: ' ' | append: customer.last_name | strip
+  assign saved_email = customer.email | strip
+  assign event_occasion_label = 'custom_order.event.occasion' | t
+  assign event_date_label = 'custom_order.event.date' | t
+  assign event_location_label = 'custom_order.event.location' | t
+  assign guest_count_label = 'custom_order.event.guest_count' | t
 %}
 
 <section
@@ -37,9 +43,8 @@
   data-upload-preset="{{ section.settings.upload_preset | escape }}"
   data-optional-label="{{ optional_label | escape }}"
   data-customer-logged-in="{% if customer %}true{% else %}false{% endif %}"
-  data-customer-name="{% if customer %}{{ customer.name | escape }}{% endif %}"
-  data-customer-email="{% if customer %}{{ customer.email | escape }}{% endif %}"
-  data-customer-phone="{% if customer %}{{ customer.phone | default: customer.default_address.phone | escape }}{% endif %}"
+  data-customer-name="{{ saved_name | escape }}"
+  data-customer-email="{{ saved_email | escape }}"
   data-complete-label="{{ 'custom_order.state.complete' | t | escape }}"
   data-incomplete-label="{{ 'custom_order.state.incomplete' | t | escape }}"
   data-finish-options-label="{{ 'custom_order.actions.finish_options' | t | escape }}"
@@ -50,6 +55,10 @@
   data-reference-required-message="{{ 'custom_order.references.required_by_selection' | t | escape }}"
   data-needed-date-error="{{ 'custom_order.planning.date_needed_error' | t | escape }}"
   data-request-label="{{ 'custom_order.actions.submit' | t | escape }}"
+  data-event-request-label="{{ 'custom_order.event.submit' | t | escape }}"
+  data-event-review-label="{{ 'custom_order.event.review' | t | escape }}"
+  data-order-review-label="{{ 'custom_order.review.title' | t | escape }}"
+  data-account-review-label="{{ 'custom_order.customer.account_review' | t | escape }}"
   data-sending-label="{{ 'custom_order.actions.sending' | t | escape }}"
 >
   <header class="jill-custom-order__header" data-jill-edit-only>
@@ -58,22 +67,20 @@
   </header>
 
   {% if all_products == blank or all_products.products_count == 0 %}
-    <div class="jill-card jill-custom-order__catalog-note" role="status" data-jill-catalog-unavailable>
+    <div class="jill-card jill-custom-order__catalog-note" role="status" data-jill-catalog-unavailable hidden>
       <strong>JILL WORK product availability</strong>
       <p>No active JILL products are available to the WORK Online Store catalog yet. Product selection and submission are unavailable until eligible products are visible.</p>
     </div>
   {% endif %}
 
   <div class="jill-custom-order__flow" data-jill-custom-order-edit>
-    <section class="jill-custom-order__step jill-card" data-jill-stage="customer" data-stage-state="active">
+    <section class="jill-custom-order__step jill-card" data-jill-stage="request">
       <div class="jill-custom-order__step-head">
         <span class="jill-custom-order__step-index" aria-hidden="true">1</span>
         <div>
-          <h2>{{ 'custom_order.customer.title' | t }}</h2>
-          <p>{{ 'custom_order.customer.help' | t }}</p>
           {% if customer %}
             <div data-jill-customer-account-context data-mode="signed-in">
-              <p><strong>{{ 'custom_order.customer.account_title' | t }}</strong></p>
+              <h2>{% if customer.first_name != blank %}{{ 'custom_order.customer.account_greeting' | t: name: customer.first_name | escape }}{% else %}{{ 'custom_order.customer.account_title' | t }}{% endif %}</h2>
               <p>{{ 'custom_order.customer.account_help' | t }}</p>
             </div>
           {% else %}
@@ -86,9 +93,34 @@
           {% endif %}
         </div>
       </div>
+      <fieldset class="jill-custom-order__choice-set">
+        <legend class="jill-field__label">{{ 'custom_order.request.choice' | t }}</legend>
+        <div class="jill-custom-order__choice-grid">
+          <label class="jill-custom-order__choice"><input type="radio" name="request_type" value="event" required><span>{{ 'custom_order.request.event' | t }}</span></label>
+          <label class="jill-custom-order__choice"><input type="radio" name="request_type" value="custom_order" required><span>{{ 'custom_order.request.order' | t }}</span></label>
+        </div>
+      </fieldset>
+    </section>
+
+    <section class="jill-custom-order__step jill-card" data-jill-stage="customer" hidden aria-hidden="true">
+      <div class="jill-custom-order__step-head">
+        <div>
+          {% if customer %}
+            <h2>{{ 'custom_order.customer.missing_title' | t }}</h2>
+          {% else %}
+            <h2>{{ 'custom_order.customer.title' | t }}</h2>
+            <p>{{ 'custom_order.customer.help' | t }}</p>
+          {% endif %}
+        </div>
+      </div>
       <div class="jill-custom-order__customer" data-jill-custom-order-customer>
-        {% render 'ui-field', id: 'JillCustomOrderName', name: 'name', label: customer_name_label, type: 'text', required: true, autocomplete: 'name' %}
-        {% render 'ui-field', id: 'JillCustomOrderEmail', name: 'email', label: customer_email_label, type: 'email', required: true, autocomplete: 'email' %}
+        {% if customer == blank or saved_name == blank %}
+          {% render 'ui-field', id: 'JillCustomOrderName', name: 'name', label: customer_name_label, type: 'text', required: true, autocomplete: 'name', maxlength: 200 %}
+        {% endif %}
+        {% if customer == blank or saved_email == blank %}
+          {% render 'ui-field', id: 'JillCustomOrderEmail', name: 'email', label: customer_email_label, type: 'email', required: true, autocomplete: 'email', maxlength: 254 %}
+        {% endif %}
+        {% unless customer %}
         <div class="jill-field jill-phone-field" data-jill-phone-field data-default-country="{{ localization.country.iso_code | default: 'US' | escape }}">
           <label class="jill-field__label" for="JillCustomOrderPhone">
             {{ customer_phone_label }}
@@ -124,6 +156,20 @@
             <option value="phone">{{ 'custom_order.customer.contact_options.phone' | t }}</option>
           </select>
         </div>
+        {% endunless %}
+      </div>
+    </section>
+
+    <section class="jill-custom-order__step jill-card" data-jill-stage="event" hidden aria-hidden="true">
+      <div class="jill-custom-order__step-head">
+        <span class="jill-custom-order__step-index" aria-hidden="true">2</span>
+        <div><h2>{{ 'custom_order.event.title' | t }}</h2><p>{{ 'custom_order.event.help' | t }}</p></div>
+      </div>
+      <div class="jill-custom-order__two-column" data-jill-custom-order-event>
+        {% render 'ui-field', id: 'JillRequestEventOccasion', name: 'event_occasion', label: event_occasion_label, type: 'text', required: true, maxlength: 120 %}
+        {% render 'ui-field', id: 'JillRequestEventDate', name: 'event_date', label: event_date_label, type: 'date', required: true %}
+        {% render 'ui-field', id: 'JillRequestEventLocation', name: 'event_location', label: event_location_label, type: 'text', optional_label: optional_label, maxlength: 120 %}
+        {% render 'ui-field', id: 'JillRequestGuestCount', name: 'event_guest_count', label: guest_count_label, type: 'number', optional_label: optional_label, min: 1, max: 10000, step: 1 %}
       </div>
     </section>
 
@@ -461,14 +507,14 @@
           </select>
         </div>
       </div>
-      <fieldset class="jill-custom-order__choice-set">
+      <fieldset class="jill-custom-order__choice-set" data-jill-order-only>
         <legend class="jill-field__label">{{ 'custom_order.final.recommend' | t }} <small class="jill-field__optional">{{ optional_label }}</small></legend>
         <div class="jill-custom-order__choice-grid">
           <label class="jill-custom-order__choice"><input type="radio" name="recommend_matching" value="yes"><span>{{ 'custom_order.common.yes' | t }}</span></label>
           <label class="jill-custom-order__choice"><input type="radio" name="recommend_matching" value="no"><span>{{ 'custom_order.common.no' | t }}</span></label>
         </div>
       </fieldset>
-      {% render 'ui-textarea', id: 'JillCustomOrderNotes', name: 'notes', label: notes_label, optional_label: optional_label, rows: 6 %}
+      {% render 'ui-textarea', id: 'JillCustomOrderNotes', name: 'notes', label: notes_label, optional_label: optional_label, rows: 6, maxlength: 5000 %}
       <label class="jill-custom-order__consent">
         <input type="checkbox" data-jill-request-acknowledgment required>
         <span><span class="jill-field__required" aria-hidden="true">*</span>{{ 'custom_order.final.acknowledgment' | t }}</span>
@@ -476,7 +522,7 @@
     </section>
 
     <div class="jill-custom-order__stage-actions" data-jill-review-gate>
-      <button class="jill-button" type="button" data-jill-review-open{% if work_selectable_collections == 0 %} disabled aria-describedby="JillWorkCollectionsUnavailable"{% endif %}>{{ 'custom_order.actions.review' | t }}</button>
+      <button class="jill-button" type="button" data-jill-review-open{% if work_selectable_collections == 0 %} disabled aria-describedby="JillWorkCollectionsUnavailable" data-order-catalog-unavailable{% endif %}>{{ 'custom_order.actions.review' | t }}</button>
       <p class="jill-custom-order__help" data-jill-review-validation-note role="status" aria-live="polite" hidden></p>
     </div>
   </div>
@@ -485,7 +531,7 @@
     <div class="jill-custom-order-review__hero jill-card">
       <span class="jill-custom-order-review__hero-icon" aria-hidden="true">{% render 'ui-icon', name: 'check' %}</span>
       <div class="jill-custom-order-review__hero-copy">
-        <h2>{{ 'custom_order.review.title' | t }}</h2>
+        <h2 data-jill-review-title>{{ 'custom_order.review.title' | t }}</h2>
         <p>{{ 'custom_order.review.help' | t }}</p>
       </div>
     </div>

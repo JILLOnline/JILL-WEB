@@ -89,8 +89,8 @@
     }
   },
   "custom_order": {
-    "title": "Request a Custom Order",
-    "intro": "Dream it up — we’ll help bring your celebration to life, made just for you.",
+    "title": "Custom Requests",
+    "intro": "Tell us what you’re planning, and we’ll help with the next steps.",
     "common": {
       "choose_one": "Choose one",
       "yes": "Yes",
@@ -115,7 +115,10 @@
       "contact_options": {
         "email": "Email",
         "phone": "Text / phone"
-      }
+      },
+      "account_greeting": "Hi, {{ name }}",
+      "account_review": "Signed in to My JILL",
+      "missing_title": "Complete your contact details"
     },
     "order": {
       "title": "What are you ordering?",
@@ -227,8 +230,23 @@
     },
     "success": {
       "title": "Your request has been submitted",
-      "body": "Thank you for choosing JILL. We’ve received your custom order request. We’ll review the details you provided and contact you using your preferred contact method with pricing, availability, and next steps.",
+      "body": "Thank you for choosing JILL. We’ve received your request and will follow up with next steps.",
       "action": "Continue Shopping"
+    },
+    "request": {
+      "choice": "What can we help you with?",
+      "event": "Event",
+      "order": "Custom Order"
+    },
+    "event": {
+      "title": "Tell us about your event",
+      "help": "Share the occasion and date so we can help you plan.",
+      "occasion": "What’s the occasion?",
+      "date": "Event date",
+      "location": "Event location",
+      "guest_count": "Expected guests",
+      "review": "Review your event request",
+      "submit": "Send Event Request"
     }
   },
   "catalog": {
