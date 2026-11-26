@@ -55,11 +55,11 @@ const item={
   submission_id:id,revision:1,customer_status:'received',
   internal_status:'new',submitted_at:'2026-10-13T21:13:57.364Z',
   updated_at:'2026-10-13T21:13:57.364Z',date_needed:'2026-10-30',
-  fulfillment:'pickup',item_count:1,
+  fulfillment:'pickup',item_count:1,customer_reply_events:[],
 };
 const make=()=>({
   version:1,operation:'custom_order.merchant.list.result',ok:true,
-  complete:true,shop,records:[item],
+  complete:true,shop,notification_events_version:1,records:[item],
 });
 ctx.jillWorkHqCanonicalList_=()=>{reads++;return make();};
 const params={
