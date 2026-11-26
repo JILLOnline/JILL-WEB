@@ -6,7 +6,7 @@ import {type LoaderFunctionArgs} from "react-router";
 import {workShopify} from "../shopify.server";
 import {authenticateWorkAdminOnce} from "../../../work-admin-auth-once.mjs";
 import {readWorkMerchantPermission} from "../../../merchant-access.mjs";
-import {readWorkGoogleQaMerchantDetail}
+import {readWorkGoogleQaMerchantDetail,JILL_HQ_WORK_CUSTOM_REQUESTS_DETAIL_URL}
   from "../../../work-google-merchant-detail.mjs";
 import {workQuoteDraftFeatureReady}
   from "../../../work-quote-release-readiness.mjs";
@@ -46,6 +46,7 @@ export async function loadAuthorizedWorkRequestDetail({
       "access_denied");
   try{
     const detail=await readWorkGoogleQaMerchantDetail({
+      endpoint:JILL_HQ_WORK_CUSTOM_REQUESTS_DETAIL_URL,
       secret:env.JILL_HQ_MERCHANT_READ_SECRET,
       submissionId:id,
     });

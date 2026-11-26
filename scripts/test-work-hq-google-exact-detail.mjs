@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {createHmac} from 'node:crypto';
 import vm from 'node:vm';
 import {signWorkMerchantDetail,readWorkGoogleQaMerchantDetail,
-  JILL_HQ_WORK_QA_GOOGLE_DETAIL_URL}
+  JILL_HQ_WORK_QA_GOOGLE_DETAIL_URL,JILL_HQ_WORK_CUSTOM_REQUESTS_DETAIL_URL}
   from '../services/jill-order-desk/work-google-merchant-detail.mjs';
 import {JILL_HQ_WORK_QA_GOOGLE_URL}
   from '../services/jill-order-desk/work-google-merchant-read.mjs';
@@ -201,7 +201,13 @@ assert.equal(eventAccepted.ok,true);
 assert.equal(eventAccepted.raw_payload,eventRaw);
 const eventDetails=await readWorkGoogleQaMerchantDetail({
   secret:SECRET,submissionId:ID,now:()=>Number(TS),makeNonce:()=>NONCE,
-  backendFetch:async()=>Response.json(eventAccepted),
+  endpoint:JILL_HQ_WORK_CUSTOM_REQUESTS_DETAIL_URL,
+  backendFetch:async url=>{
+    assert.equal(url,JILL_HQ_WORK_CUSTOM_REQUESTS_DETAIL_URL);
+    assert.notEqual(url,JILL_HQ_WORK_QA_GOOGLE_URL);
+    assert.notEqual(url,JILL_HQ_WORK_QA_GOOGLE_DETAIL_URL);
+    return Response.json(eventAccepted);
+  },
 });
 assert.equal(eventDetails.request_type,'event');
 assert.equal(eventDetails.planning.date_needed,'2027-06-01');
