@@ -11,6 +11,10 @@ import {projectVerifiedWorkMerchantRequestDetail}
 export const JILL_HQ_WORK_QA_GOOGLE_DETAIL_URL =
   'https://script.google.com/macros/s/AKfycby2CWe5_GeTfVwMlITER0psT5eO0UCysEsHXpiqWXTBHTICxKr5E584IA1ErxPPWIzH/exec';
 
+// Private Event-capable detail deployment, independently verified on WORK v11.
+export const JILL_HQ_WORK_CUSTOM_REQUESTS_DETAIL_URL =
+  'https://script.google.com/macros/s/AKfycbwV5fuqLkFZVCP4M5F2ltMKzaFmlbLWBH6oj3zfCZCTt1ngfrUyMg-SKc9caYp94hyY/exec';
+
 const SHOP='jill-work.myshopify.com';
 const ID=/^[A-Za-z0-9._:-]{8,128}$/;
 const NONCE=/^[A-Za-z0-9_-]{32}$/;
@@ -44,7 +48,8 @@ export async function readWorkGoogleQaMerchantDetail({
   endpoint=JILL_HQ_WORK_QA_GOOGLE_DETAIL_URL,
 }={}){
   if(!ID.test(submissionId||'')||
-    endpoint!==JILL_HQ_WORK_QA_GOOGLE_DETAIL_URL ||
+    (endpoint!==JILL_HQ_WORK_QA_GOOGLE_DETAIL_URL &&
+     endpoint!==JILL_HQ_WORK_CUSTOM_REQUESTS_DETAIL_URL) ||
     typeof backendFetch!=='function'||typeof now!=='function'||
     typeof makeNonce!=='function')fail();
   const timestamp=String(now()),nonce=makeNonce();

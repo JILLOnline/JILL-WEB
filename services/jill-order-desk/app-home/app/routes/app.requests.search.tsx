@@ -6,7 +6,7 @@ import {handleWorkRequestDetailSearch}
   from "../../../work-request-detail-search-action.mjs";
 import {readWorkGoogleQaMerchantList}
   from "../../../work-google-merchant-read.mjs";
-import {readWorkGoogleQaMerchantDetail}
+import {readWorkGoogleQaMerchantDetail,JILL_HQ_WORK_CUSTOM_REQUESTS_DETAIL_URL}
   from "../../../work-google-merchant-detail.mjs";
 
 export async function loader(){
@@ -28,6 +28,7 @@ export async function action({request,context}:ActionFunctionArgs){
     }),
     readExactDetail:({submissionId}:{submissionId:string})=>
       readWorkGoogleQaMerchantDetail({
+        endpoint:JILL_HQ_WORK_CUSTOM_REQUESTS_DETAIL_URL,
         submissionId,secret:env.JILL_HQ_MERCHANT_READ_SECRET,
       }),
   });
