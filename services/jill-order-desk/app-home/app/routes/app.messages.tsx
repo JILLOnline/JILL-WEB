@@ -20,6 +20,7 @@ import {workPlanningDay,workRequestedDateState} from "../../../work-hq-home-prio
 import {reconcileOwnerRequestThread} from "../../../../../shared/work-conversation-inbox-policy.mjs";
 import {WorkContactConversation,WorkContactConversationContext} from "../components/WorkContactConversation";
 import {WorkMessageTimeline} from "../components/WorkMessageTimeline";
+import {WorkMessageOrganization,type MessageOrganizationState} from "../components/WorkMessageOrganization";
 import {WorkRequestQuickActions} from "../components/WorkRequestQuickActions";
 import {useWorkRequestIdentity,workRequestedItems} from "../components/WorkRequestIdentity";
 import {useWorkRequestDetailSearch} from "../components/useWorkRequestDetailSearch";
@@ -38,7 +39,9 @@ type Operation={submission_id:string;source_revision:number;management_revision:
   operation_id:string;action:ArchiveAction};
 type ArchiveResult={total_count?:number;committed_count?:number;
   results?:{operation_id:string;outcome:string}[]};
-type ThreadResult={ok:boolean;code?:string;thread?:{
+type ThreadResult={ok:boolean;code?:string;message_organization?:{
+  state:"ready"|"unavailable";states?:MessageOrganizationState[];
+};thread?:{
   submission_id:string;revision:number;status:string;updated_at:string;timeline_version:2;
   timeline:Array<{revision:number;kind:string;author:string;note:string;occurred_at:string;status:string}>;
 }};
@@ -469,7 +472,17 @@ export default function WorkMessages(){
               !conversation?<p className="jill-messages__placeholder" role="status">
                 {threadRead.state!=="idle"?"Verifying conversation…":threadSync?.state==="thread_snapshot_stale"
                   ?"The request has a newer revision. Refresh this conversation."
-                  :"Conversation could not be verified. Use Refresh conversation to try again."}</p>:<WorkMessageTimeline items={items} name={name}/>}
+                  :"Conversation could not be verified. Use Refresh conversation to try again."}</p>:
+                  threadRead.data?.message_organization?.state==="ready"&&thread?
+                    <WorkMessageOrganization key={record.submission_id} items={items} name={name}
+                      submissionId={record.submission_id} threadRevision={thread.revision}
+                      states={threadRead.data.message_organization.states??[]}
+                      onChanged={()=>loadThread(record.submission_id)}/>:
+                    <>
+                      {threadRead.data?.message_organization?.state==="unavailable"&&
+                        <p role="status">Message folders could not be loaded. Showing the verified conversation.</p>}
+                      <WorkMessageTimeline items={items} name={name}/>
+                    </>}
             {canRead&&<div className="jill-messages__reply">
               <WorkRequestQuickActions key={record.submission_id} record={record} enabled={replyReady}
                 unavailableReason={writesReady&&!replyReady?"Replies resume when the conversation and request have the same verified revision.":undefined}
