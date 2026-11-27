@@ -1,3 +1,4 @@
+import {readWorkRewardLevels,workRewardLevelProgress,workRewardLevelsEnabled} from "../../../work-reward-levels.mjs";
 import {readWorkRewardsCustomerProfile} from "../rewards-customer-profile.server";
 import {loadDirectory} from "../rewards-directory.server";
 import {workRewardCampaignEnabled} from "../../../work-reward-campaigns.mjs";
@@ -21,7 +22,7 @@ type Command={member_id:string;operation_id:string;expected_revision:number;delt
 type Result={code:string;receipt?:Entry};
 type DirectoryMember={id:string;displayName:string;balance:number|null};
 type Directory={members:DirectoryMember[];next:string|null;query:string;cursor:string|null};
-type Page={code:string;campaignDrafts?:boolean;view?:string;filter?:string;truncated?:boolean;directory?:Directory;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
+type Page={code:string;levelsEnabled?:boolean;levelProgress?:ReturnType<typeof workRewardLevelProgress>;campaignDrafts?:boolean;view?:string;filter?:string;truncated?:boolean;directory?:Directory;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
   profile?:Awaited<ReturnType<typeof readWorkRewardsCustomerProfile>>;applying?:boolean;latest_revision?:number;can_write?:boolean;current_balance?:number|null};
 const headers={"cache-control":"private, no-store","x-content-type-options":"nosniff"};
 const json=<T extends {code:string}>(data:T)=>Response.json(data,{headers});
@@ -61,9 +62,10 @@ export async function loader({request,context}:LoaderFunctionArgs){
     return json({...activity,view:"activity",filter});
   }
   const campaignDrafts=workRewardCampaignEnabled(env);
+  const levelsEnabled=workRewardLevelsEnabled(env);
   const id=params.get("member");
   if(!id){
-    try{return json({code:"lookup",can_write,applying,campaignDrafts,directory:await loadDirectory(admin,params)});}
+    try{return json({code:"lookup",can_write,applying,campaignDrafts,levelsEnabled,directory:await loadDirectory(admin,params)});}
     catch(error){return json({code:error instanceof Error&&error.message==="invalid_search"?
       "invalid_search":"source_unavailable"});}
   }
@@ -76,7 +78,10 @@ export async function loader({request,context}:LoaderFunctionArgs){
     const history=await readWorkRewardAdjustmentHistory({db,session,enabled:true,memberId:member,before});
     if(history.code!=="ready")return json(history);
     const profile=params.get("view")==="profile"?await readWorkRewardsCustomerProfile(admin,member):undefined;
-    return json({...history,member,title:verified.title,current_balance:verified.balance,profile,
+    const levels=profile&&levelsEnabled?await readWorkRewardLevels({db,session}):null;
+    const levelProgress=levels?.code==="ready"&&profile?
+      workRewardLevelProgress(levels.levels,profile.lifetimeEarned):null;
+    return json({...history,member,title:verified.title,current_balance:verified.balance,profile,levelProgress,levelsEnabled,
       can_write,editing:before===undefined&&can_write,applying});
   }catch{return json({code:"source_unavailable"});}
 }
@@ -170,6 +175,7 @@ export default function WorkRewards(){
       <nav aria-label="Rewards">
         <Link to="/app/rewards">Members</Link>{" · "}
         <Link to="/app/rewards?view=activity">Adjustment activity</Link>
+        {data.levelsEnabled&&<>{" · "}<Link to="/app/rewards/levels">Levels</Link></>}
         {data.campaignDrafts&&<>{" · "}<Link to="/app/rewards/campaigns">Campaigns</Link></>}
       </nav>
       {data.view==="activity"&&<section aria-labelledby="rewards-activity">
@@ -231,6 +237,13 @@ export default function WorkRewards(){
         </nav>
         <p>Current Shopify points balance {typeof data.current_balance==="number"?data.current_balance+" points":"unavailable"}</p>
         {data.profile&&<section aria-label="Customer profile">
+          {data.levelProgress?.current&&<>
+            <h4>Rewards Level</h4>
+            <p>{data.levelProgress.current.name}
+              {data.levelProgress.next&&" · "+data.levelProgress.remaining+" points to "+data.levelProgress.next.name}
+            </p>
+            {data.levelProgress.current.benefit&&<p>{data.levelProgress.current.benefit}</p>}
+          </>}
           <h4>Tags</h4>
           <p>{data.profile.tags===null?"Shopify tags are unavailable.":data.profile.tags.join(", ")||"No Shopify tags."}</p>
           <h4>Recent purchases</h4>

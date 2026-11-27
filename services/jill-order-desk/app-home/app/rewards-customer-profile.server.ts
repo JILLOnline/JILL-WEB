@@ -1,3 +1,4 @@
+import {parseWorkShopifyPointsBalance} from "../../work-reward-adjustment-journal.mjs";
 import {parsePersonalWallet} from "../../../../shared/customer-coupons.mjs";
 
 type Admin={graphql:(query:string,options:{variables:Record<string,unknown>})=>Promise<Response>};
@@ -15,10 +16,11 @@ async function readCustomer<T extends {id:string}>(admin:Admin,member:string,que
 
 export async function readWorkRewardsCustomerProfile(admin:Admin,member:string){
   const [identity,purchases]=await Promise.allSettled([
-    readCustomer<{id:string;tags:string[];coupons?:{value:string}}>(admin,member,`
+    readCustomer<{id:string;tags:string[];coupons?:{value:string};lifetimeEarned?:{type:string;value:string}}>(admin,member,`
       query WorkRewardsCustomerProfile($id: ID!) {
         customer(id: $id) {
           id tags coupons: metafield(namespace: "jill_rewards", key: "coupons") { value }
+          lifetimeEarned: metafield(namespace: "jill_rewards", key: "points_earned_lifetime") { type value }
         }
       }
     `),
@@ -42,6 +44,7 @@ export async function readWorkRewardsCustomerProfile(admin:Admin,member:string){
   return {
     tags:Array.isArray(data?.tags)?data.tags.filter(tag=>typeof tag==="string"):null,
     coupons,
+    lifetimeEarned:parseWorkShopifyPointsBalance(data?.lifetimeEarned),
     orders:Array.isArray(orders?.nodes)?orders.nodes:null,
     moreOrders:orders?.pageInfo?.hasNextPage===true,
   };

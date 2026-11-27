@@ -68,6 +68,7 @@ This registry answers one question: **where does this behavior belong?**
 | Localization strings | `theme/locales/*` | canonical translation keys | hard-coded duplicated merchant/customer strings |
 | Theme Editor lifecycle integration | feature owner requiring lifecycle support | Shopify section events | global reinitialization observers |
 | Public Storewide promotion mirror | `backend/google-apps-script/JILL_Public_Promotions.gs` | active Shopify code discounts, paginated public-offer discovery, Shop metafield `jill_promotions.active_public_codes`, snapshot freshness, scheduled trigger health | personal Rewards coupons/accounting, subscriber/segment/customer-targeted codes, hard-coded campaign codes in Customer Account UI |
+| HQ Rewards Levels policy | `services/jill-order-desk/work-reward-levels.mjs` | versioned qualification thresholds and benefit descriptions based on Shopify purchase-earned lifetime points | current wallet balance, coupon issuance, and customer entitlement enforcement |
 | HQ Rewards campaign drafts and eligibility previews | `services/jill-order-desk/work-reward-campaigns.mjs` | versioned WORK draft definitions, UTC schedules, tag rules, and budget previews | canonical wallet writes, audience execution, and coupon issuance |
 | Rewards accounting/integrity | backend/rewards authority | Shopify/admin data | storefront presentation files |
 | Rewards customer state derivation | `shared/rewards.mjs` | backend response + `rewards.config.json` parity contract | reward accounting, extension-specific presentation ownership |
