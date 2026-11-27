@@ -118,6 +118,9 @@ the [consolidated HQ development candidate](https://github.com/JILLOnline/JILL-W
 combines Requests Trash, Contact status edits and conversation Archive/Restore
 on the reconstructed baseline. Typecheck, scoped SQLite and mounted Messages
 checks passed. This source branch has separate migration and feature gates.
+Its [Requests folder increment](https://github.com/JILLOnline/JILL-WEB/commit/2ca0aaadff8af0a4bd9996f6015523af9e6f5c89)
+adds individual and bulk Move between Inbox and Follow up using proposal 0012.
+SQLite, typecheck and mounted Requests at 390, 768 and 1440 px passed.
 [Requests Trash and Restore](https://github.com/JILLOnline/JILL-WEB/commit/42f97c13055dc66f10a5db51c41582b8b49a18c7)
 passed SQLite and mounted Requests checks and adds proposal migration 0012.
 The [reconstructed Trash branch](https://github.com/JILLOnline/JILL-WEB/commit/a2391f37dbf9547007e3e771e9f67c9c29721611)
@@ -143,14 +146,15 @@ Owner-approved inactive upload is verified as Cloudflare version 68
 binding entries (including four secret bindings), handlers and runtime
 settings. Archive gate absent. Deployment
 `aa6aacb9-1799-4909-b7eb-e46237b6069a` remains version 67 at 100% and
-version 66 at 0%. Migration 0010 then 0011 and activation remain separately
-gated. Signed Shopify verification remains pending.
+version 66 at 0%. Migration 0010 then 0011 is complete. The dry run for the
+same artifact with only `JILL_WORK_HQ_ARCHIVE_ENABLED=true` added passed.
+Archive-enabled staging, activation, and signed Shopify verification remain pending.
 
 | Target | Artifact or version | Evidence | Rollback and remaining gate |
 | --- | --- | --- | --- |
 | WORK Shopify Account app | `JILL HQ — WORK` on `jill-work.myshopify.com`, app ID `433779736577`. Reported installed `jill-hq-work-9`, version `1201397760001`. | [Historical October receipt](evidence/work-app-scope-release-2026-10-19.json) independently verified active `1172776681473` at that time. Current app/version pairing and source identity are unverified. | Link the existing app locally, verify active version and WORK installation, and capture current rollback artifact before preview. Historical artifact IDs are retained evidence. |
 | WORK HQ canary | `jill-order-desk-canary-work`: deployment `aa6aacb9-1799-4909-b7eb-e46237b6069a`, version `fa3f402d-3366-4d89-929e-df469a8c02d8` at 100%; `8371dca1-09e8-4ce0-9cf0-7a51149cca1d` at 0%. | [Authenticated metadata receipt](evidence/work-hq-management-provider-readback-20261127.json) observed 2026-11-27 05:50–05:52 UTC; allocation unchanged on final read. Active source annotation `567a9e4` did not resolve through the repository commit API. Archive flag absent. | Preserve current `fa3f402d` as the next candidate's immediate rollback artifact; both versions appear in the deployable list. Full source/artifact mapping, candidate integration, rollback compatibility and activation approval remain open. |
-| WORK HQ D1 | `jill-order-desk-work`, database `3f17c186-c794-4e00-8f20-017191373a19`, verified as the active HQ binding. | [Read-only migration and schema receipt](evidence/work-hq-management-provider-readback-20261127.json) records 0001–0005. Neither archive table nor its index exists; 0010 and 0011 are absent from migration history. Both SELECT queries returned zero rows written and no database changes. | Prepare only the exact archive 0010 then 0011 against this target, with schema preconditions and rollback compatibility. Both are proposal files outside the configured migrations directory. Remote migration remains unapproved. |
+| WORK HQ D1 | `jill-order-desk-work`, database `3f17c186-c794-4e00-8f20-017191373a19`. | Pinned 0010 then 0011 applied after fresh schema and ledger verification. Provider readback verified entries 6/7, both tables, index and revision columns. | Pre-migration recovery bookmark `0000016a-00000000-00005130-30381eeb23fc1050480b48d27be65100`. 0012 and later remain proposals. |
 | WORK gateway | `jill-work-custom-orders-qa`; current deployment was not inspected in this scoped HQ preflight. | [Historical runtime evidence](evidence/work-runtime-owner-2026-10-19.json). | Preserve gateway separation. No gateway operation or customer/source query accompanies the HQ metadata readback. |
 | WORK Google QA | Dedicated detail/search web app v11. | [PR #213](https://github.com/JILLOnline/JILL-WEB/pull/213) records authenticated failure and nonexistent-request readback at that time. Current runtime mapping unverified. | Keep historical v9 source pin. Google preflight and any runtime change remain gated. |
 | WORK storefront | ACCOUNT theme source tracked above. Current deployed theme/version unverified at this checkpoint. | [Theme connections](https://github.com/JILLOnline/JILL-WEB/blob/7e52c97381b3e217fa3e3efd77b086938e95bd6d/docs/architecture/ACCOUNT_THEME_GITHUB_CONNECTIONS.md). | Verify the existing WORK theme and role before any separately authorized release. ACCOUNT is the storefront lane. |
