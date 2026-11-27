@@ -113,10 +113,26 @@ features only attributes each state to the explicitly named scope.
 
 ## Environment and release registry
 
+Management source increments pending integration and signed WORK verification:
+[Requests Trash and Restore](https://github.com/JILLOnline/JILL-WEB/commit/42f97c13055dc66f10a5db51c41582b8b49a18c7)
+passed SQLite and mounted Requests checks and adds proposal migration 0012.
+[Contact single and bulk status editing](https://github.com/JILLOnline/JILL-WEB/commit/75909ce7ab72fa4396fbfaa8f129d1eb7fc0eda9)
+passed SQLite, typecheck and mounted browser checks at 390 and 1440 px using
+the existing Contact schema and gate.
+[Conversation Archive and Restore](https://github.com/JILLOnline/JILL-WEB/commit/50df91ab07da0722098f7d52dc5e7f4cf295cab1)
+passed SQLite and mounted browser checks at 390 and 1440 px and adds proposal
+migration 0013. Individual-message management remains open.
+
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.
-The version-67 deployment checkout or a reproducible upload manifest is
-still required to certify the combined artifact.
+The [reconstructed Archive/Restore candidate](https://github.com/JILLOnline/JILL-WEB/commit/28106ee8a44095ca4183189c39059e8f9b1f16e8)
+passes the canary build, Wrangler dry run, SQLite and mounted Requests checks.
+It reproduces all ten recovered CSS paths and 25 of 55 referenced asset
+filenames. The server bundle differs. The local artifact manifest SHA-256 is
+`c4f8ecbc182c8b238a4ee8db336c36e8fbed92a6a7d2eb37efb034b181968e00`.
+Stage only with approval, verify all 25 original bindings and signed behavior,
+and preserve version 67 as rollback. Migration 0010 then 0011 and activation
+remain separately gated.
 
 | Target | Artifact or version | Evidence | Rollback and remaining gate |
 | --- | --- | --- | --- |
