@@ -1,9 +1,13 @@
 import {useEffect,useMemo,useRef,useState} from "react";
 import {WorkContactPaging} from "../components/WorkContactPaging";
-import {Link,useFetcher,useLoaderData,useRevalidator,useSearchParams,type LoaderFunctionArgs,type ShouldRevalidateFunctionArgs} from "react-router";
+import {Link,useFetcher,useLoaderData,useRevalidator,useSearchParams,type ActionFunctionArgs,type LoaderFunctionArgs,type ShouldRevalidateFunctionArgs} from "react-router";
 import {loadContactTicket,loadUnifiedContactSource,workContactUnifiedEnabled} from "../work-contact-source.server";
 import {CONTACT_REQUEST_STATUSES,contactReasonLabel,contactStatusLabel,matchesContactSearch,WORK_REQUEST_TYPES,
   type ContactRow,type ContactSource,type ContactTicket} from "../work-contact-navigation";
+import {workShopify} from "../shopify.server";
+import {handleWorkArchiveWrite,readWorkRequestManagementState}
+  from "../../../work-request-archive-store.mjs";
+import {readWorkGoogleQaMerchantList} from "../../../work-google-merchant-read.mjs";
 import {loadVerifiedMerchantInbox} from "./app.requests-source.server";
 import {readArchiveOverlay} from "./app.requests.archive";
 import {workRequestDetailSearchEnabled} from "./app.requests.search";
@@ -26,7 +30,14 @@ import "../visuals/styles/shared/request-actions.css";
 type RequestRecord={submission_id:string;revision:number;customer_status:string;internal_status:string;
   updated_at:string;submitted_at:string;date_needed:string;item_count:number;request_type?:"event"};
 type Data={state:string;records:RequestRecord[];controlsEnabled?:boolean;conversationEnabled:boolean;
+  organization:"disabled"|"ready"|"unavailable";
+  organizationStates:{submission_id:string;is_removed:boolean;management_revision:number}[];
   contactSource?:ContactSource|null;contactTicket?:ContactTicket|null;removedIds:string[]|null;now:number;today:string;detailSearchEnabled:boolean};
+type ArchiveAction="remove"|"restore";
+type Operation={submission_id:string;source_revision:number;management_revision:number;
+  operation_id:string;action:ArchiveAction};
+type ArchiveResult={total_count?:number;committed_count?:number;
+  results?:{operation_id:string;outcome:string}[]};
 type ThreadResult={ok:boolean;code?:string;thread?:{
   submission_id:string;revision:number;status:string;updated_at:string;timeline_version:2;
   timeline:Array<{revision:number;kind:string;author:string;note:string;occurred_at:string;status:string}>;
@@ -54,6 +65,14 @@ export function shouldRevalidate({
   return current.toString()===next.toString()?false:defaultShouldRevalidate;
 }
 
+function organizationEnabled(env:{JILL_WORK_HOST_STAGE?:string;
+  JILL_WORK_CONVERSATION_ENABLED?:string;JILL_WORK_HQ_CONVERSATION_ARCHIVE_ENABLED?:string}){
+  return env.JILL_WORK_HOST_STAGE==="canary"&&
+    env.JILL_WORK_CONVERSATION_ENABLED==="true"&&
+    env.JILL_WORK_HQ_CONVERSATION_ARCHIVE_ENABLED==="true";
+}
+type OrganizationEnv={JILL_WORK_HQ_CONVERSATION_ARCHIVE_ENABLED?:string};
+
 export async function loader(args:LoaderFunctionArgs){
   const requestedContact=new URL(args.request.url).searchParams.get("contact_ticket_id");
   const [response,contactSource,contactTicket]=await Promise.all([
@@ -69,24 +88,55 @@ export async function loader(args:LoaderFunctionArgs){
     ?await readArchiveOverlay(args,model.records.map(row=>row.submission_id))
     :null;
   const detailSearchEnabled=model.state==="ready"&&workRequestDetailSearchEnabled(args.context.cloudflare.env);
+  const env=args.context.cloudflare.env as typeof args.context.cloudflare.env & OrganizationEnv;
+  let organization:Data["organization"]="disabled";
+  let organizationStates:Data["organizationStates"]=[];
+  if(conversationEnabled&&organizationEnabled(env)){
+    try{
+      organizationStates=await readWorkRequestManagementState({
+        db:env.JILL_ORDER_DESK_WORK_DB,conversation:true,
+        submissionIds:model.records.map(record=>record.submission_id),
+      });
+      organization="ready";
+    }catch{organization="unavailable";}
+  }
   const now=Date.now();
-  return Response.json({...model,contactSource,contactTicket,conversationEnabled,detailSearchEnabled,removedIds,now,today:workPlanningDay(new Date(now))},{
+  return Response.json({...model,organization,organizationStates,contactSource,contactTicket,conversationEnabled,detailSearchEnabled,removedIds,now,today:workPlanningDay(new Date(now))},{
     status:response.status,headers:response.headers,
   });
 }
 
+export async function action({request,context}:ActionFunctionArgs){
+  const env=context.cloudflare.env as typeof context.cloudflare.env & OrganizationEnv;
+  return handleWorkArchiveWrite({
+    request,enabled:organizationEnabled(env),conversation:true,
+    authenticate:workShopify(env).authenticate,db:env.JILL_ORDER_DESK_WORK_DB,
+    readFreshList:()=>readWorkGoogleQaMerchantList({secret:env.JILL_HQ_MERCHANT_READ_SECRET}),
+  });
+}
 export default function WorkMessages(){
   const data=useLoaderData<typeof loader>() as Data;
   const {feed,loading:notificationsLoading,markRead}=useWorkNotifications();
   const acknowledgedThread=useRef("");
   const threadRead=useFetcher<ThreadResult>();
   const revalidator=useRevalidator();
+  const archiveWrite=useFetcher<ArchiveResult>();
   const [searchParams,setSearchParams]=useSearchParams();
   const contact=data.contactSource;
   const type=searchParams.get("type")??"all";
   const [query,setQuery]=useState("");
   const [status,setStatus]=useState("all");
   const [folder,setFolder]=useState("all");
+  const [checkedIds,setCheckedIds]=useState<Set<string>>(()=>new Set());
+  const [pending,setPending]=useState<Operation[]>([]);
+  const [notice,setNotice]=useState("");
+  const handled=useRef<ArchiveResult|undefined>(undefined);
+  const pageSelection=useRef<HTMLInputElement>(null);
+  const canOrganize=data.organization==="ready";
+  const organizationById=useMemo(()=>new Map(
+    (data.organizationStates??[]).map(row=>[row.submission_id,row])),
+    [data.organizationStates]);
+
   const [dateFilter,setDateFilter]=useState("all");
   const [sort,setSort]=useState("activity");
   const [page,setPage]=useState(0);
@@ -103,7 +153,8 @@ export default function WorkMessages(){
     {id:"new",label:"New requests",rows:active?.filter(item=>item.customer_status==="received")},
     {id:"current",label:"Current requests",rows:active},
     {id:"waiting",label:"Waiting on customer",rows:active?.filter(item=>item.internal_status==="waiting_customer")},
-    {id:"archive",label:"Archived",rows:groups?.archive as readonly RequestRecord[]|undefined},
+    {id:"archive",label:"Archived requests",rows:groups?.archive as readonly RequestRecord[]|undefined},
+    ...(canOrganize?[{id:"conversation_archive",label:"Archived conversations",rows:records}]:[]),
   ];
   const eligibleContacts=(contact?.records??[]).filter(row=>
     row.customer_owner_verified&&row.customer_reply_enabled);
@@ -143,6 +194,7 @@ export default function WorkMessages(){
   const detailSearch=data.detailSearchEnabled&&search?.query===query.trim()?search:null;
   const matchingDetails=new Set(detailSearch?.matches);
   const filtered=selectInboxRecords([...(selectedFolder.rows??[])],{status,sort}).filter((item:RequestRecord)=>{
+    if(canOrganize&&Boolean(organizationById.get(item.submission_id)?.is_removed)!==(folder==="conversation_archive"))return false;
     if(type!=="all"&&type!==(item.request_type??"custom_order"))return false;
     if(dateFilter!=="all"&&workRequestedDateState(item,data.today)!==dateFilter)return false;
     if(!q)return true;
@@ -171,6 +223,44 @@ export default function WorkMessages(){
   const currentPage=Math.min(page,lastPage);
   const start=currentPage*PAGE_SIZE;
   const visible=conversations.slice(start,start+PAGE_SIZE);
+  const visibleRequests=visible.flatMap(entry=>entry.kind==="request"?[entry.item]:[]);
+  const checked=visibleRequests.filter(row=>checkedIds.has(row.submission_id));
+  const allChecked=visibleRequests.length>0&&checked.length===visibleRequests.length;
+  useEffect(()=>{
+    if(pageSelection.current)pageSelection.current.indeterminate=checked.length>0&&!allChecked;
+  },[checked.length,allChecked]);
+  useEffect(()=>{setCheckedIds(new Set());},[folder,type,query,status,dateFilter,currentPage]);
+  const send=(operations:Operation[])=>{
+    setPending(operations);
+    setNotice("");
+    archiveWrite.submit({operations},{method:"post",action:"/app/messages",encType:"application/json"});
+  };
+  const organize=(rows:RequestRecord[])=>{
+    if(!canOrganize||pending.length||archiveWrite.state!=="idle"||!rows.length)return;
+    const action:ArchiveAction=folder==="conversation_archive"?"restore":"remove";
+    send(rows.map(row=>({
+      submission_id:row.submission_id,source_revision:row.revision,
+      management_revision:organizationById.get(row.submission_id)?.management_revision??0,
+      operation_id:`jill:work:thread-archive:${action}:${crypto.randomUUID()}`,action,
+    })));
+  };
+  useEffect(()=>{
+    if(!pending.length||archiveWrite.state!=="idle"||!archiveWrite.data||handled.current===archiveWrite.data)return;
+    handled.current=archiveWrite.data;
+    const result=archiveWrite.data;
+    const outcomes=new Map(result.results?.map(row=>[row.operation_id,row.outcome]));
+    const unresolved=pending.filter(row=>{
+      const outcome=outcomes.get(row.operation_id);
+      return !outcome||outcome==="unconfirmed"||outcome==="source_unavailable";
+    });
+    const saved=pending.filter(row=>["committed","already_committed"].includes(outcomes.get(row.operation_id)??""));
+    setPending(unresolved);
+    setCheckedIds(old=>new Set([...old].filter(id=>!saved.some(row=>row.submission_id===id))));
+    setNotice(`${saved.length} of ${pending.length} conversations updated.`+
+      (unresolved.length?` Retry ${unresolved.length} unconfirmed operations.`:
+        saved.length<pending.length?" Refresh the list and check the remaining selection.":""));
+  },[archiveWrite.state,archiveWrite.data,pending]);
+
   const requestPath=selected?REQUESTS+"/"+encodeURIComponent(selected):null;
   const loadThread=(id:string)=>threadRead.load("/app/requests/thread?"+
     new URLSearchParams({submission_id:id}));
@@ -279,6 +369,17 @@ export default function WorkMessages(){
             `Searched ${detailSearch.scanned} of ${detailSearch.total} verified requests.`}</p>}
           {detailSearch&&detailSearch.next_cursor!==null&&!searching&&
             <button type="button" onClick={loadMore}>Search next 6 requests</button>}
+          {data.organization==="unavailable"&&<p role="status">Conversation folders are unavailable.</p>}
+          {canOrganize&&visibleRequests.length>0&&<div className="jill-messages__organization">
+            <label><input type="checkbox" ref={pageSelection} checked={allChecked}
+              onChange={event=>setCheckedIds(new Set(event.target.checked
+                ?visibleRequests.map(row=>row.submission_id):[]))}/> Select page conversations</label>
+            <span role="status">{checked.length} selected</span>
+            {checked.length>0&&<button type="button" disabled={pending.length>0}
+              onClick={()=>organize(checked)}>{folder==="conversation_archive"?"Restore selected":"Archive selected"}</button>}
+          </div>}
+          {notice&&<p role="status">{notice}</p>}
+          {pending.length>0&&archiveWrite.state==="idle"&&<button type="button" onClick={()=>send(pending)}>Retry original operations</button>}
           <div className="jill-messages__thread-list">
             {conversations.length===0?<p role="status">No matching conversations.</p>:visible.map(entry=>{
               if(entry.kind==="contact"){
@@ -303,7 +404,14 @@ export default function WorkMessages(){
               const item=entry.item;
               const current=selected===item.submission_id;
               const customer=current?name:null;
-              return <button type="button" key={item.submission_id} aria-current={current?"true":undefined} aria-controls="work-conversation-panel"
+              return <div key={item.submission_id} className={canOrganize?"jill-messages__organization-row":undefined}>
+                {canOrganize&&<input type="checkbox" aria-label={`Select conversation #${requestShortId(item.submission_id)}`}
+                  checked={checkedIds.has(item.submission_id)} onChange={event=>{
+                    const checked=event.target.checked;
+                    setCheckedIds(old=>{const next=new Set(old);if(checked)next.add(item.submission_id);
+                      else next.delete(item.submission_id);return next;});
+                  }}/>}
+                <button type="button" aria-current={current?"true":undefined} aria-controls="work-conversation-panel"
                 className={"jill-messages__thread"+(current?" jill-messages__thread--active":"")}
                 onClick={()=>open(item.submission_id)}>
                 <span className="jill-messages__thread-heading">
@@ -316,7 +424,10 @@ export default function WorkMessages(){
                   {customer&&" #"+requestShortId(item.submission_id)}</small>
                 {current&&preview&&<span className="jill-messages__snippet">{preview}</span>}
                 <span className="jill-workspace__badge" data-status={item.customer_status}>{customerStatusLabel(item.customer_status)}</span>
-              </button>;
+              </button>
+              {canOrganize&&<button type="button" disabled={pending.length>0} onClick={()=>organize([item])}>
+                {folder==="conversation_archive"?"Restore conversation":"Archive conversation"}</button>}
+              </div>;
             })}
           </div>
           {conversations.length>0&&<div className="jill-messages__pagination">

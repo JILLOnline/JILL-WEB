@@ -148,3 +148,34 @@ const scoped=await readWorkRequestManagementState({db,submissionIds:[id,id2]});
 assert.deepEqual(new Set(scoped.map(row=>row.submission_id)),new Set([id,id2]));
 console.log('SQLite: Archive → Restore → Archive revisions 1 → 2 → 3; stale rejection, receipt rollback, lost acknowledgment recovery, and populated legacy migration passed.');
 console.log('PASS HQ WORK: independent management CAS, durable per-item receipts, exact recovery, and honest bulk partial results.');
+
+migrate('0013_work_conversation_archive.sql');
+const threadInput=(id,action,uuid,revision=0)=>
+  input(id,action,'jill:work:thread-archive:'+action+':'+uuid,revision);
+const fileThread=threadInput(id,'remove',uuid1);
+const fileSecond=threadInput(id2,'remove',uuid2);
+response=await invoke({operations:[fileThread]});
+assert.equal(response.status,400);
+response=await invoke({operations:[input(id,'remove',operation('remove',uuid1))]},
+  {conversation:true});
+assert.equal(response.status,400);
+response=await invoke({operations:[fileThread,fileSecond]},{conversation:true});
+assert.equal(response.status,200);
+body=await response.json();
+assert.equal(body.committed_count,2);
+assert.equal(state(id).management_revision,5);
+assert.deepEqual(await readWorkRequestManagementState({
+  db,conversation:true,submissionIds:[id2],
+}),[{submission_id:id2,is_removed:true,is_trashed:false,management_revision:1}]);
+response=await invoke({operations:[threadInput(id,'restore',uuid3,1)]},{conversation:true});
+assert.equal(response.status,200);
+response=await invoke({operations:[fileThread]},{conversation:true,readFreshList:async()=>{
+  throw Error('Source unavailable');
+}});
+body=await response.json();
+assert.equal(body.results[0].outcome,'already_committed');
+assert.equal(body.results[0].receipt.committed_management_revision,1);
+assert.equal(body.results[0].current_state.management_revision,2);
+assert.equal(body.results[0].current_state.is_removed,0);
+assert.equal(state(id).is_removed,1);
+console.log('PASS HQ Messages: bulk conversation archive, individual restore, exact retry, scoped reads, and independent Request organization.');
