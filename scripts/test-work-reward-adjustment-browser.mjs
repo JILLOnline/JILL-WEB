@@ -17,15 +17,25 @@ const assets=await build({
     window.applySizes=[];
     const router=createMemoryRouter([{
       path:'/app/rewards',
-      loader:({request})=>new URL(request.url).searchParams.has('member')
-        ?{code:'ready',member,title:'Fixture member',entries:[...entries],editing:true,applying:true,
-          can_write:true,current_balance:25,latest_revision:entries[0]?.revision??0}
-        :{code:'lookup'},
+      loader:({request})=>{
+        const params=new URL(request.url).searchParams;
+        if(params.get('view')==='activity')return {code:'activity_ready',view:'activity',
+          filter:params.get('status')||'all',entries:entries.filter(x=>params.get('status')!=='applied'||x.applied_at)};
+        if(params.has('member'))return {code:'ready',member,title:'Fixture member',entries:[...entries],editing:true,
+          applying:true,can_write:true,current_balance:25,latest_revision:entries[0]?.revision??0};
+        const cursor=params.get('after');
+        const members=params.get('q')==='Fixture'
+          ?Array.from({length:6},(_,index)=>{
+            const id=300+(cursor?6:0)+index;
+            return {id:'gid://shopify/Customer/'+id,displayName:'Member '+id,balance:10};
+          }):[{id:member,displayName:'Fixture member',balance:25}];
+        return {code:'lookup',can_write:true,applying:true,directory:{members,cursor,next:cursor?null:'page-2',query:params.get('q')||''}};
+      },
       action:async({request})=>{
         const command=await request.json();
         if(command.preview_member_ids){
           return {code:'members_ready',members:command.preview_member_ids.map(id=>({
-            member_id:'gid://shopify/Customer/'+id,title:'Member '+id,balance:10,
+            member_id:id,title:'Member '+id.split('/').at(-1),balance:10,
             expected_revision:0,verified:true,
           }))};
         }
@@ -96,8 +106,7 @@ try{
     });
     await page.addScriptTag({content:assets.outputFiles.find(file=>file.path.endsWith('.js')).text});
     assert.deepEqual(errors,[]);
-    await page.getByLabel('Shopify customer ID').fill('123');
-    await page.getByRole('button',{name:'Open member'}).click();
+    await page.getByRole('link',{name:'Fixture member'}).click();
     await page.getByRole('heading',{name:'Fixture member'}).waitFor();
     await page.getByText('Current Shopify points balance 25 points').waitFor();
     await page.getByLabel('Action').selectOption('deduct');
@@ -113,9 +122,17 @@ try{
     await page.getByRole('button',{name:'Record reversal'}).click();
     await page.getByText('+7 points proposed').waitFor();
     await page.getByText('Reversal recorded').waitFor();
-    await page.getByLabel('Shopify customer IDs',{exact:true})
-      .fill(Array.from({length:12},(_,i)=>String(300+i)).join(', '));
-    await page.getByRole('button',{name:'Verify members'}).click();
+    await page.getByRole('link',{name:'Adjustment activity'}).click();
+    await page.getByLabel('Status').selectOption('applied');
+    await page.getByRole('button',{name:'Filter'}).click();
+    await page.getByText('-7 points',{exact:true}).waitFor();
+    await page.getByRole('link',{name:'Members',exact:true}).click();
+    await page.getByLabel('Search members').fill('Fixture');
+    await page.getByRole('button',{name:'Search'}).click();
+    for(let id=300;id<306;id++)await page.getByLabel('Select Member '+id,{exact:true}).check();
+    await page.getByRole('link',{name:'Next page'}).click();
+    for(let id=306;id<312;id++)await page.getByLabel('Select Member '+id,{exact:true}).check();
+    await page.getByRole('button',{name:'Review 12 selected members'}).click();
     await page.getByText('12 verified members selected. 0 unavailable.').waitFor();
     await page.getByLabel('Bulk action').selectOption('grant');
     await page.getByLabel('Points per member').fill('5');
