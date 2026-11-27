@@ -12,11 +12,16 @@ const {chromium}=createRequire(import.meta.url)(process.env.JILL_PLAYWRIGHT_MODU
 const router=`
 import React from 'react';
 const id='jill:fixture:requests-editor';
+const id2='jill:fixture:requests-editor-two';
 const model={state:'ready',requestsConnected:true,readOnly:false,controlsEnabled:true,
   verifiedRole:'owner',records:[{submission_id:id,revision:1,customer_status:'received',
   internal_status:'new',submitted_at:'2026-11-18T14:53:00Z',updated_at:'2026-11-18T14:53:00Z',
-  date_needed:'2026-12-03',fulfillment:'pickup',item_count:1}]};
-const fetcher={state:'idle',data:undefined,load(){},submit(){throw Error('Writes forbidden in fixture');}};
+  date_needed:'2026-12-03',fulfillment:'pickup',item_count:1},
+  {submission_id:id2,revision:2,customer_status:'reviewing',internal_status:'reviewing',
+  submitted_at:'2026-11-19T14:53:00Z',updated_at:'2026-11-19T14:53:00Z',
+  date_needed:'2026-12-04',fulfillment:'pickup',item_count:2}]};
+const fetcher={state:'idle',data:{ok:true,code:'archive_ready',enabled:true,removed_ids:[],states:[]},
+  load(){},submit(body,options){window.__submissions.push({body,options});}};
 export const Link=({to,children,...props})=>React.createElement('a',{href:to,...props},children);
 export const useRouteLoaderData=()=>model;
 export const useFetcher=()=>fetcher;
@@ -37,18 +42,18 @@ const {outputFiles}=await build({
 });
 const browser=await chromium.launch({executablePath:process.env.JILL_CHROMIUM_EXECUTABLE});
 try{
-  for(const width of [1440,390]){
+  for(const width of [1440,768,390]){
     const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<600});
     page.setDefaultTimeout(5000);
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     await page.route('**/*',request=>request.abort());
-    await page.setContent('<meta name="viewport" content="width=device-width, initial-scale=1"><div id="root" class="jill-workspace"></div>');
+    await page.setContent('<meta name="viewport" content="width=device-width, initial-scale=1"><script>window.__submissions=[];window.crypto.randomUUID=()=>"12345678-aaaa-4bbb-8ccc-123456789099"</script><div id="root" class="jill-workspace"></div>');
     await page.addStyleTag({content:outputFiles.find(file=>file.path.endsWith('.css')).text});
     await page.addScriptTag({content:outputFiles.find(file=>file.path.endsWith('.js')).text});
     for(const [action,field] of [['Message customer','Message to customer'],['Update status',null]]){
-      const trigger=page.getByRole('button',{name:action,exact:true});
-      const editorField=field?page.getByLabel(field,{exact:true}):
+      const trigger=page.getByRole('button',{name:action,exact:true}).first();
+      const editorField=field?page.getByLabel(field,{exact:true}).first():
         page.locator('.jill-actions__body--status select').first();
       await trigger.focus();
       await page.keyboard.press('Enter');
@@ -77,6 +82,26 @@ try{
       assert.ok(initialFocus&&dismissed&&returned&&expanded==='false','Expected keyboard entry, Escape dismissal and focus restoration');
       assert.equal(await page.locator('.jill-inbox__order-details:not([hidden])').count(),0);
     }
+    const messageTrigger=page.getByRole('button',{name:'Message customer',exact:true}).first();
+    await messageTrigger.click();
+    const messageField=page.locator('.jill-inbox__editor-panel textarea').first();
+    await messageField.fill('Unsaved fixture draft');
+    const rowCheckbox=page.getByRole('checkbox',{name:/Select request #/}).first();
+    await rowCheckbox.check();
+    assert.equal(await page.getByText('1 request selected',{exact:true}).count(),1);
+    assert.equal(await messageField.inputValue(),'Unsaved fixture draft');
+    assert.equal(await page.locator('.jill-inbox__order-details:not([hidden])').count(),0);
+    await page.evaluate(()=>{window.confirm=()=>true;});
+    await page.getByRole('button',{name:'Archive selected',exact:true}).click();
+    const submitted=await page.evaluate(()=>window.__submissions.at(-1));
+    assert.equal(submitted.options.action,'/app/requests/archive');
+    assert.equal(submitted.body.operations.length,1);
+    assert.equal(submitted.body.operations[0].management_revision,0);
+    assert.match(submitted.body.operations[0].operation_id,
+      /^jill:work:archive:remove:/);
+    const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-
+      document.documentElement.clientWidth);
+    assert.ok(overflow<=1,'Expected no horizontal page overflow');
     assert.deepEqual(errors,[]);
     await page.close();
   }

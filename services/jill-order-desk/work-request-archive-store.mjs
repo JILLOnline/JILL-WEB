@@ -25,6 +25,21 @@ export async function readWorkRemovedRequestIds({db}={}){
     throw Error('unverified_archive_rows');
   return result.results.map(row=>row.submission_id);
 }
+/** @param {{db?:any}} [options] */
+export async function readWorkRequestManagementState({db}={}){
+  if(typeof db?.prepare!=='function')throw Error('archive_database_unavailable');
+  const result=await db.prepare('SELECT submission_id,is_removed,management_revision '+
+    'FROM jill_work_request_archive WHERE shop=? LIMIT 51').bind(SHOP).all();
+  if(!result?.success||!Array.isArray(result.results)||result.results.length>50||
+     result.results.some(row=>!ID.test(row?.submission_id||'')||
+       ![0,1].includes(row?.is_removed)||
+       !Number.isSafeInteger(row?.management_revision)||row.management_revision<1))
+    throw Error('unverified_archive_rows');
+  return result.results.map(row=>Object.freeze({
+    submission_id:row.submission_id,is_removed:row.is_removed===1,
+    management_revision:row.management_revision,
+  }));
+}
 /** @param {{request?:Request,enabled?:boolean,
  * authenticate?:{admin:(request:Request)=>Promise<{session:any}>},
  * db?:any}} [options] */
@@ -37,46 +52,120 @@ export async function handleWorkArchiveRead({request,enabled=false,
     return respond(503,'archive_unavailable');
   try{
     await authorize({request,authenticate,db,action:'requests.read'});
-    const ids=await readWorkRemovedRequestIds({db});
-    return respond(200,'archive_ready',{enabled:true,removed_ids:ids});
+    const states=await readWorkRequestManagementState({db});
+    return respond(200,'archive_ready',{enabled:true,
+      removed_ids:states.filter(row=>row.is_removed).map(row=>row.submission_id),
+      states});
   }catch{return respond(503,'archive_unavailable');}
 }
-async function parseBody(request){
-  if(request.headers.get('content-type')?.split(';')[0]!=='application/x-www-form-urlencoded')
+function validateOperation(v){
+  if(!v||typeof v!=='object'||Array.isArray(v)||
+     Object.keys(v).some(k=>!['submission_id','source_revision','management_revision',
+       'operation_id','action'].includes(k))||Object.keys(v).length!==5||
+     !ID.test(v.submission_id||'')||
+     !Number.isSafeInteger(Number(v.source_revision))||Number(v.source_revision)<1||
+     Number(v.source_revision)>100||
+     !Number.isSafeInteger(Number(v.management_revision))||
+     Number(v.management_revision)<0||Number(v.management_revision)>1000000||
+     !['remove','restore'].includes(v.action)||!OP.test(v.operation_id||'')||
+     !v.operation_id.startsWith('jill:work:archive:'+v.action+':'))
     throw Error('invalid_body');
+  return {...v,source_revision:Number(v.source_revision),
+    management_revision:Number(v.management_revision)};
+}
+async function parseBody(request){
+  const type=request.headers.get('content-type')?.split(';')[0];
   const size=request.headers.get('content-length');
-  if(size!==null&&(!/^[0-9]{1,4}$/.test(size)||Number(size)>1024))
+  if(size!==null&&(!/^[0-9]{1,5}$/.test(size)||Number(size)>24576))
     throw Error('invalid_body');
   const text=await request.text();
-  if(text.length>1024)throw Error('invalid_body');
+  if(text.length>24576)throw Error('invalid_body');
+  if(type==='application/json'){
+    const body=JSON.parse(text);
+    if(!body||Object.keys(body).length!==1||!Array.isArray(body.operations)||
+       body.operations.length<1||body.operations.length>50)
+      throw Error('invalid_body');
+    const operations=body.operations.map(validateOperation);
+    if(new Set(operations.map(x=>x.submission_id)).size!==operations.length||
+       new Set(operations.map(x=>x.operation_id)).size!==operations.length)
+      throw Error('invalid_body');
+    return operations;
+  }
+  if(type!=='application/x-www-form-urlencoded')throw Error('invalid_body');
   const pairs=new URLSearchParams(text),v={};
   for(const [k,x] of pairs){
-    if(!['submission_id','source_revision','operation_id','action'].includes(k)||
+    if(!['submission_id','source_revision','management_revision','operation_id','action'].includes(k)||
        Object.hasOwn(v,k))throw Error('invalid_body');
     v[k]=x;
   }
-  if(Object.keys(v).length!==4||!ID.test(v.submission_id||'')||
-     !/^[1-9][0-9]{0,2}$/.test(v.source_revision||'')||
-     Number(v.source_revision)>100||
-     !['remove','restore'].includes(v.action)||
-     !OP.test(v.operation_id||'')||
-     !v.operation_id.startsWith('jill:work:archive:'+v.action+':'))
-    throw Error('invalid_body');
-  return {...v,source_revision:Number(v.source_revision)};
+  return [validateOperation(v)];
 }
 async function receipt(db,id){
-  return db.prepare('SELECT submission_id,action,source_revision FROM '+
+  return db.prepare('SELECT submission_id,action,source_revision,'+
+    'expected_management_revision,committed_management_revision FROM '+
     'jill_work_request_archive_operations WHERE shop=? AND operation_id=?')
     .bind(SHOP,id).first();
 }
 async function current(db,id){
-  return db.prepare('SELECT is_removed,last_operation_id FROM '+
+  return db.prepare('SELECT is_removed,management_revision,last_operation_id FROM '+
     'jill_work_request_archive WHERE shop=? AND submission_id=?')
     .bind(SHOP,id).first();
 }
 function same(rec,input) {
   return rec?.submission_id===input.submission_id&&rec?.action===input.action&&
-    rec?.source_revision===input.source_revision;
+    rec?.source_revision===input.source_revision&&
+    rec?.expected_management_revision===input.management_revision;
+}
+async function executeOne({db,input,grant,now}){
+  const desired=input.action==='remove'?1:0;
+  const prior=await receipt(db,input.operation_id);
+  if(prior){
+    const state=await current(db,input.submission_id);
+    return same(prior,input)
+      ?{submission_id:input.submission_id,operation_id:input.operation_id,
+        outcome:'already_committed',receipt:prior,current_state:state}
+      :{submission_id:input.submission_id,operation_id:input.operation_id,
+        outcome:'operation_conflict'};
+  }
+  const at=now();
+  if(!Number.isSafeInteger(at)||at<1600000000000)
+    return {submission_id:input.submission_id,operation_id:input.operation_id,
+      outcome:'unconfirmed'};
+  const committed=input.management_revision+1;
+  const q1=db.prepare('INSERT INTO jill_work_request_archive '+
+    '(shop,submission_id,is_removed,revision,management_revision,last_operation_id,'+
+    'updated_by_staff_id,updated_at_ms) SELECT ?,?,?,?,?,?,?,? WHERE ?=0 '+
+    'ON CONFLICT(shop,submission_id) DO UPDATE SET '+
+    'is_removed=excluded.is_removed,revision=excluded.revision,'+
+    'management_revision=excluded.management_revision,'+
+    'last_operation_id=excluded.last_operation_id,'+
+    'updated_by_staff_id=excluded.updated_by_staff_id,'+
+    'updated_at_ms=excluded.updated_at_ms '+
+    'WHERE jill_work_request_archive.management_revision=?').bind(
+      SHOP,input.submission_id,desired,input.source_revision,committed,
+      input.operation_id,String(grant.staffId),at,input.management_revision,
+      input.management_revision);
+  const q2=db.prepare('INSERT INTO jill_work_request_archive_operations '+
+    '(shop,operation_id,submission_id,action,source_revision,'+
+    'expected_management_revision,committed_management_revision,'+
+    'actor_staff_id,committed_at_ms) '+
+    'SELECT ?,?,?,?,?,?,?,?,? FROM jill_work_request_archive '+
+    'WHERE shop=? AND submission_id=? AND last_operation_id=? '+
+    'AND management_revision=?').bind(
+      SHOP,input.operation_id,input.submission_id,input.action,
+      input.source_revision,input.management_revision,committed,
+      String(grant.staffId),at,SHOP,input.submission_id,input.operation_id,committed);
+  await db.batch([q1,q2]);
+  const [saved,state]=await Promise.all([
+    receipt(db,input.operation_id),current(db,input.submission_id)]);
+  if(same(saved,input)&&saved.committed_management_revision===committed)
+    return {submission_id:input.submission_id,operation_id:input.operation_id,
+      outcome:'committed',receipt:saved,current_state:state};
+  if(state&&state.management_revision!==input.management_revision)
+    return {submission_id:input.submission_id,operation_id:input.operation_id,
+      outcome:'stale',current_state:state};
+  return {submission_id:input.submission_id,operation_id:input.operation_id,
+    outcome:'unconfirmed'};
 }
 /** @param {{request?:Request,enabled?:boolean,
  * authenticate?:{admin:(request:Request)=>Promise<{session:any}>},
@@ -94,52 +183,31 @@ export async function handleWorkArchiveWrite({request,enabled=false,
   catch{return respond(403,'access_denied');}
   if(request.headers.get('origin')!==new URL(request.url).origin)
     return respond(403,'invalid_origin');
-  let input;
-  try{input=await parseBody(request);}
+  let inputs;
+  try{inputs=await parseBody(request);}
   catch{return respond(400,'invalid_archive_command');}
-  const desired=input.action==='remove'?1:0;
+  let verified;
   try{
-    const verified=projectWorkMerchantInbox(await readFreshList());
-    if(!verified.records.some(r=>r.submission_id===input.submission_id&&
-       r.revision===input.source_revision))
-      return respond(409,'source_changed');
+    verified=projectWorkMerchantInbox(await readFreshList());
   }catch{return respond(503,'source_unavailable');}
-  try{
-    const prior=await receipt(db,input.operation_id);
-    if(prior){
-      const row=await current(db,input.submission_id);
-      return same(prior,input)&&row?.last_operation_id===input.operation_id&&
-        row.is_removed===desired
-        ?respond(200,'archive_updated',{duplicate:true})
-        :respond(409,'operation_conflict');
+  const sources=new Map(verified.records.map(row=>[row.submission_id,row.revision]));
+  const results=[];
+  for(const input of inputs){
+    if(sources.get(input.submission_id)!==input.source_revision){
+      results.push({submission_id:input.submission_id,
+        operation_id:input.operation_id,outcome:'source_changed'});
+      continue;
     }
-    const at=now();
-    if(!Number.isSafeInteger(at)||at<1600000000000)
-      return respond(503,'archive_unavailable');
-    const q1=db.prepare('INSERT INTO jill_work_request_archive '+
-      '(shop,submission_id,is_removed,revision,last_operation_id,'+
-      'updated_by_staff_id,updated_at_ms) VALUES (?,?,?,?,?,?,?) '+
-      'ON CONFLICT(shop,submission_id) DO UPDATE SET '+
-      'is_removed=excluded.is_removed,revision=excluded.revision,'+
-      'last_operation_id=excluded.last_operation_id,'+
-      'updated_by_staff_id=excluded.updated_by_staff_id,'+
-      'updated_at_ms=excluded.updated_at_ms').bind(
-        SHOP,input.submission_id,desired,input.source_revision,
-        input.operation_id,String(grant.staffId),at);
-    const q2=db.prepare('INSERT INTO jill_work_request_archive_operations '+
-      '(shop,operation_id,submission_id,action,source_revision,'+
-      'actor_staff_id,committed_at_ms) VALUES (?,?,?,?,?,?,?)').bind(
-        SHOP,input.operation_id,input.submission_id,input.action,
-        input.source_revision,String(grant.staffId),at);
-    await db.batch([q1,q2]);
-    const [saved,state]=await Promise.all([
-      receipt(db,input.operation_id),current(db,input.submission_id)]);
-    return same(saved,input)&&state?.is_removed===desired&&
-      state.last_operation_id===input.operation_id
-      ?respond(200,'archive_updated',{duplicate:false})
-      :respond(503,'commit_unconfirmed');
-  }catch{
-    // D1 may have committed. Never claim failure or suggest regenerating ID.
-    return respond(503,'commit_unconfirmed');
+    try{results.push(await executeOne({db,input,grant,now}));}
+    catch{
+      // D1 may have committed. Preserve the operation ID for exact readback.
+      results.push({submission_id:input.submission_id,
+        operation_id:input.operation_id,outcome:'unconfirmed'});
+    }
   }
+  const complete=results.every(row=>['committed','already_committed'].includes(row.outcome));
+  return respond(complete?200:207,complete?'archive_updated':'archive_partial',
+    {results,committed_count:results.filter(row=>
+      ['committed','already_committed'].includes(row.outcome)).length,
+    total_count:results.length});
 }
