@@ -3,33 +3,43 @@ import {Form,Link,useFetcher,useLoaderData,type ActionFunctionArgs,type LoaderFu
 import {workShopify} from "../shopify.server";
 import {authenticateWorkAdminOnce} from "../../../work-admin-auth-once.mjs";
 import {readWorkMerchantPermission} from "../../../merchant-access.mjs";
-import {executeWorkRewardAdjustment,readWorkRewardAdjustmentHistory,recordWorkRewardAdjustment,workRewardJournalEnabled}
+import {executeWorkRewardAdjustment,parseWorkShopifyPointsBalance,previewWorkRewardMembers,readWorkRewardAdjustmentHistory,
+  recordWorkRewardAdjustment,runWorkRewardAdjustmentBatch,workRewardJournalEnabled}
   from "../../../work-reward-adjustment-journal.mjs";
 import {applyWorkRewardWallet} from "../../../work-reward-wallet-transport.mjs";
+import {WorkRewardsBulk} from "../components/WorkRewardsBulk";
 import "../visuals/styles/screens/hq-request-management.css";
 
-type WorkAdmin={session:unknown;admin:{graphql:(query:string,options:{variables:{id:string}})=>Promise<Response>}};
+type WorkAdmin={session:unknown;admin:{graphql:(query:string,options:{variables:{ids:string[]}})=>Promise<Response>}};
 type Entry={operation_id:string;revision:number;delta:number;reason:string;created_at_ms:number;
   balance_after?:number|null;applied_at?:string|null;reverses?:string|null;has_reversal?:number};
 type Command={member_id:string;operation_id:string;expected_revision:number;delta:number;reason:string;reverses?:string};
 type Result={code:string;receipt?:Entry};
 type Page={code:string;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
-  applying?:boolean;latest_revision?:number;can_write?:boolean};
+  applying?:boolean;latest_revision?:number;can_write?:boolean;current_balance?:number|null};
 type WalletEnv={JILL_WORK_HQ_REWARD_APPLY_ENABLED?:string;JILL_WORK_REWARD_WALLET_ENDPOINT?:string;
   JILL_WORK_REWARD_ADJUSTMENT_SECRET?:string};
 type StoredReceipt={member_id:string;operation_id:string;revision:number;delta:number;actor_staff_id:string;reverses?:string|null};
 
 const headers={"cache-control":"private, no-store","x-content-type-options":"nosniff"};
-const json=(data:Page|Result)=>Response.json(data,{headers});
+const json=<T extends {code:string}>(data:T)=>Response.json(data,{headers});
 const memberPattern=/^gid:\/\/shopify\/Customer\/[1-9][0-9]{0,19}$/;
-async function verifyShopifyMember(admin:WorkAdmin["admin"],id:string){
+async function loadShopifyMembers(admin:WorkAdmin["admin"],ids:string[]){
   const response=await admin.graphql(
-    "query WorkRewardMember($id: ID!) { customer(id: $id) { id displayName } }",
-    {variables:{id}},
+    "query WorkRewardMembers($ids: [ID!]!) { nodes(ids: $ids) { ... on Customer { id displayName pointsBalance: metafield(namespace: \"jill_rewards\", key: \"points_balance\") { type value } } } }",
+    {variables:{ids}},
   );
-  if(!response.ok)return null;
-  const payload=await response.json() as {errors?:unknown[];data?:{customer?:{id:string;displayName:string}}};
-  return !payload.errors?.length&&payload.data?.customer?.id===id?payload.data.customer:null;
+  if(!response.ok)throw Error("member_source_unavailable");
+  const payload=await response.json() as {errors?:unknown[];data?:{nodes?:Array<{
+    id?:string;displayName?:string;pointsBalance?:{type:string;value:string};
+  }|null>}};
+  if(payload.errors?.length||!Array.isArray(payload.data?.nodes)||payload.data.nodes.length!==ids.length)
+    throw Error("member_response_unverified");
+  return new Map(payload.data.nodes.flatMap((node,i)=>{
+    const id=ids[i];
+    return node?.id===id?[[id,{title:typeof node.displayName==="string"?node.displayName:id,
+      balance:parseWorkShopifyPointsBalance(node.pointsBalance)}] as const]:[];
+  }));
 }
 export async function loader({request,context}:LoaderFunctionArgs){
   const env=context.cloudflare.env;
@@ -40,21 +50,21 @@ export async function loader({request,context}:LoaderFunctionArgs){
   const grant=await readWorkMerchantPermission({db,session,action:"rewards.journal.read"});
   if(grant.allowed!==true||!("role" in grant)||grant.role!=="owner")return json({code:"access_denied"});
   const params=new URL(request.url).searchParams;
+  const write=await readWorkMerchantPermission({db,session,action:"rewards.journal.write"});
+  const can_write=write.allowed===true&&"role" in write&&write.role==="owner";
+  const applying=(env as typeof env & WalletEnv).JILL_WORK_HQ_REWARD_APPLY_ENABLED==="true"&&can_write;
   const id=params.get("member");
-  if(!id)return json({code:"lookup"});
+  if(!id)return json({code:"lookup",can_write,applying} as Page);
   const member=/^[1-9][0-9]{0,19}$/.test(id)?"gid://shopify/Customer/"+id:id;
   if(!memberPattern.test(member))return json({code:"invalid_member"});
   try{
-    const verified=await verifyShopifyMember(admin,member);
+    const verified=(await loadShopifyMembers(admin,[member])).get(member);
     if(!verified)return json({code:"member_unverified"});
     const before=params.has("before")?Number(params.get("before")):undefined;
     const history=await readWorkRewardAdjustmentHistory({db,session,enabled:true,memberId:member,before});
     if(history.code!=="ready")return json(history);
-    const write=await readWorkMerchantPermission({db,session,action:"rewards.journal.write"});
-    const can_write=write.allowed===true&&"role" in write&&write.role==="owner";
-    return json({...history,member,title:typeof verified.displayName==="string"?verified.displayName:member,
-      can_write,editing:before===undefined&&can_write,
-      applying:(env as typeof env & WalletEnv).JILL_WORK_HQ_REWARD_APPLY_ENABLED==="true"&&can_write});
+    return json({...history,member,title:verified.title,current_balance:verified.balance,
+      can_write,editing:before===undefined&&can_write,applying});
   }catch{return json({code:"source_unavailable"});}
 }
 
@@ -69,7 +79,7 @@ async function readBoundedCommand(request:Request){
       const {done,value}=await reader.read();
       if(done)break;
       size+=value.byteLength;
-      if(size>2048){await reader.cancel();throw Error("invalid");}
+      if(size>8192){await reader.cancel();throw Error("invalid");}
       text+=decoder.decode(value,{stream:true});
     }
     return JSON.parse(text+decoder.decode());
@@ -84,19 +94,44 @@ export async function action({request,context}:ActionFunctionArgs){
     authenticate:()=>workShopify(env).authenticate.admin(request)});
   let input;
   try{input=await readBoundedCommand(request);}catch{return json({code:"invalid_adjustment"});}
+  const db=env.JILL_ORDER_DESK_WORK_DB;
+  const wallet=env as typeof env & WalletEnv;
+  const walletEnabled=wallet.JILL_WORK_HQ_REWARD_APPLY_ENABLED==="true";
+  const applyWallet=(receipt:StoredReceipt)=>applyWorkRewardWallet({
+    approvedEndpoint:wallet.JILL_WORK_REWARD_WALLET_ENDPOINT,
+    secret:wallet.JILL_WORK_REWARD_ADJUSTMENT_SECRET,receipt,
+  });
+  if(!input||typeof input!=="object"||Array.isArray(input))return json({code:"invalid_adjustment"});
+  if(Object.hasOwn(input,"preview_member_ids")){
+    if(Object.keys(input).length!==1)return json({code:"invalid_members"});
+    return json(await previewWorkRewardMembers({db,session,enabled:true,memberIds:input.preview_member_ids,
+      loadMembers:(ids:string[])=>loadShopifyMembers(admin,ids)}));
+  }
+  if(Object.hasOwn(input,"bulk_commands")||Object.hasOwn(input,"apply_operation_ids")){
+    if(Object.keys(input).length!==1)return json({code:"invalid_adjustment"});
+    let verified:ReturnType<typeof loadShopifyMembers>|undefined;
+    return json(await runWorkRewardAdjustmentBatch({
+      db,session,enabled:!Object.hasOwn(input,"apply_operation_ids")||walletEnabled,
+      commands:input.bulk_commands,operationIds:input.apply_operation_ids,applyWallet,
+      verifyMember:async (member:string)=>{
+        // Delay the Shopify read until an operation actually needs verification.
+        // Already-recorded operations remain recoverable if Shopify is down.
+        verified??=loadShopifyMembers(admin,[...new Set<string>(input.bulk_commands
+          .map((command:Command)=>command?.member_id)
+          .filter((id:string)=>typeof id==="string"&&memberPattern.test(id)))]);
+        return (await verified).has(member);
+      },
+    }));
+  }
   if(input&&typeof input==="object"&&Object.hasOwn(input,"apply_operation_id")){
     if(Object.keys(input).length!==1)return json({code:"invalid_adjustment"});
-    const wallet=env as typeof env & WalletEnv;
     return json(await executeWorkRewardAdjustment({
-      db:env.JILL_ORDER_DESK_WORK_DB,session,enabled:wallet.JILL_WORK_HQ_REWARD_APPLY_ENABLED==="true",
-      operationId:input.apply_operation_id,applyWallet:(receipt:StoredReceipt)=>applyWorkRewardWallet({
-        approvedEndpoint:wallet.JILL_WORK_REWARD_WALLET_ENDPOINT,
-        secret:wallet.JILL_WORK_REWARD_ADJUSTMENT_SECRET,receipt,
-      }),
+      db,session,enabled:walletEnabled,
+      operationId:input.apply_operation_id,applyWallet,
     }));
   }
   return json(await recordWorkRewardAdjustment({db:env.JILL_ORDER_DESK_WORK_DB,session,enabled:true,input,
-    verifyMember:async (member:string)=>Boolean(await verifyShopifyMember(admin,member))}));
+    verifyMember:async (member:string)=>(await loadShopifyMembers(admin,[member])).has(member)}));
 }
 
 const messages:Record<string,string>={
@@ -150,6 +185,7 @@ export default function WorkRewards(){
       {data.code!=="ready"&&data.code!=="lookup"&&<p role="status">{messages[data.code]??"The journal is unavailable."}</p>}
       {data.code==="ready"&&data.member&&<>
         <h3>{data.title}</h3>
+        <p>Current Shopify points balance {typeof data.current_balance==="number"?data.current_balance+" points":"unavailable"}</p>
         {data.editing&&<form className="jill-inbox__selection-bar" onSubmit={event=>{
           event.preventDefault();
           if(busy||pending||!data.member)return;
@@ -205,6 +241,7 @@ export default function WorkRewards(){
           Older entries</Link>}
         {!pending&&!data.editing&&<Link to={"?"+new URLSearchParams({member:data.member})}>Latest entries</Link>}
       </>}
+      {data.can_write&&<WorkRewardsBulk applying={data.applying===true} disabled={busy||pending!==null}/>}
     </main>
   </s-section></s-page>;
 }

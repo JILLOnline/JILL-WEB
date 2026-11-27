@@ -12,14 +12,37 @@ const assets=await build({
     const member='gid://shopify/Customer/123';
     const entries=[];
     const attempts=[];
+    const commands=new Map();
+    window.recordSizes=[];
+    window.applySizes=[];
     const router=createMemoryRouter([{
       path:'/app/rewards',
       loader:({request})=>new URL(request.url).searchParams.has('member')
         ?{code:'ready',member,title:'Fixture member',entries:[...entries],editing:true,applying:true,
-          can_write:true,latest_revision:entries[0]?.revision??0}
+          can_write:true,current_balance:25,latest_revision:entries[0]?.revision??0}
         :{code:'lookup'},
       action:async({request})=>{
         const command=await request.json();
+        if(command.preview_member_ids){
+          return {code:'members_ready',members:command.preview_member_ids.map(id=>({
+            member_id:'gid://shopify/Customer/'+id,title:'Member '+id,balance:10,
+            expected_revision:0,verified:true,
+          }))};
+        }
+        if(command.bulk_commands){
+          window.recordSizes.push(command.bulk_commands.length);
+          return {code:'batch_complete',results:command.bulk_commands.map(entry=>{
+            commands.set(entry.operation_id,entry);
+            return {operation_id:entry.operation_id,code:'recorded'};
+          })};
+        }
+        if(command.apply_operation_ids){
+          window.applySizes.push(command.apply_operation_ids.length);
+          return {code:'batch_complete',results:command.apply_operation_ids.map(id=>{
+            if(!commands.has(id))throw Error('unknown bulk operation');
+            return {operation_id:id,code:'applied'};
+          })};
+        }
         if(command.apply_operation_id){
           if(command.apply_operation_id!==entries[0]?.operation_id)throw Error('wrong adjustment');
           entries[0].applied_at='2026-11-27T15:00:00.000Z';
@@ -76,6 +99,7 @@ try{
     await page.getByLabel('Shopify customer ID').fill('123');
     await page.getByRole('button',{name:'Open member'}).click();
     await page.getByRole('heading',{name:'Fixture member'}).waitFor();
+    await page.getByText('Current Shopify points balance 25 points').waitFor();
     await page.getByLabel('Action').selectOption('deduct');
     await page.getByLabel('Points',{exact:true}).fill('7');
     await page.getByLabel('Reason').fill('Fixture service correction');
@@ -89,11 +113,24 @@ try{
     await page.getByRole('button',{name:'Record reversal'}).click();
     await page.getByText('+7 points proposed').waitFor();
     await page.getByText('Reversal recorded').waitFor();
+    await page.getByLabel('Shopify customer IDs',{exact:true})
+      .fill(Array.from({length:12},(_,i)=>String(300+i)).join(', '));
+    await page.getByRole('button',{name:'Verify members'}).click();
+    await page.getByText('12 verified members selected. 0 unavailable.').waitFor();
+    await page.getByLabel('Bulk action').selectOption('grant');
+    await page.getByLabel('Points per member').fill('5');
+    await page.getByLabel('Bulk adjustment reason').fill('Fixture member bonus');
+    await page.getByRole('button',{name:'Record 12 adjustments'}).click();
+    await page.getByText('12 of 12 journaled · 0 applied',{exact:true}).waitFor();
+    page.once('dialog',dialog=>dialog.accept());
+    await page.getByRole('button',{name:'Apply or retry 12 journaled adjustments'}).click();
+    await page.getByText('12 of 12 journaled · 12 applied',{exact:true}).waitFor();
+    assert.deepEqual(await page.evaluate(()=>[window.recordSizes,window.applySizes]),[[10,2],[10,2]]);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.deepEqual(errors,[]);
     await page.close();
   }
-  console.log('PASS WORK HQ Rewards lookup, exact retry, applied deduction and balance receipt at 390 and 1440 px.');
+  console.log('PASS HQ Rewards at 390 and 1440 px: current balance, single adjustment/reversal, automatic 10+2 record and apply chunks.');
 }finally{
   await browser.close();
 }
