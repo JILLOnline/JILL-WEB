@@ -17,12 +17,27 @@ const {outputFiles}=await build({
    'jill:contact:22222222-2222-4333-8444-555555555555'];
   const records=ids.map(ticket_id=>({ticket_id,reason:'existing',status:'received',
    revision:1,updated_at_ms:1792800001000}));
+  const organization=ids.map(submission_id=>({submission_id,folder:'inbox',
+   is_removed:false,is_trashed:false,management_revision:0}));
   window.submissions=[];
   const router=createMemoryRouter([{
    path:'/app/contacts', Component:Contact,
-   loader:()=>({state:'verified',code:'ready',status_enabled:true,records}),
+   loader:()=>({state:'verified',code:'ready',status_enabled:true,records,organization}),
    action:async({request})=>{
     const commands=await request.json();
+    if(new URL(request.url).searchParams.get('management')==='organization'){
+     window.submissions.push(commands.operations);
+     return {results:commands.operations.map(command=>{
+      const item=organization.find(row=>row.submission_id===command.submission_id);
+      if(command.management_revision!==item.management_revision)return {...command,outcome:'stale'};
+      if(command.action==='move_follow_up')item.folder='follow_up';
+      if(command.action==='remove')item.is_removed=true;
+      if(command.action==='trash')item.is_trashed=true;
+      if(command.action==='restore_trash')item.is_trashed=false;
+      item.management_revision++;
+      return {...command,outcome:'committed'};
+     })};
+    }
     window.submissions.push(commands);
     return {results:commands.map((command,index)=>{
      const ok=window.submissions.length>1||index===0;
@@ -69,9 +84,22 @@ try{
   assert.equal(original.length,2);
   assert.deepEqual(retry,[original[1]]);
   assert.equal(new Set(original.map(row=>row.operation_id)).size,2);
+  await page.evaluate(()=>{window.confirm=()=>true;});
+  for(const [folder,action] of [['Inbox','Move to Follow up'],['Follow up','Archive'],
+   ['Archive','Move to Trash'],['Trash','Restore from Trash']]){
+   await page.getByRole('navigation',{name:'Contact folders'}).getByRole('button',{name:folder,exact:true}).click();
+   await page.getByRole('button',{name:'Select this page',exact:true}).click();
+   await page.getByRole('group',{name:'Contact selection and actions'})
+    .getByRole('button',{name:action,exact:true}).click();
+   await page.getByText('No tickets in this folder.',{exact:true}).waitFor();
+  }
+  await page.getByRole('navigation',{name:'Contact folders'}).getByRole('button',{name:'Archive',exact:true}).click();
+  assert.equal(await page.getByRole('checkbox').count(),2);
+  const organizationCommands=(await page.evaluate(()=>window.submissions)).slice(2);
+  assert.deepEqual(organizationCommands.map(batch=>batch[0].management_revision),[0,1,2,3]);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   assert.deepEqual(errors,[]);
-  console.log(`PASS ${width}px: keyboard selection, bulk status, partial result, exact retry, and no page overflow.`);
+  console.log(`PASS ${width}px: bulk status with exact retry, Move, Archive, Trash, Restore, and no horizontal overflow.`);
   await page.close();
  }
 }finally{

@@ -5,9 +5,10 @@ import {projectWorkMerchantInbox} from './merchant-inbox-read.mjs';
 const SHOP='jill-work.myshopify.com';
 const ID=/^[A-Za-z0-9._:-]{8,128}$/;
 const ACTIONS=['remove','restore','trash','restore_trash','move_follow_up','move_inbox'];
-const OP=/^jill:work:(?:archive|thread-archive):(?:remove|restore|trash|restore_trash|move_follow_up|move_inbox):[0-9a-f]{8}-[0-9a-f-]{27,36}$/;
+const OP=/^jill:work:(?:archive|thread-archive|contact-archive):(?:remove|restore|trash|restore_trash|move_follow_up|move_inbox):[0-9a-f]{8}-[0-9a-f-]{27,36}$/;
 const REQUEST_SCOPE=Object.freeze({table:'jill_work_request_archive',operation:'archive'});
 const CONVERSATION_SCOPE=Object.freeze({table:'jill_work_conversation_archive',operation:'thread-archive'});
+const CONTACT_SCOPE=Object.freeze({table:'jill_work_contact_archive',operation:'contact-archive'});
 const HEADER={'cache-control':'private, no-store, max-age=0','x-content-type-options':'nosniff'};
 const respond=(status,code,extra={})=>Response.json({ok:status===200,code,...extra},
   {status,headers:HEADER});
@@ -28,13 +29,13 @@ export async function readWorkRemovedRequestIds({db}={}){
     throw Error('unverified_archive_rows');
   return result.results.map(row=>row.submission_id);
 }
-/** @param {{db?:any,conversation?:boolean,submissionIds?:string[]}} [options] */
-export async function readWorkRequestManagementState({db,conversation=false,submissionIds}={}){
+/** @param {{db?:any,conversation?:boolean,contact?:boolean,submissionIds?:string[]}} [options] */
+export async function readWorkRequestManagementState({db,conversation=false,contact=false,submissionIds}={}){
   if(typeof db?.prepare!=='function')throw Error('archive_database_unavailable');
   if(submissionIds&&(!Array.isArray(submissionIds)||submissionIds.length>50||
     submissionIds.some(id=>typeof id!=='string'||!ID.test(id))))throw Error('invalid_archive_scope');
   if(submissionIds?.length===0)return [];
-  const {table}=conversation?CONVERSATION_SCOPE:REQUEST_SCOPE;
+  const {table}=contact?CONTACT_SCOPE:conversation?CONVERSATION_SCOPE:REQUEST_SCOPE;
   const scope=submissionIds?' AND submission_id IN ('+submissionIds.map(()=>'?').join(',')+')':'';
   const result=await db.prepare('SELECT submission_id,is_removed,is_trashed,management_revision,folder '+
     'FROM '+table+' WHERE shop=?'+scope+' LIMIT 51').bind(SHOP,...(submissionIds??[])).all();
@@ -82,7 +83,7 @@ function validateOperation(v,scope){
      Number(v.source_revision)>100||
      !Number.isSafeInteger(Number(v.management_revision))||
      Number(v.management_revision)<0||Number(v.management_revision)>1000000||
-     !(scope===REQUEST_SCOPE?ACTIONS:['remove','restore']).includes(v.action)||!OP.test(v.operation_id||'')||
+     !(scope===CONVERSATION_SCOPE?['remove','restore']:ACTIONS).includes(v.action)||!OP.test(v.operation_id||'')||
      !v.operation_id.startsWith('jill:work:'+scope.operation+':'+v.action+':'))
     throw Error('invalid_body');
   return {...v,source_revision:Number(v.source_revision),
@@ -163,18 +164,24 @@ async function executeOne({db,input,grant,now,readSources,scope}){
     return {submission_id:input.submission_id,operation_id:input.operation_id,
       outcome:'unconfirmed'};
   const committed=input.management_revision+1;
+  const contactCondition=scope===CONTACT_SCOPE
+    ?'EXISTS (SELECT 1 FROM jill_work_contact_tickets WHERE shop=? AND ticket_id=? AND revision=?)'
+    :null;
+  const sourceBindings=contactCondition?[SHOP,input.submission_id,input.source_revision]:[];
   const q1=input.management_revision===0
     ?db.prepare('INSERT INTO '+scope.table+' '+
     '(shop,submission_id,is_removed,revision,management_revision,last_operation_id,'+
-    'updated_by_staff_id,updated_at_ms,is_trashed,folder) VALUES (?,?,?,?,?,?,?,?,?,?) '+
+    'updated_by_staff_id,updated_at_ms,is_trashed,folder) '+
+    (contactCondition?'SELECT ?,?,?,?,?,?,?,?,?,? WHERE '+contactCondition+' ':'VALUES (?,?,?,?,?,?,?,?,?,?) ')+
     'ON CONFLICT(shop,submission_id) DO NOTHING').bind(
       SHOP,input.submission_id,desired,input.source_revision,committed,
-      input.operation_id,String(grant.staffId),at,trashed,folder)
+      input.operation_id,String(grant.staffId),at,trashed,folder,...sourceBindings)
     :db.prepare('UPDATE '+scope.table+' SET is_removed=?,revision=?,'+
       'management_revision=?,last_operation_id=?,updated_by_staff_id=?,updated_at_ms=?,is_trashed=?,folder=? '+
-      'WHERE shop=? AND submission_id=? AND management_revision=?').bind(
+      'WHERE shop=? AND submission_id=? AND management_revision=?'+
+      (contactCondition?' AND '+contactCondition:'')).bind(
       desired,input.source_revision,committed,input.operation_id,String(grant.staffId),at,trashed,folder,
-      SHOP,input.submission_id,input.management_revision);
+      SHOP,input.submission_id,input.management_revision,...sourceBindings);
   const q2=db.prepare('INSERT INTO '+scope.table+'_operations '+
     '(shop,operation_id,submission_id,action,source_revision,'+
     'expected_management_revision,committed_management_revision,'+
@@ -196,32 +203,43 @@ async function executeOne({db,input,grant,now,readSources,scope}){
   if((state?.management_revision??0)!==input.management_revision)
     return {submission_id:input.submission_id,operation_id:input.operation_id,
       outcome:'stale',current_state:state};
+  if(contactCondition&&!(await db.prepare('SELECT 1 AS present WHERE '+contactCondition)
+    .bind(...sourceBindings).first()))
+    return {submission_id:input.submission_id,operation_id:input.operation_id,
+      outcome:'source_changed'};
   return {submission_id:input.submission_id,operation_id:input.operation_id,
     outcome:'unconfirmed'};
 }
 /** @param {{request?:Request,enabled?:boolean,
  * authenticate?:{admin:(request:Request)=>Promise<{session:any}>},
  * db?:any,readFreshList?:()=>Promise<any>,
- * now?:()=>number,conversation?:boolean}} [options] */
+ * now?:()=>number,conversation?:boolean,contact?:boolean}} [options] */
 export async function handleWorkArchiveWrite({request,enabled=false,
-  authenticate,db,readFreshList,now=Date.now,conversation=false}={}){
+  authenticate,db,readFreshList,now=Date.now,conversation=false,contact=false}={}){
   if(request?.method!=='POST')return respond(405,'method_not_allowed');
   if(enabled!==true)return respond(503,'archive_not_enabled');
   if(typeof authenticate?.admin!=='function'||
      typeof db?.batch!=='function'||typeof db?.prepare!=='function'||
-     typeof readFreshList!=='function')return respond(503,'archive_unavailable');
+     (!contact&&typeof readFreshList!=='function'))return respond(503,'archive_unavailable');
   let grant;
   try{grant=await authorize({request,authenticate,db,action:'requests.write'});}
   catch{return respond(403,'access_denied');}
   if(request.headers.get('origin')!==new URL(request.url).origin)
     return respond(403,'invalid_origin');
   let inputs;
-  const scope=conversation?CONVERSATION_SCOPE:REQUEST_SCOPE;
+  const scope=contact?CONTACT_SCOPE:conversation?CONVERSATION_SCOPE:REQUEST_SCOPE;
   try{inputs=await parseBody(request,scope);}
   catch{return respond(400,'invalid_archive_command');}
   let sourcePromise;
   const readSources=()=>sourcePromise??=(async()=>{
     try{
+      if(contact){
+        const ids=inputs.map(row=>row.submission_id);
+        const rows=await db.prepare('SELECT ticket_id,revision FROM jill_work_contact_tickets WHERE shop=? AND ticket_id IN ('+
+          ids.map(()=>'?').join(',')+')').bind(SHOP,...ids).all();
+        if(rows?.success!==true||!Array.isArray(rows.results))return null;
+        return new Map(rows.results.map(row=>[row.ticket_id,row.revision]));
+      }
       const verified=projectWorkMerchantInbox(await readFreshList());
       return new Map(verified.records.map(row=>[row.submission_id,row.revision]));
     }catch{return null;}

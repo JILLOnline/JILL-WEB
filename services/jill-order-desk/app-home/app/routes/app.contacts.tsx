@@ -7,6 +7,7 @@ import {authenticateWorkAdminOnce}
 import {readWorkContactTicketInbox}
  from "../../../work-contact-ticket-inbox.mjs";
 import {canChangeWorkContactStatus,handleWorkContactStatusChange} from "../../../work-contact-status-change.mjs";
+import {handleWorkArchiveWrite,readWorkRequestManagementState} from "../../../work-request-archive-store.mjs";
 import "../visuals/styles/screens/hq-request-management.css";
 
 type ContactRow={
@@ -15,10 +16,25 @@ type ContactRow={
  customer_reply_enabled:false;customer_owner_verified:false;
 };
 type Data={state:string;code:string;kind:"contact";
- records?:ContactRow[];has_more?:boolean;messagingEnabled?:boolean;status_enabled?:boolean};
+ records?:ContactRow[];has_more?:boolean;messagingEnabled?:boolean;status_enabled?:boolean;
+ organization?:{submission_id:string;folder:string;is_removed:boolean;is_trashed:boolean;management_revision:number}[];
+ organizationUnavailable?:boolean};
 type StatusCommand={ticket_id:string;operation_id:string;expected_revision:number;
  expected_status:string;next_status:string};
 type StatusResult={results?:{ok:boolean;code:string;ticket_id:string;operation_id:string}[]};
+const placements=[
+ ["inbox","Inbox"],["follow_up","Follow up"],["archive","Archive"],["trash","Trash"],
+] as const;
+type Placement=typeof placements[number][0];
+type OrganizationAction="remove"|"restore"|"trash"|"restore_trash"|"move_inbox"|"move_follow_up";
+type OrganizationCommand={submission_id:string;source_revision:number;management_revision:number;
+ operation_id:string;action:OrganizationAction};
+type OrganizationResult={results?:{operation_id:string;outcome:string}[]};
+function organizationEnabled(env:{JILL_WORK_HOST_STAGE?:string;JILL_WORK_CONTACT_INBOX_ENABLED?:string;
+ JILL_WORK_HQ_CONTACT_ORGANIZATION_ENABLED?:string}){
+ return env.JILL_WORK_HOST_STAGE==="canary"&&env.JILL_WORK_CONTACT_INBOX_ENABLED==="true"&&
+  env.JILL_WORK_HQ_CONTACT_ORGANIZATION_ENABLED==="true";
+}
 
 export async function loader({request,context}:LoaderFunctionArgs){
  const env=context.cloudflare.env;
@@ -31,13 +47,26 @@ export async function loader({request,context}:LoaderFunctionArgs){
   })},
  });
  const model=await response.json() as Data;
+ let organization:Data["organization"];
+ let organizationUnavailable=false;
+ if(response.ok&&model.state==="verified"&&organizationEnabled(env)){
+  try{
+   organization=await readWorkRequestManagementState({db:env.JILL_ORDER_DESK_WORK_DB,contact:true,
+    submissionIds:(model.records??[]).map(row=>row.ticket_id)});
+  }catch{organizationUnavailable=true;}
+ }
  return Response.json({...model,messagingEnabled:response.ok&&
   env.JILL_WORK_CONTACT_MESSAGES_ENABLED==="true",
-  status_enabled:response.ok&&env.JILL_WORK_CONTACT_STATUS_ENABLED==="true"},
+  status_enabled:response.ok&&env.JILL_WORK_CONTACT_STATUS_ENABLED==="true",organization,organizationUnavailable},
   {status:response.status,headers:response.headers});
 }
 export async function action({request,context}:ActionFunctionArgs){
  const env=context.cloudflare.env;
+ if(new URL(request.url).searchParams.get("management")==="organization")
+  return handleWorkArchiveWrite({request,enabled:organizationEnabled(env),contact:true,
+   db:env.JILL_ORDER_DESK_WORK_DB,authenticate:{admin:()=>authenticateWorkAdminOnce({
+    scope:context.cloudflare,authenticate:()=>workShopify(env).authenticate.admin(request),
+   })}});
  return handleWorkContactStatusChange({
   request,bulk:true,enabled:env.JILL_WORK_CONTACT_STATUS_ENABLED==="true"&&
     env.JILL_WORK_CONTACT_INBOX_ENABLED==="true",
@@ -51,15 +80,53 @@ export async function action({request,context}:ActionFunctionArgs){
 export default function WorkContactRequests(){
  const data=useLoaderData<typeof loader>() as Data;
  const ready=data.state==="verified"&&data.code==="ready";
- const rows=ready?data.records||[]:[];
+ const canOrganize=Array.isArray(data.organization);
+ const [placement,setPlacement]=useState<Placement>("inbox");
+ const organizationById=new Map((data.organization??[]).map(row=>[row.submission_id,row]));
+ const ticketPlacement=(id:string)=>{
+  const row=organizationById.get(id);
+  return row?.is_trashed?"trash":row?.is_removed?"archive":row?.folder??"inbox";
+ };
+ const rows=ready?(data.records??[]).filter(row=>!canOrganize||ticketPlacement(row.ticket_id)===placement):[];
  const fetcher=useFetcher<StatusResult>();
+ const organizationFetcher=useFetcher<OrganizationResult>();
  const [selected,setSelected]=useState<string[]>([]);
  const [pending,setPending]=useState<StatusCommand[]>([]);
+ const [pendingOrganization,setPendingOrganization]=useState<OrganizationCommand[]>([]);
+ const [organizationReceipt,setOrganizationReceipt]=useState<OrganizationResult>();
  const [target,setTarget]=useState("reviewing");
  const [receipt,setReceipt]=useState<StatusResult>();
  const active=rows.filter(row=>selected.includes(row.ticket_id));
  const eligible=active.filter(row=>row.revision<100&&canChangeWorkContactStatus(row.status,target));
- const busy=fetcher.state!=="idle";
+ const busy=fetcher.state!=="idle"||organizationFetcher.state!=="idle";
+ const blocked=busy||pending.length>0||pendingOrganization.length>0;
+ const submitOrganization=(operations:OrganizationCommand[])=>{
+  setPendingOrganization(operations);
+  organizationFetcher.submit({operations},{method:"POST",encType:"application/json",
+   action:"/app/contacts?management=organization"});
+ };
+ const organize=(action:OrganizationAction)=>{
+  if(blocked||!active.length)return;
+  if(action==="trash"&&!window.confirm(`Move ${active.length} selected tickets to Trash? You can restore them later.`))return;
+  submitOrganization(active.map(row=>({submission_id:row.ticket_id,source_revision:row.revision,
+   management_revision:organizationById.get(row.ticket_id)?.management_revision??0,
+   operation_id:`jill:work:contact-archive:${action}:${crypto.randomUUID()}`,action})));
+ };
+ useEffect(()=>{
+  const result=organizationFetcher.data;
+  if(organizationFetcher.state!=="idle"||!result||result===organizationReceipt)return;
+  setOrganizationReceipt(result);
+  const outcomes=new Map(result.results?.map(row=>[row.operation_id,row.outcome]));
+  const unresolved=pendingOrganization.filter(operation=>{
+   const outcome=outcomes.get(operation.operation_id);
+   return !outcome||["unconfirmed","source_unavailable"].includes(outcome);
+  });
+  const saved=new Set(pendingOrganization.filter(operation=>
+   ["committed","already_committed"].includes(outcomes.get(operation.operation_id)??""))
+   .map(operation=>operation.submission_id));
+  setPendingOrganization(unresolved);
+  setSelected(previous=>previous.filter(id=>!saved.has(id)));
+ },[organizationFetcher.data,organizationFetcher.state,organizationReceipt,pendingOrganization]);
  const submit=(commands:StatusCommand[])=>{
   setPending(commands);
   fetcher.submit(commands,{method:"POST",encType:"application/json"});
@@ -86,42 +153,65 @@ export default function WorkContactRequests(){
         {rows.length} verified Contact Us {rows.length===1?"ticket":"tickets"}
         {data.has_more?" · Additional records require paging":""}
        </p>
-       {data.status_enabled&&rows.length>0&&<div className="jill-inbox__selection-bar">
+       {data.organizationUnavailable&&<p role="status">Contact folders are temporarily unavailable.</p>}
+       {canOrganize&&<nav aria-label="Contact folders" className="jill-inbox__views">
+        {placements.map(([key,label])=><button type="button" key={key} aria-pressed={placement===key}
+         onClick={()=>{setPlacement(key);setSelected([]);}}>{label}</button>)}
+       </nav>}
+       {(data.status_enabled||canOrganize)&&rows.length>0&&<div className="jill-inbox__selection-bar"
+        role="group" aria-label="Contact selection and actions">
         <span>{active.length} selected on this page</span>
-        <button type="button" disabled={busy||pending.length>0}
+        <button type="button" disabled={blocked}
           onClick={()=>setSelected(active.length===rows.length?[]:rows.map(row=>row.ticket_id))}>
           {active.length===rows.length?"Clear selection":"Select this page"}
         </button>
-        <label>Status <select value={target} disabled={busy||pending.length>0}
+        {data.status_enabled&&placement!=="trash"&&<>
+        <label>Status <select value={target} disabled={blocked}
           onChange={event=>setTarget(event.target.value)}>
           <option value="reviewing">Under review</option>
           <option value="waiting_customer">Waiting for customer</option>
           <option value="resolved">Resolved</option>
         </select></label>
-        <button type="button" disabled={busy||pending.length>0||!eligible.length}
+        <button type="button" disabled={blocked||!eligible.length}
           onClick={()=>submit(eligible.map(row=>({ticket_id:row.ticket_id,
             operation_id:"jill:work:contact:status:"+crypto.randomUUID(),
             expected_revision:row.revision,expected_status:row.status,next_status:target})))}>
           Update status ({eligible.length})
         </button>
+        </>}
+        {canOrganize&&(placement==="trash"
+         ?<button type="button" disabled={blocked||!active.length} onClick={()=>organize("restore_trash")}>Restore from Trash</button>
+         :<>
+          <button type="button" disabled={blocked||!active.length} onClick={()=>organize(placement==="archive"?"restore":"remove")}>
+           {placement==="archive"?"Restore from Archive":"Archive"}</button>
+          {placement!=="archive"&&<button type="button" disabled={blocked||!active.length}
+           onClick={()=>organize(placement==="inbox"?"move_follow_up":"move_inbox")}>
+           {placement==="inbox"?"Move to Follow up":"Move to Inbox"}</button>}
+          <button type="button" disabled={blocked||!active.length} onClick={()=>organize("trash")}>Move to Trash</button>
+         </>)}
         {pending.length>0&&<button type="button" disabled={busy}
           onClick={()=>submit(pending)}>Retry original updates ({pending.length})</button>}
        </div>}
+       {organizationReceipt&&<p role="status">{organizationReceipt.results
+        ?`${organizationReceipt.results.filter(row=>["committed","already_committed"].includes(row.outcome)).length} of ${organizationReceipt.results.length} tickets updated.`
+        :"The ticket changes could not be confirmed."}</p>}
+       {pendingOrganization.length>0&&<button type="button" disabled={busy}
+        onClick={()=>submitOrganization(pendingOrganization)}>Retry original ticket changes</button>}
        {receipt&&<p role="status">{receipt.results
         ?`${receipt.results.filter(row=>row.ok).length} updated of ${receipt.results.length}. ${receipt.results.filter(row=>!row.ok).length} need attention.`
         :"Contact updates could not be confirmed. Retry the original updates."}</p>}
-       {rows.length===0?<p>No verified tickets in the WORK source.</p>:
+       {rows.length===0?<p>{canOrganize?"No tickets in this folder.":"No verified tickets in the WORK source."}</p>:
         <table className="jill-contact-inbox__table">
          <thead><tr>
-          {data.status_enabled&&<th scope="col">Select</th>}
+          {(data.status_enabled||canOrganize)&&<th scope="col">Select</th>}
           <th scope="col">Ticket</th>
           <th scope="col">Reason</th>
           <th scope="col">Status</th>
           <th scope="col">Last update</th>
          </tr></thead>
          <tbody>{rows.map(item=><tr key={item.ticket_id}>
-          {data.status_enabled&&<td><input type="checkbox" aria-label={"Select "+item.ticket_id}
-           disabled={busy||pending.length>0} checked={selected.includes(item.ticket_id)}
+          {(data.status_enabled||canOrganize)&&<td><input type="checkbox" aria-label={"Select "+item.ticket_id}
+           disabled={blocked} checked={selected.includes(item.ticket_id)}
            onChange={event=>{const checked=event.target.checked;setSelected(previous=>checked
             ?[...previous,item.ticket_id]:previous.filter(id=>id!==item.ticket_id));}}/></td>}
           <td><Link to={"/app/contacts/"+encodeURIComponent(item.ticket_id)}>{item.ticket_id}</Link></td>

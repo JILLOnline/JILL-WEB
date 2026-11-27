@@ -198,3 +198,37 @@ assert.equal(body.results[0].outcome,'already_committed');
 assert.equal(body.results[0].receipt.action,'move_follow_up');
 assert.equal(body.results[0].current_state.folder,'inbox');
 console.log('PASS HQ Requests: bulk folder move, individual move back, and independent Archive and receipt state.');
+sqlite.exec(readFileSync(new URL('../migrations/0004_work_contact_tickets_source_only.sql',migrations),'utf8'));
+migrate('0014_work_contact_archive.sql');
+const contactIds=['jill:contact:12345678-aaaa-4bbb-8ccc-123456789040',
+  'jill:contact:12345678-aaaa-4bbb-8ccc-123456789041'];
+const seedContact=sqlite.prepare('INSERT INTO jill_work_contact_tickets '+
+  '(shop,ticket_id,source,body_sha256,claim_sha256,contact_json,created_at_ms,updated_at_ms) VALUES (?,?,?,?,?,?,?,?)');
+for(const ticketId of contactIds)seedContact.run(shop,ticketId,'shopify_contact_bridge',
+  'a'.repeat(64),'b'.repeat(64),'{}',1792480000000,1792480000000);
+const contactOperation=(action,revision,n)=>({submission_id:contactIds[n],
+  source_revision:1,management_revision:revision,action,
+  operation_id:'jill:work:contact-archive:'+action+':12345678-aaaa-4bbb-8ccc-12345678904'+n});
+const contactMove=contactIds.map((_,n)=>contactOperation('move_follow_up',0,n));
+const contactInvoke=operations=>invoke({operations},{contact:true});
+response=await contactInvoke(contactMove);
+assert.equal(response.status,200);
+response=await contactInvoke([contactOperation('remove',1,0)]);
+assert.equal(response.status,200);
+response=await contactInvoke([contactOperation('trash',2,0)]);
+assert.equal(response.status,200);
+response=await contactInvoke([contactOperation('restore_trash',3,0)]);
+assert.equal(response.status,200);
+const contactPlacement=await readWorkRequestManagementState({db,contact:true,submissionIds:contactIds});
+const restored=contactPlacement.find(row=>row.submission_id===contactIds[0]);
+assert.deepEqual(restored,{submission_id:contactIds[0],folder:'follow_up',is_removed:true,
+  is_trashed:false,management_revision:4});
+response=await contactInvoke([{...contactOperation('restore',4,0),source_revision:2}]);
+assert.equal((await response.json()).results[0].outcome,'source_changed');
+response=await contactInvoke([contactOperation('restore',4,0)]);
+assert.equal(response.status,200);
+response=await contactInvoke([contactMove[0]]);
+assert.equal((await response.json()).results[0].outcome,'already_committed');
+assert.equal(sqlite.prepare('SELECT state FROM jill_work_contact_tickets WHERE ticket_id=?')
+  .get(contactIds[0]).state,'received');
+console.log('PASS HQ Contact: bulk Move, Archive, Trash, Restore, stale source, and exact replay.');
