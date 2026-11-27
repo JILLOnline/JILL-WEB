@@ -121,6 +121,9 @@ checks passed. This source branch has separate migration and feature gates.
 Its [Requests folder increment](https://github.com/JILLOnline/JILL-WEB/commit/2ca0aaadff8af0a4bd9996f6015523af9e6f5c89)
 adds individual and bulk Move between Inbox and Follow up using proposal 0012.
 SQLite, typecheck and mounted Requests at 390, 768 and 1440 px passed.
+The [Contact organization increment](https://github.com/JILLOnline/JILL-WEB/commit/54349e1d1ab52b3b35d963bce6ba3bf788e9dd31)
+adds individual and bulk Move, Archive, Trash and Restore via proposal 0014.
+SQLite, typecheck and mounted Contact at 390 and 1440 px passed.
 [Requests Trash and Restore](https://github.com/JILLOnline/JILL-WEB/commit/42f97c13055dc66f10a5db51c41582b8b49a18c7)
 passed SQLite and mounted Requests checks and adds proposal migration 0012.
 The [reconstructed Trash branch](https://github.com/JILLOnline/JILL-WEB/commit/a2391f37dbf9547007e3e771e9f67c9c29721611)
@@ -148,7 +151,11 @@ settings. Archive gate absent. Deployment
 `aa6aacb9-1799-4909-b7eb-e46237b6069a` remains version 67 at 100% and
 version 66 at 0%. Migration 0010 then 0011 is complete. The dry run for the
 same artifact with only `JILL_WORK_HQ_ARCHIVE_ENABLED=true` added passed.
-Archive-enabled staging, activation, and signed Shopify verification remain pending.
+Owner-approved Archive-enabled upload is inactive as version 69
+`2d184f97-0f10-4f7e-a385-0ce96c091d62`. Independent provider readback matched
+version 68's ETag, handlers, runtime and 25 original bindings. The only
+addition is `JILL_WORK_HQ_ARCHIVE_ENABLED=true`. Version 67 still serves 100%.
+Traffic activation and signed Shopify verification remain pending.
 
 | Target | Artifact or version | Evidence | Rollback and remaining gate |
 | --- | --- | --- | --- |
