@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'preact/hooks';
+import {loadPublicPromotions,parsePersonalWallet} from '../../../../shared/customer-coupons.mjs';
 import {loadCustomerAccountStorefront,REWARDS_REFRESH_MS} from '../../../../shared/rewards.mjs';
 import {loadData,metaMap,rewardsAccountReady} from '../rewards/account-transport.mjs';
 import RewardsCard from '../rewards/RewardsCard.jsx';
@@ -12,6 +13,7 @@ export default function Rewards({onNavigate}) {
   const [error,setError] = useState('');
   const [stale,setStale] = useState(false);
   const [storeError,setStoreError] = useState(false);
+  const [offers,setOffers] = useState({status:'loading',items:[]});
 
   useEffect(()=>{
     let active=true;
@@ -37,16 +39,30 @@ export default function Rewards({onNavigate}) {
         if (active && initial) setLoading(false);
       }
     };
+    const refreshOffers=async()=>{
+      try {
+        const items=await loadPublicPromotions();
+        if(active)setOffers({status:'ready',items});
+      } catch {
+        if(active)setOffers({status:'unavailable',items:[]});
+      }
+    };
     refresh(true);
+    refreshOffers();
     loadCustomerAccountStorefront()
       .then((origin)=>{if(active){setStore(origin);setStoreError(false);}})
       .catch(()=>{if(active)setStoreError(true);});
-    const timer=setInterval(()=>refresh(false),REWARDS_REFRESH_MS);
+    const timer=setInterval(()=>{refresh(false);refreshOffers();},REWARDS_REFRESH_MS);
     return ()=>{active=false;clearInterval(timer);};
   },[]);
 
   const meta=metaMap(customer);
   const hasVerifiedLedger=rewardsAccountReady(customer);
+  const coupons=hasVerifiedLedger?parsePersonalWallet({value:meta.coupons}):[];
+  const couponCounts=coupons.reduce((counts,coupon)=>{
+    counts[coupon.status]=(counts[coupon.status]??0)+1;
+    return counts;
+  },{});
   return (
     <s-stack direction="block" gap="base">
       {error && <s-banner tone="critical">{error}</s-banner>}
@@ -70,6 +86,29 @@ export default function Rewards({onNavigate}) {
             }
           }} store={store} onCoupons={()=>onNavigate('coupons')} />
       )}
+      {!loading&&hasVerifiedLedger&&!error&&(
+        <s-section>
+          <s-stack direction="block" gap="base">
+            <s-heading>Coupon activity</s-heading>
+            {coupons.length>0?<s-text>
+              {couponCounts.active??0} ready · {couponCounts.used??0} used · {couponCounts.expired??0} expired
+              {couponCounts.revoked?` · ${couponCounts.revoked} revoked`:''}
+            </s-text>:<s-text>Your redeemed coupons will appear here.</s-text>}
+            <s-button onClick={()=>onNavigate('coupons')}>View your coupons</s-button>
+          </s-stack>
+        </s-section>
+      )}
+      <s-section>
+        <s-stack direction="block" gap="base">
+          <s-heading>Storewide offers</s-heading>
+          {offers.status==='loading'&&<s-text>Loading offers…</s-text>}
+          {offers.status==='unavailable'&&<s-text>Current offers are temporarily unavailable.</s-text>}
+          {offers.status==='ready'&&(offers.items.length?
+            offers.items.slice(0,3).map(offer=><s-text key={offer.code}>{offer.summary}</s-text>):
+            <s-text>There are no current storewide offers.</s-text>)}
+          <s-button onClick={()=>onNavigate('coupons')}>View offers and terms</s-button>
+        </s-stack>
+      </s-section>
     </s-stack>
   );
 }
