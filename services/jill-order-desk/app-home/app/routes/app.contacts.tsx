@@ -1,6 +1,6 @@
 // JILL HQ WORK Contact Us inbox. Owner access is checked before ticket reads.
 import {useEffect,useState} from "react";
-import {Link,useFetcher,useLoaderData,type ActionFunctionArgs,type LoaderFunctionArgs} from "react-router";
+import {Link,useFetcher,useLoaderData,useSearchParams,type ActionFunctionArgs,type LoaderFunctionArgs} from "react-router";
 import {workShopify} from "../shopify.server";
 import {authenticateWorkAdminOnce}
  from "../../../work-admin-auth-once.mjs";
@@ -18,7 +18,7 @@ type ContactRow={
 type Data={state:string;code:string;kind:"contact";
  records?:ContactRow[];has_more?:boolean;messagingEnabled?:boolean;status_enabled?:boolean;
  organization?:{submission_id:string;folder:string;is_removed:boolean;is_trashed:boolean;management_revision:number}[];
- organizationUnavailable?:boolean};
+ organizationUnavailable?:boolean;page?:number;placement?:Placement;matching_total?:number|null};
 type StatusCommand={ticket_id:string;operation_id:string;expected_revision:number;
  expected_status:string;next_status:string};
 type StatusResult={results?:{ok:boolean;code:string;ticket_id:string;operation_id:string}[]};
@@ -38,8 +38,13 @@ function organizationEnabled(env:{JILL_WORK_HOST_STAGE?:string;JILL_WORK_CONTACT
 
 export async function loader({request,context}:LoaderFunctionArgs){
  const env=context.cloudflare.env;
+ const params=new URL(request.url).searchParams;
+ const placement=params.get("folder")??"inbox";
+ const page=Number(params.get("page")??"0");
  const response=await readWorkContactTicketInbox({
   request,enabled:env.JILL_WORK_CONTACT_INBOX_ENABLED==="true",
+  placement:organizationEnabled(env)?placement:undefined,
+  page:organizationEnabled(env)?page:0,
   db:env.JILL_ORDER_DESK_WORK_DB,
   authenticate:{admin:()=>authenticateWorkAdminOnce({
    scope:context.cloudflare,
@@ -81,7 +86,9 @@ export default function WorkContactRequests(){
  const data=useLoaderData<typeof loader>() as Data;
  const ready=data.state==="verified"&&data.code==="ready";
  const canOrganize=Array.isArray(data.organization);
- const [placement,setPlacement]=useState<Placement>("inbox");
+ const [params,setParams]=useSearchParams();
+ const requestedPlacement=params.get("folder");
+ const placement:Placement=data.placement??placements.find(([id])=>id===requestedPlacement)?.[0]??"inbox";
  const organizationById=new Map((data.organization??[]).map(row=>[row.submission_id,row]));
  const ticketPlacement=(id:string)=>{
   const row=organizationById.get(id);
@@ -100,6 +107,13 @@ export default function WorkContactRequests(){
  const eligible=active.filter(row=>row.revision<100&&canChangeWorkContactStatus(row.status,target));
  const busy=fetcher.state!=="idle"||organizationFetcher.state!=="idle";
  const blocked=busy||pending.length>0||pendingOrganization.length>0;
+ const navigateFolder=(folder:Placement,page=0)=>{
+  setSelected([]);
+  const next=new URLSearchParams(params);
+  next.set("folder",folder);
+  if(page)next.set("page",String(page));else next.delete("page");
+  setParams(next);
+ };
  const submitOrganization=(operations:OrganizationCommand[])=>{
   setPendingOrganization(operations);
   organizationFetcher.submit({operations},{method:"POST",encType:"application/json",
@@ -150,20 +164,23 @@ export default function WorkContactRequests(){
       data.code==="access_denied"?"Only an authorized WORK owner can open these tickets.":
       "The Contact Us ticket source is temporarily unavailable."}</p>:<>
        <p role="status">
-        {rows.length} verified Contact Us {rows.length===1?"ticket":"tickets"}
-        {data.has_more?" · Additional records require paging":""}
+        {typeof data.matching_total==="number"
+         ?`${rows.length} shown · ${data.matching_total} matching tickets`
+         :`${rows.length} verified Contact Us ${rows.length===1?"ticket":"tickets"}`}
        </p>
        {data.organizationUnavailable&&<p role="status">Contact folders are temporarily unavailable.</p>}
        {canOrganize&&<nav aria-label="Contact folders" className="jill-inbox__views">
         {placements.map(([key,label])=><button type="button" key={key} aria-pressed={placement===key}
-         onClick={()=>{setPlacement(key);setSelected([]);}}>{label}</button>)}
+         onClick={()=>navigateFolder(key)}>{label}</button>)}
        </nav>}
        {(data.status_enabled||canOrganize)&&rows.length>0&&<div className="jill-inbox__selection-bar"
         role="group" aria-label="Contact selection and actions">
         <span>{active.length} selected on this page</span>
         <button type="button" disabled={blocked}
           onClick={()=>setSelected(active.length===rows.length?[]:rows.map(row=>row.ticket_id))}>
-          {active.length===rows.length?"Clear selection":"Select this page"}
+          {active.length===rows.length?"Clear selection":
+           data.matching_total===rows.length&&!data.page
+            ?`Select all ${rows.length} matching tickets`:"Select this page"}
         </button>
         {data.status_enabled&&placement!=="trash"&&<>
         <label>Status <select value={target} disabled={blocked}
@@ -220,6 +237,12 @@ export default function WorkContactRequests(){
           <td>{new Date(item.updated_at_ms).toLocaleString()}</td>
          </tr>)}</tbody>
         </table>}
+       {canOrganize&&((data.page??0)>0||data.has_more)&&<nav aria-label="Contact ticket pages">
+        <button type="button" disabled={blocked||!data.page}
+         onClick={()=>navigateFolder(placement,(data.page??0)-1)}>Previous page</button>
+        <button type="button" disabled={blocked||!data.has_more}
+         onClick={()=>navigateFolder(placement,(data.page??0)+1)}>Next page</button>
+       </nav>}
        {data.messagingEnabled&&<p>Open a ticket to check whether you can reply in My JILL.</p>}
      </>}
    </main>

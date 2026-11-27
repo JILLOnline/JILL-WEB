@@ -2,6 +2,7 @@
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {readWorkContactTicketInbox} from '../services/jill-order-desk/work-contact-ticket-inbox.mjs';
 import {readWorkRequestManagementState,handleWorkArchiveWrite}
   from '../services/jill-order-desk/work-request-archive-store.mjs';
 const shop='jill-work.myshopify.com';
@@ -205,7 +206,7 @@ const contactIds=['jill:contact:12345678-aaaa-4bbb-8ccc-123456789040',
 const seedContact=sqlite.prepare('INSERT INTO jill_work_contact_tickets '+
   '(shop,ticket_id,source,body_sha256,claim_sha256,contact_json,created_at_ms,updated_at_ms) VALUES (?,?,?,?,?,?,?,?)');
 for(const ticketId of contactIds)seedContact.run(shop,ticketId,'shopify_contact_bridge',
-  'a'.repeat(64),'b'.repeat(64),'{}',1792480000000,1792480000000);
+  'a'.repeat(64),'b'.repeat(64),'{"reason":"existing"}',1792480000000,1792480000000);
 const contactOperation=(action,revision,n)=>({submission_id:contactIds[n],
   source_revision:1,management_revision:revision,action,
   operation_id:'jill:work:contact-archive:'+action+':12345678-aaaa-4bbb-8ccc-12345678904'+n});
@@ -232,3 +233,28 @@ assert.equal((await response.json()).results[0].outcome,'already_committed');
 assert.equal(sqlite.prepare('SELECT state FROM jill_work_contact_tickets WHERE ticket_id=?')
   .get(contactIds[0]).state,'received');
 console.log('PASS HQ Contact: bulk Move, Archive, Trash, Restore, stale source, and exact replay.');
+for(let n=100;n<151;n++)seedContact.run(shop,
+  'jill:contact:12345678-aaaa-4bbb-8ccc-'+String(n).padStart(12,'0'),
+  'shopify_contact_bridge','a'.repeat(64),'b'.repeat(64),'{"reason":"existing"}',
+  1792480000000,1792480000000);
+const loadContactFolder=async(placement,page=0,authenticate=auth())=>{
+  const result=await readWorkContactTicketInbox({
+    request:new Request('https://work.example/app/contacts'),
+    enabled:true,authenticate,db,placement,page,
+  });
+  return {status:result.status,body:await result.json()};
+};
+const inbox=await loadContactFolder('inbox');
+assert.equal(inbox.body.matching_total,51);
+assert.equal(inbox.body.records.length,50);
+assert.equal(inbox.body.has_more,true);
+const next=await loadContactFolder('inbox',1);
+assert.equal(next.body.matching_total,51);
+assert.equal(next.body.records.length,1);
+assert.ok(!inbox.body.records.some(row=>row.ticket_id===next.body.records[0].ticket_id));
+const followUpPage=await loadContactFolder('follow_up');
+assert.equal(followUpPage.body.matching_total,2);
+assert.equal(followUpPage.body.has_more,false);
+assert.deepEqual(new Set(followUpPage.body.records.map(row=>row.ticket_id)),new Set(contactIds));
+assert.equal((await loadContactFolder('inbox',0,auth(456,false))).status,403);
+console.log('PASS HQ Contact: authoritative folder totals and pagination beyond 50 records.');

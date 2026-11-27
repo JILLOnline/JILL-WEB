@@ -54,12 +54,13 @@ export function projectVerifiedWorkContactInbox(rows,{includeOwnership=false,mes
  * messagesOnly?:boolean,
  * summary?:boolean,
  * page?:number,
+ * placement?:string,
  * authorize?:typeof readWorkMerchantPermission,
  * }} [options]
  */
 export async function readWorkContactTicketInbox({
  request,enabled=false,authenticate,db,
- authorize=readWorkMerchantPermission,includeOwnership=false,messagesEnabled=false,messagesOnly=false,page=0,summary=false,
+ authorize=readWorkMerchantPermission,includeOwnership=false,messagesEnabled=false,messagesOnly=false,page=0,summary=false,placement,
 }={}){
  // Future HQ route remains OFF by default.
  if(enabled!==true)return output(503,'not_connected');
@@ -86,6 +87,12 @@ export async function readWorkContactTicketInbox({
   const ownership=includeOwnership?", CASE WHEN "+validOwner+" THEN 1 ELSE 0 END AS has_owner":"";
   const replyFilter=messagesOnly?(messagesEnabled?' AND '+validOwner:' AND 0'):'';
   if(!Number.isSafeInteger(page)||page<0||page>10000)return output(400,'invalid_page');
+  if(placement!==undefined&&!['inbox','follow_up','archive','trash'].includes(placement))
+   return output(400,'invalid_folder');
+  const organizationJoin=placement===undefined?'':' LEFT JOIN jill_work_contact_archive a '+
+   'ON a.shop=t.shop AND a.submission_id=t.ticket_id';
+  const organizationFilter=placement===undefined?'':" AND (CASE WHEN a.is_trashed=1 THEN 'trash' "+
+   "WHEN a.is_removed=1 THEN 'archive' ELSE COALESCE(a.folder,'inbox') END)=?";
   const activity=(summary||messagesOnly)&&messagesEnabled?
    "MAX(updated_at_ms, COALESCE((SELECT created_at_ms FROM jill_work_contact_messages m "+
    "WHERE m.shop=t.shop AND m.ticket_id=t.ticket_id ORDER BY sequence DESC LIMIT 1),0), "+
@@ -93,13 +100,21 @@ export async function readWorkContactTicketInbox({
    "WHERE r.shop=t.shop AND r.ticket_id=t.ticket_id ORDER BY reply_sequence DESC LIMIT 1),0))":
    "updated_at_ms";
   const query=await db.prepare(
-   'SELECT ticket_id,state,revision,created_at_ms,'+activity+' AS updated_at_ms,'+
-   "json_extract(contact_json,'$.reason') AS reason"+ownership+' '+
-   'FROM jill_work_contact_tickets t WHERE shop=?'+replyFilter+
+   'SELECT t.ticket_id,t.state,t.revision,t.created_at_ms,'+
+   (placement===undefined?activity:'t.updated_at_ms')+' AS updated_at_ms,'+
+   "json_extract(contact_json,'$.reason') AS reason"+ownership+
+   (placement===undefined?'':',COUNT(*) OVER () AS matching_total')+
+   ' FROM jill_work_contact_tickets t'+organizationJoin+' WHERE t.shop=?'+replyFilter+organizationFilter+
    ' ORDER BY '+(summary?"CASE state WHEN 'received' THEN 0 WHEN 'reviewing' THEN 1 WHEN 'waiting_customer' THEN 2 ELSE 3 END, ":'')+
    'updated_at_ms DESC, ticket_id LIMIT 51'+(page?' OFFSET ?':'')
-  ).bind(...(page?[SHOP,page*50]:[SHOP])).all();
+  ).bind(SHOP,...(placement===undefined?[]:[placement]),...(page?[page*50]:[])).all();
   const verified=projectVerifiedWorkContactInbox(query?.results,{includeOwnership,messagesEnabled});
+  if(placement!==undefined){
+   const total=query.results[0]?.matching_total??(page===0?0:null);
+   if(total!==null&&(!Number.isSafeInteger(total)||total<verified.records.length))
+    return output(503,'source_unavailable');
+   return output(200,'ready',{...verified,page,placement,matching_total:total});
+  }
   const counts=summary?await db.prepare(
    "SELECT COUNT(CASE WHEN state<>'resolved' THEN 1 END) AS active, "+
    "COUNT(CASE WHEN state='received' THEN 1 END) AS received, "+

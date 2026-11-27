@@ -22,7 +22,15 @@ const {outputFiles}=await build({
   window.submissions=[];
   const router=createMemoryRouter([{
    path:'/app/contacts', Component:Contact,
-   loader:()=>({state:'verified',code:'ready',status_enabled:true,records,organization}),
+   loader:({request})=>{
+    const placement=new URL(request.url).searchParams.get('folder')??'inbox';
+    const matching=records.filter(record=>{
+     const row=organization.find(item=>item.submission_id===record.ticket_id);
+     return (row.is_trashed?'trash':row.is_removed?'archive':row.folder)===placement;
+    });
+    return {state:'verified',code:'ready',status_enabled:true,records:matching,
+     organization,placement,page:0,matching_total:matching.length};
+   },
    action:async({request})=>{
     const commands=await request.json();
     if(new URL(request.url).searchParams.get('management')==='organization'){
@@ -73,7 +81,7 @@ try{
   await first.focus();
   await page.keyboard.press('Space');
   await page.getByText('1 selected on this page',{exact:true}).waitFor();
-  await page.getByRole('button',{name:'Select this page'}).click();
+  await page.getByRole('button',{name:'Select all 2 matching tickets'}).click();
   await page.getByRole('button',{name:'Update status (2)'}).click();
   await page.getByText('1 updated of 2. 1 need attention.',{exact:true}).waitFor();
   assert.equal(await page.getByRole('cell',{name:'reviewing',exact:true}).count(),1);
@@ -88,12 +96,13 @@ try{
   for(const [folder,action] of [['Inbox','Move to Follow up'],['Follow up','Archive'],
    ['Archive','Move to Trash'],['Trash','Restore from Trash']]){
    await page.getByRole('navigation',{name:'Contact folders'}).getByRole('button',{name:folder,exact:true}).click();
-   await page.getByRole('button',{name:'Select this page',exact:true}).click();
+   await page.getByRole('button',{name:'Select all 2 matching tickets',exact:true}).click();
    await page.getByRole('group',{name:'Contact selection and actions'})
     .getByRole('button',{name:action,exact:true}).click();
    await page.getByText('No tickets in this folder.',{exact:true}).waitFor();
   }
   await page.getByRole('navigation',{name:'Contact folders'}).getByRole('button',{name:'Archive',exact:true}).click();
+  await page.getByRole('checkbox').nth(1).waitFor();
   assert.equal(await page.getByRole('checkbox').count(),2);
   const organizationCommands=(await page.evaluate(()=>window.submissions)).slice(2);
   assert.deepEqual(organizationCommands.map(batch=>batch[0].management_revision),[0,1,2,3]);
