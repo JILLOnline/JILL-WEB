@@ -127,7 +127,11 @@ SQLite, typecheck and mounted Contact at 390 and 1440 px passed.
 The [Contact folder query increment](https://github.com/JILLOnline/JILL-WEB/commit/ed602f8db8fc1da9cf5dd1db1c482e0d5cf9f0cc)
 adds authorized server filtering, matching totals and pagination. Select all
 matching is offered for complete folders within the 50-ticket command limit.
-Larger folders use page selection. SQLite and mounted 390/1440 px checks passed.
+The [cross-page Contact increment](https://github.com/JILLOnline/JILL-WEB/commit/2e81d209a8e20965340ea4001a964de5e52e53b8)
+captures a server-authorized selection and executes one bulk request for up
+to 100 tickets. SQLite verified 51 committed moves and exact replay, and
+mounted Contact checks passed at 390/1440 px. Larger folders still use page
+selection. This source increment is pending consolidated WORK release.
 [Requests Trash and Restore](https://github.com/JILLOnline/JILL-WEB/commit/42f97c13055dc66f10a5db51c41582b8b49a18c7)
 passed SQLite and mounted Requests checks and adds proposal migration 0012.
 The [reconstructed Trash branch](https://github.com/JILLOnline/JILL-WEB/commit/a2391f37dbf9547007e3e771e9f67c9c29721611)
