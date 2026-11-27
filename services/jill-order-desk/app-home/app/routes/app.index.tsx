@@ -7,7 +7,7 @@ import {loadUnifiedContactSource} from "../work-contact-source.server";
 import {contactClaimLabel,contactReasonLabel,contactStatusLabel,contactTicketPath,matchesContactWorkFilter,
   workNotificationPath,type ContactRow,type ContactSource} from "../work-contact-navigation";
 import {loadVerifiedMerchantInbox} from "./app.requests-source.server";
-import {readArchiveOverlay} from "./app.requests.archive";
+import {readArchiveOverlay} from "../routes-archive.server";
 import {customerStatusLabel,dateLabel,requestShortId} from "../../../inbox-display.mjs";
 import {partitionWorkRequests} from "../../../work-request-archive-model.mjs";
 import {
