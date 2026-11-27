@@ -1,9 +1,11 @@
-import {Fragment} from "react";
+import {Fragment,type ReactNode} from "react";
 import {dateLabel,shortTimeLabel} from "../../../inbox-display.mjs";
 import {workPlanningDay} from "../../../work-hq-home-priorities.mjs";
 
 export type WorkMessageItem={id:string;author:string;text:string;at:string};
-export function WorkMessageTimeline({items,name}:{items:WorkMessageItem[];name?:string|null}){
+export function WorkMessageTimeline({items,name,renderActions}:{
+  items:WorkMessageItem[];name?:string|null;renderActions?:(item:WorkMessageItem)=>ReactNode;
+}){
   if(items.length===0)return <p className="jill-messages__placeholder">No verified messages in this conversation.</p>;
   const days=new Map<string,WorkMessageItem[]>();
   for(const item of items){
@@ -20,6 +22,7 @@ export function WorkMessageTimeline({items,name}:{items:WorkMessageItem[];name?:
         <div><strong>{item.author==="customer"?name||"Customer":"JILL"}</strong>
           <time dateTime={item.at} title={dateLabel(item.at,{includeTime:true})}>{shortTimeLabel(item.at)}</time></div>
         <p>{item.text}</p>
+        {renderActions?.(item)}
       </li>)}
     </Fragment>)}</ol>;
 }

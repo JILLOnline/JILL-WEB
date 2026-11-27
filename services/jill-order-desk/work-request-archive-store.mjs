@@ -4,13 +4,15 @@ import {readWorkMerchantPermission} from './merchant-access.mjs';
 import {projectWorkMerchantInbox} from './merchant-inbox-read.mjs';
 const SHOP='jill-work.myshopify.com';
 const ID=/^[A-Za-z0-9._:-]{8,128}$/;
+const MESSAGE_ID=/^[A-Za-z0-9._:-]{8,128}:(?:[1-9][0-9]?|100)$/;
 const FOLDER=/^folder:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const FOLDER_OPERATION=/^jill:work:folder:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const ACTIONS=['remove','restore','trash','restore_trash','move_follow_up','move_inbox'];
-const OP=/^jill:work:(?:archive|thread-archive|contact-archive):(?:remove|restore|trash|restore_trash|move_follow_up|move_inbox|move_folder):[0-9a-f]{8}-[0-9a-f-]{27,36}$/;
+const OP=/^jill:work:(?:archive|thread-archive|contact-archive|message-archive):(?:remove|restore|trash|restore_trash|move_follow_up|move_inbox|move_folder):[0-9a-f]{8}-[0-9a-f-]{27,36}$/;
 const REQUEST_SCOPE=Object.freeze({table:'jill_work_request_archive',operation:'archive'});
 const CONVERSATION_SCOPE=Object.freeze({table:'jill_work_conversation_archive',operation:'thread-archive'});
 const CONTACT_SCOPE=Object.freeze({table:'jill_work_contact_archive',operation:'contact-archive'});
+const MESSAGE_SCOPE=Object.freeze({table:'jill_work_message_archive',operation:'message-archive'});
 const HEADER={'cache-control':'private, no-store, max-age=0','x-content-type-options':'nosniff'};
 const respond=(status,code,extra={})=>Response.json({ok:status===200,code,...extra},
   {status,headers:HEADER});
@@ -31,18 +33,19 @@ export async function readWorkRemovedRequestIds({db}={}){
     throw Error('unverified_archive_rows');
   return result.results.map(row=>row.submission_id);
 }
-/** @param {{db?:any,conversation?:boolean,contact?:boolean,submissionIds?:string[]}} [options] */
-export async function readWorkRequestManagementState({db,conversation=false,contact=false,submissionIds}={}){
+/** @param {{db?:any,conversation?:boolean,contact?:boolean,message?:boolean,submissionIds?:string[]}} [options] */
+export async function readWorkRequestManagementState({db,conversation=false,contact=false,message=false,submissionIds}={}){
   if(typeof db?.prepare!=='function')throw Error('archive_database_unavailable');
+  const identity=message?MESSAGE_ID:ID;
   if(submissionIds&&(!Array.isArray(submissionIds)||submissionIds.length>50||
-    submissionIds.some(id=>typeof id!=='string'||!ID.test(id))))throw Error('invalid_archive_scope');
+    submissionIds.some(id=>typeof id!=='string'||!identity.test(id))))throw Error('invalid_archive_scope');
   if(submissionIds?.length===0)return [];
-  const {table}=contact?CONTACT_SCOPE:conversation?CONVERSATION_SCOPE:REQUEST_SCOPE;
+  const {table}=message?MESSAGE_SCOPE:contact?CONTACT_SCOPE:conversation?CONVERSATION_SCOPE:REQUEST_SCOPE;
   const scope=submissionIds?' AND submission_id IN ('+submissionIds.map(()=>'?').join(',')+')':'';
   const result=await db.prepare('SELECT submission_id,is_removed,is_trashed,management_revision,folder '+
     'FROM '+table+' WHERE shop=?'+scope+' LIMIT 51').bind(SHOP,...(submissionIds??[])).all();
   if(!result?.success||!Array.isArray(result.results)||result.results.length>50||
-     result.results.some(row=>!ID.test(row?.submission_id||'')||
+     result.results.some(row=>!identity.test(row?.submission_id||'')||
        ![0,1].includes(row?.is_removed)||
        ![0,1].includes(row?.is_trashed)||
        (!['inbox','follow_up'].includes(row?.folder)&&!(table===REQUEST_SCOPE.table&&FOLDER.test(row?.folder)))||
@@ -156,7 +159,7 @@ function validateOperation(v,scope){
        'operation_id','action',...(custom?['folder_destination']:[])].includes(k))||
      Object.keys(v).length!==(custom?6:5)||
      (custom&&!FOLDER.test(v.folder_destination||''))||
-     !ID.test(v.submission_id||'')||
+     typeof v.submission_id!=='string'||!(scope===MESSAGE_SCOPE?MESSAGE_ID:ID).test(v.submission_id)||
      !Number.isSafeInteger(Number(v.source_revision))||Number(v.source_revision)<1||
      Number(v.source_revision)>100||
      !Number.isSafeInteger(Number(v.management_revision))||
@@ -301,26 +304,35 @@ async function executeOne({db,input,grant,now,readSources,scope}){
 /** @param {{request?:Request,enabled?:boolean,
  * authenticate?:{admin:(request:Request)=>Promise<{session:any}>},
  * db?:any,readFreshList?:()=>Promise<any>,
- * now?:()=>number,conversation?:boolean,contact?:boolean}} [options] */
+ * now?:()=>number,conversation?:boolean,contact?:boolean,
+ * messageParent?:string,readMessageSources?:()=>Promise<Map<string,number>>}} [options] */
 export async function handleWorkArchiveWrite({request,enabled=false,
-  authenticate,db,readFreshList,now=Date.now,conversation=false,contact=false}={}){
+  authenticate,db,readFreshList,now=Date.now,conversation=false,contact=false,
+  messageParent,readMessageSources}={}){
   if(request?.method!=='POST')return respond(405,'method_not_allowed');
   if(enabled!==true)return respond(503,'archive_not_enabled');
   if(typeof authenticate?.admin!=='function'||
      typeof db?.batch!=='function'||typeof db?.prepare!=='function'||
-     (!contact&&typeof readFreshList!=='function'))return respond(503,'archive_unavailable');
+     (!contact&&typeof readFreshList!=='function'&&typeof readMessageSources!=='function'))
+    return respond(503,'archive_unavailable');
   let grant;
   try{grant=await authorize({request,authenticate,db,action:'requests.write'});}
   catch{return respond(403,'access_denied');}
   if(request.headers.get('origin')!==new URL(request.url).origin)
     return respond(403,'invalid_origin');
   let inputs;
-  const scope=contact?CONTACT_SCOPE:conversation?CONVERSATION_SCOPE:REQUEST_SCOPE;
-  try{inputs=await parseBody(request,scope);}
+  const scope=readMessageSources?MESSAGE_SCOPE:contact?CONTACT_SCOPE:conversation?CONVERSATION_SCOPE:REQUEST_SCOPE;
+  try{
+    inputs=await parseBody(request,scope);
+    if(scope===MESSAGE_SCOPE&&(!ID.test(messageParent??'')||
+      inputs.some(row=>row.submission_id.slice(0,row.submission_id.lastIndexOf(':'))!==messageParent)))
+      throw Error('invalid_message_scope');
+  }
   catch{return respond(400,'invalid_archive_command');}
   let sourcePromise;
   const readSources=()=>sourcePromise??=(async()=>{
     try{
+      if(scope===MESSAGE_SCOPE)return await readMessageSources();
       if(contact){
         const ids=inputs.map(row=>row.submission_id);
         const revisions=new Map();
