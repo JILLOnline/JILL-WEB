@@ -21,6 +21,26 @@ BEFORE UPDATE ON jill_work_reward_adjustments BEGIN
   SELECT RAISE(ABORT, 'immutable adjustment');
 END;
 
+-- A locally recorded application is a receipt of the canonical wallet result.
+CREATE TABLE jill_work_reward_adjustment_applications (
+  shop TEXT NOT NULL CHECK (shop = 'jill-work.myshopify.com'),
+  operation_id TEXT NOT NULL,
+  balance_after INTEGER NOT NULL CHECK (balance_after >= 0),
+  applied_at TEXT NOT NULL CHECK (length(applied_at) = 24),
+  PRIMARY KEY (shop, operation_id),
+  FOREIGN KEY (shop,operation_id) REFERENCES jill_work_reward_adjustments (shop,operation_id)
+) STRICT;
+
+CREATE TRIGGER jill_work_reward_adjustment_applications_no_update
+BEFORE UPDATE ON jill_work_reward_adjustment_applications BEGIN
+  SELECT RAISE(ABORT, 'immutable application');
+END;
+
+CREATE TRIGGER jill_work_reward_adjustment_applications_no_delete
+BEFORE DELETE ON jill_work_reward_adjustment_applications BEGIN
+  SELECT RAISE(ABORT, 'immutable application');
+END;
+
 CREATE TRIGGER jill_work_reward_adjustments_no_delete
 BEFORE DELETE ON jill_work_reward_adjustments BEGIN
   SELECT RAISE(ABORT, 'immutable adjustment');

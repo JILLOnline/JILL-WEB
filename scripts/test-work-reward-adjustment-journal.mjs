@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {
-  readWorkRewardAdjustmentHistory,recordWorkRewardAdjustment,
+  executeWorkRewardAdjustment,readWorkRewardAdjustmentHistory,recordWorkRewardAdjustment,
 } from '../services/jill-order-desk/work-reward-adjustment-journal.mjs';
 
 const sqlite=new DatabaseSync(':memory:');
-sqlite.exec(readFileSync(new URL('../services/jill-order-desk/reward-proposals/0015_work_reward_adjustment_journal.sql',import.meta.url),'utf8'));
+sqlite.exec(readFileSync(new URL('../services/jill-order-desk/reward-proposals/0017_work_reward_adjustment_journal.sql',import.meta.url),'utf8'));
 let loseAck=false;
 const db={prepare(sql){
   return {bind(...args){
@@ -55,4 +55,20 @@ const lastPage=await readWorkRewardAdjustmentHistory({...actor,memberId:member,b
 assert.deepEqual(lastPage.entries.map(row=>row.delta),[-7,20]);
 assert.equal(lastPage.next_before,null);
 assert.equal((await readWorkRewardAdjustmentHistory({...actor,memberId:'gid://shopify/Customer/456'})).entries.length,0);
+let walletCalls=0;
+const execution={...actor,operationId:command(1,0,20).operation_id};
+const applyWallet=async receipt=>{
+  assert.equal(receipt.delta,20);
+  walletCalls++;
+  return {code:walletCalls===1?'applied':'already_applied',balance_after:25,applied_at:'2026-11-27T15:00:00.000Z'};
+};
+assert.equal((await executeWorkRewardAdjustment({...execution,enabled:false,applyWallet})).code,'wallet_not_enabled');
+assert.equal((await executeWorkRewardAdjustment({...execution,authorize:async()=>({allowed:true,role:'owner',staffId:'99'}),applyWallet})).code,'access_denied');
+loseAck=true;
+assert.equal((await executeWorkRewardAdjustment({...execution,applyWallet})).code,'unconfirmed');
+assert.equal((await executeWorkRewardAdjustment({...execution,applyWallet})).code,'already_applied');
+assert.equal(walletCalls,1);
+assert.throws(()=>sqlite.exec('UPDATE jill_work_reward_adjustment_applications SET balance_after=9'),/immutable/);
+const appliedHistory=await readWorkRewardAdjustmentHistory({...actor,memberId:member,before:3});
+assert.equal(appliedHistory.entries.at(-1).balance_after,25);
 console.log('PASS WORK Rewards adjustment journal: owner gate, member proof, CAS, replay after lost acknowledgment, immutability and cursor history.');

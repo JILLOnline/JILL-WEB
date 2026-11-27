@@ -3,15 +3,21 @@ import {Form,Link,useFetcher,useLoaderData,type ActionFunctionArgs,type LoaderFu
 import {workShopify} from "../shopify.server";
 import {authenticateWorkAdminOnce} from "../../../work-admin-auth-once.mjs";
 import {readWorkMerchantPermission} from "../../../merchant-access.mjs";
-import {readWorkRewardAdjustmentHistory,recordWorkRewardAdjustment,workRewardJournalEnabled}
+import {executeWorkRewardAdjustment,readWorkRewardAdjustmentHistory,recordWorkRewardAdjustment,workRewardJournalEnabled}
   from "../../../work-reward-adjustment-journal.mjs";
+import {applyWorkRewardWallet} from "../../../work-reward-wallet-transport.mjs";
 import "../visuals/styles/screens/hq-request-management.css";
 
 type WorkAdmin={session:unknown;admin:{graphql:(query:string,options:{variables:{id:string}})=>Promise<Response>}};
-type Entry={operation_id:string;revision:number;delta:number;reason:string;created_at_ms:number};
+type Entry={operation_id:string;revision:number;delta:number;reason:string;created_at_ms:number;
+  balance_after?:number|null;applied_at?:string|null};
 type Command={member_id:string;operation_id:string;expected_revision:number;delta:number;reason:string};
 type Result={code:string;receipt?:Entry};
-type Page={code:string;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean};
+type Page={code:string;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
+  applying?:boolean};
+type WalletEnv={JILL_WORK_HQ_REWARD_APPLY_ENABLED?:string;JILL_WORK_REWARD_WALLET_ENDPOINT?:string;
+  JILL_WORK_REWARD_ADJUSTMENT_SECRET?:string};
+type StoredReceipt={member_id:string;operation_id:string;revision:number;delta:number;actor_staff_id:string};
 
 const headers={"cache-control":"private, no-store","x-content-type-options":"nosniff"};
 const json=(data:Page|Result)=>Response.json(data,{headers});
@@ -46,7 +52,9 @@ export async function loader({request,context}:LoaderFunctionArgs){
     if(history.code!=="ready")return json(history);
     const write=await readWorkMerchantPermission({db,session,action:"rewards.journal.write"});
     return json({...history,member,title:typeof verified.displayName==="string"?verified.displayName:member,
-      editing:before===undefined&&write.allowed===true&&"role" in write&&write.role==="owner"});
+      editing:before===undefined&&write.allowed===true&&"role" in write&&write.role==="owner",
+      applying:(env as typeof env & WalletEnv).JILL_WORK_HQ_REWARD_APPLY_ENABLED==="true"&&
+        write.allowed===true&&"role" in write&&write.role==="owner"});
   }catch{return json({code:"source_unavailable"});}
 }
 
@@ -76,6 +84,17 @@ export async function action({request,context}:ActionFunctionArgs){
     authenticate:()=>workShopify(env).authenticate.admin(request)});
   let input;
   try{input=await readBoundedCommand(request);}catch{return json({code:"invalid_adjustment"});}
+  if(input&&typeof input==="object"&&Object.hasOwn(input,"apply_operation_id")){
+    if(Object.keys(input).length!==1)return json({code:"invalid_adjustment"});
+    const wallet=env as typeof env & WalletEnv;
+    return json(await executeWorkRewardAdjustment({
+      db:env.JILL_ORDER_DESK_WORK_DB,session,enabled:wallet.JILL_WORK_HQ_REWARD_APPLY_ENABLED==="true",
+      operationId:input.apply_operation_id,applyWallet:(receipt:StoredReceipt)=>applyWorkRewardWallet({
+        approvedEndpoint:wallet.JILL_WORK_REWARD_WALLET_ENDPOINT,
+        secret:wallet.JILL_WORK_REWARD_ADJUSTMENT_SECRET,receipt,
+      }),
+    }));
+  }
   return json(await recordWorkRewardAdjustment({db:env.JILL_ORDER_DESK_WORK_DB,session,enabled:true,input,
     verifyMember:async (member:string)=>Boolean(await verifyShopifyMember(admin,member))}));
 }
@@ -92,13 +111,20 @@ const messages:Record<string,string>={
   already_recorded:"The original submission was already recorded.",
   operation_conflict:"The operation ID was already used for a different adjustment.",
   invalid_adjustment:"Enter a whole number of points and a reason.",
+  applied:"The adjustment was applied to the member’s Rewards balance.",
+  already_applied:"The wallet had already applied this adjustment.",
+  wallet_not_enabled:"Wallet execution is disabled in this WORK release.",
+  insufficient_points:"The member does not have enough available points for this deduction.",
+  revision_conflict:"Apply earlier journal entries before this adjustment.",
+  history_capacity:"The wallet’s adjustment history is full.",
 };
 export default function WorkRewards(){
   const data=useLoaderData<typeof loader>() as Page;
   const fetcher=useFetcher<Result>();
+  const walletFetcher=useFetcher<Result>();
   const [pending,setPending]=useState<Command|null>(null);
   const seen=useRef<Result|undefined>(undefined);
-  const busy=fetcher.state!=="idle";
+  const busy=fetcher.state!=="idle"||walletFetcher.state!=="idle";
   useEffect(()=>{
     if(busy||!fetcher.data||seen.current===fetcher.data)return;
     seen.current=fetcher.data;
@@ -111,7 +137,7 @@ export default function WorkRewards(){
   return <s-page heading="JILL HQ — Rewards" inlineSize="large"><s-section>
     <main className="jill-workspace__main">
       <h2>Member adjustment journal</h2>
-      <p>Record a proposed point grant or deduction. Journal entries do not change balances.</p>
+      <p>Record a point grant or deduction, then apply it to the verified member wallet.</p>
       {!(["not_enabled","access_denied"].includes(data.code))&&<Form method="get" action="/app/rewards"
         className="jill-inbox__selection-bar">
         <label>Shopify customer ID <input name="member" required maxLength={43}
@@ -141,12 +167,18 @@ export default function WorkRewards(){
           <button type="submit" disabled={busy||pending!==null}>Record intent</button>
         </form>}
         {fetcher.data&&<p role="status">{messages[fetcher.data.code]??"The operation is unavailable."}</p>}
+        {walletFetcher.data&&<p role="status">{messages[walletFetcher.data.code]??"The wallet operation could not be confirmed."}</p>}
         {pending&&!busy&&<button type="button" onClick={()=>submit(pending)}>Retry original submission</button>}
         <h3>Adjustment history</h3>
         {data.entries?.length?<ul>{data.entries.map(entry=><li key={entry.operation_id}>
-          <strong>{entry.delta>0?"+":""}{entry.delta} points proposed</strong>
+          <strong>{entry.delta>0?"+":""}{entry.delta} points {entry.applied_at?"applied":"proposed"}</strong>
           {" · "}{entry.reason}{" · "}<time dateTime={new Date(entry.created_at_ms).toISOString()}>
             {new Date(entry.created_at_ms).toLocaleString()}</time>
+          {entry.applied_at?<p>Balance after adjustment {entry.balance_after} points</p>:
+            data.applying&&<button type="button" disabled={busy||pending!==null||data.entries?.some(
+              prior=>prior.revision<entry.revision&&!prior.applied_at)}
+              onClick={()=>walletFetcher.submit({apply_operation_id:entry.operation_id},
+                {method:"POST",encType:"application/json",action:"/app/rewards"})}>Apply to wallet</button>}
         </li>)}</ul>:<p>No adjustment intents recorded.</p>}
         {!pending&&data.next_before&&<Link to={"?"+new URLSearchParams({member:data.member,before:String(data.next_before)})}>
           Older entries</Link>}

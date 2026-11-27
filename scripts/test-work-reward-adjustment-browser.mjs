@@ -15,10 +15,16 @@ const assets=await build({
     const router=createMemoryRouter([{
       path:'/app/rewards',
       loader:({request})=>new URL(request.url).searchParams.has('member')
-        ?{code:'ready',member,title:'Fixture member',entries:[...entries],editing:true}
+        ?{code:'ready',member,title:'Fixture member',entries:[...entries],editing:true,applying:true}
         :{code:'lookup'},
       action:async({request})=>{
         const command=await request.json();
+        if(command.apply_operation_id){
+          if(command.apply_operation_id!==entries[0]?.operation_id)throw Error('wrong adjustment');
+          entries[0].applied_at='2026-11-27T15:00:00.000Z';
+          entries[0].balance_after=25;
+          return {code:'applied'};
+        }
         attempts.push(command);
         if(attempts.length===1)return {code:'unconfirmed'};
         if(JSON.stringify(attempts[0])!==JSON.stringify(command))throw Error('not an exact retry');
@@ -32,8 +38,10 @@ const assets=await build({
   `},bundle:true,write:false,outdir:'unused',jsx:'automatic',
   plugins:[{name:'isolate-server',setup(plugin){
     plugin.onResolve({filter:/^\.\.\/shopify\.server$/},()=>({path:'shopify',namespace:'fixture'}));
-    plugin.onLoad({filter:/.*/,namespace:'fixture'},()=>({
-      contents:'export const workShopify=()=>{throw Error("Synthetic browser only");};',
+    plugin.onResolve({filter:/work-reward-wallet-transport\.mjs$/},()=>({path:'wallet',namespace:'fixture'}));
+    plugin.onLoad({filter:/.*/,namespace:'fixture'},args=>({
+      contents:'export const '+(args.path==='wallet'?'applyWorkRewardWallet':'workShopify')+
+        '=()=>{throw Error("Synthetic browser only");};',
     }));
   }}],
 });
@@ -62,11 +70,13 @@ try{
     await page.getByRole('button',{name:'Record intent'}).click();
     await page.getByRole('button',{name:'Retry original submission'}).click();
     await page.getByText('-7 points proposed').waitFor();
+    await page.getByRole('button',{name:'Apply to wallet'}).click();
+    await page.getByText('Balance after adjustment 25 points').waitFor();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.deepEqual(errors,[]);
     await page.close();
   }
-  console.log('PASS WORK HQ Rewards member lookup, proposed deduction history, and exact retry at 390 and 1440 px.');
+  console.log('PASS WORK HQ Rewards lookup, exact retry, applied deduction and balance receipt at 390 and 1440 px.');
 }finally{
   await browser.close();
 }

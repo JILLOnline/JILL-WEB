@@ -83,8 +83,10 @@ export async function readWorkRewardAdjustmentHistory({
     return output('invalid_history');
   try{
     if(!await owner({db,session,enabled,authorize},'rewards.journal.read'))return output('access_denied');
-    const data=await db.prepare('SELECT '+columns+' FROM jill_work_reward_adjustments '+
-      'WHERE shop=? AND member_id=? AND revision<? ORDER BY revision DESC LIMIT ?')
+    const data=await db.prepare('SELECT '+columns.split(',').map(column=>'j.'+column).join(',')+
+      ',a.balance_after,a.applied_at FROM jill_work_reward_adjustments j '+
+      'LEFT JOIN jill_work_reward_adjustment_applications a ON a.shop=j.shop AND a.operation_id=j.operation_id '+
+      'WHERE j.shop=? AND j.member_id=? AND j.revision<? ORDER BY j.revision DESC LIMIT ?')
       .bind(SHOP,memberId,before,MAX_HISTORY+1).all();
     if(data?.success!==true||!Array.isArray(data.results))return output('source_unavailable');
     const entries=data.results.slice(0,MAX_HISTORY);
@@ -92,4 +94,37 @@ export async function readWorkRewardAdjustmentHistory({
   }catch{
     return output('source_unavailable');
   }
+}
+
+/** Send an exact stored journal entry to the canonical wallet once. */
+export async function executeWorkRewardAdjustment({
+  db,session,enabled=false,authorize=readWorkMerchantPermission,operationId,applyWallet,
+}){
+  if(enabled!==true)return output('wallet_not_enabled');
+  if(typeof operationId!=='string'||!OPERATION.test(operationId)||typeof applyWallet!=='function')
+    return output('invalid_adjustment');
+  try{
+    const actor=await owner({db,session,enabled,authorize},'rewards.journal.write');
+    if(!actor)return output('access_denied');
+    const entry=await receipt(db,operationId);
+    if(!entry||entry.actor_staff_id!==actor)return output('access_denied');
+    const readApplied=()=>db.prepare('SELECT balance_after,applied_at FROM '+
+      'jill_work_reward_adjustment_applications WHERE shop=? AND operation_id=?')
+      .bind(SHOP,operationId).first();
+    const previous=await readApplied();
+    if(previous)return output('already_applied',{application:previous});
+    if(await owner({db,session,enabled,authorize},'rewards.journal.write')!==actor)return output('access_denied');
+    const result=await applyWallet(entry);
+    if(!['applied','already_applied'].includes(result?.code))return output(result?.code??'unconfirmed');
+    if(!Number.isSafeInteger(result.balance_after)||result.balance_after<0||
+       typeof result.applied_at!=='string'||!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(result.applied_at))
+      return output('unconfirmed');
+    await db.prepare('INSERT INTO jill_work_reward_adjustment_applications '+
+      '(shop,operation_id,balance_after,applied_at) VALUES (?,?,?,?) ON CONFLICT DO NOTHING')
+      .bind(SHOP,operationId,result.balance_after,result.applied_at).run();
+    const saved=await readApplied();
+    if(saved?.balance_after!==result.balance_after||saved.applied_at!==result.applied_at)
+      return output('unconfirmed');
+    return output(result.code,{application:saved});
+  }catch{return output('unconfirmed');}
 }

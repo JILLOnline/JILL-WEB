@@ -107,6 +107,9 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  if (clean_(e && e.parameter && e.parameter.jill_rewards_adjustment_apply) === '1') {
+    return jillWorkRewardAdjustmentRequest_(e);
+  }
   if (clean_(e && e.parameter && e.parameter.jill_order_customer_reply) === '1') {
     return jillWorkCustomerReply_(e);
   }
@@ -3887,8 +3890,54 @@ function rewardAdjustedEarned_(customer,purchaseEarned) {
   return total;
 }
 
+// Authenticated transport into the existing wallet owner. A dedicated key and
+// the WORK runtime flag are required independently of the merchant journal.
+function jillWorkRewardAdjustmentRequest_(e) {
+  const props=PropertiesService.getScriptProperties();
+  const shop='jill-work.myshopify.com';
+  const secret=String(props.getProperty('JILL_WORK_REWARD_ADJUSTMENT_SECRET')||'');
+  const denied=function(){return json_({ok:false,code:'forbidden'});};
+  if(JILL_REWARDS_RUNTIME!=='WORK'||JILL_CUSTOM_ORDER_SANDBOX||
+     normalizeShopDomain_(clean_(props.getProperty('SHOPIFY_SHOP')))!==shop||
+     props.getProperty('JILL_WORK_REWARD_ADJUSTMENTS_ENABLED')!=='true'||secret.length<32||
+     !e||!e.postData||e.postData.length>2048)return denied();
+  const p=e.parameter||{};
+  const fields=['member_id','operation_id','revision','delta','actor_staff_id','timestamp','nonce'];
+  const keys=['jill_rewards_adjustment_apply','shop','signature'].concat(fields);
+  if(Object.keys(p).length!==keys.length||keys.some(function(key){
+    return !e.parameters||!Array.isArray(e.parameters[key])||e.parameters[key].length!==1;
+  })||p.shop!==shop||p.jill_rewards_adjustment_apply!=='1'||
+     !/^gid:\/\/shopify\/Customer\/[1-9][0-9]{0,19}$/.test(p.member_id)||
+     !/^jill:work:reward:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(p.operation_id)||
+     !/^[1-9][0-9]{0,9}$/.test(p.revision)||! /^-?[1-9][0-9]{0,9}$/.test(p.delta)||
+     !/^[1-9][0-9]{0,19}$/.test(p.actor_staff_id)||
+     !/^[0-9]{13}$/.test(p.timestamp)||Math.abs(Date.now()-Number(p.timestamp))>60000||
+     !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(p.nonce)||
+     !/^[a-f0-9]{64}$/.test(p.signature))return denied();
+  const values=fields.map(function(key){return p[key];});
+  const sign=function(parts){
+    return Utilities.computeHmacSha256Signature(parts.join('\n'),secret)
+      .map(function(byte){return ('0'+((byte+256)%256).toString(16)).slice(-2);}).join('');
+  };
+  if(!constantTimeEqual_(p.signature,sign(['jill_rewards_adjustment_apply_v1',shop].concat(values))))
+    return denied();
+  let result;
+  try{
+    result=applyWorkRewardAdjustment_({member_id:p.member_id,operation_id:p.operation_id,
+      revision:Number(p.revision),delta:Number(p.delta),actor_staff_id:p.actor_staff_id});
+  }catch(error){result={ok:false,code:'unconfirmed'};}
+  const response={code:result.code};
+  if(result.ok){
+    response.balance_after=result.receipt.balance_after;
+    response.applied_at=result.receipt.applied_at;
+  }
+  response.signature=sign(['jill_rewards_adjustment_result_v1',shop].concat(values,[
+    response.code,result.ok?String(response.balance_after):'',result.ok?response.applied_at:'',
+  ]));
+  return json_(response);
+}
+
 // Internal wallet command. Call only with a verified HQ journal receipt.
-// No HTTP route is installed until signed receipt delivery is commissioned.
 function applyWorkRewardAdjustment_(receipt) {
   const props=PropertiesService.getScriptProperties();
   if(JILL_REWARDS_RUNTIME!=='WORK'||JILL_CUSTOM_ORDER_SANDBOX||
