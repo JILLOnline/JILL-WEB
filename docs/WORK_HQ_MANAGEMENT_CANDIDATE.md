@@ -1,7 +1,6 @@
 # Consolidated HQ management candidate
 
-Owner-approved staging is complete. Cloudflare version 70
-`21abf474-95bf-4b0c-8d9f-b75ca2bc9924` is inactive. Independent readback
+Owner-approved staging and activation are complete. Independent readback
 verified the 26 original bindings, four additions, handlers and runtime.
 The five migrations are ledger entries 8–12, with all expected tables and
 Request revision/placement columns present. The pre-migration D1 bookmark
@@ -9,9 +8,11 @@ is `00000170-00000000-00005130-c9b260c7c00450bc06d37a6932505340`.
 Post-migration health confirmed version 69 at 100% under deployment
 `59a9fffc-c5de-4bf0-957c-e9a2ec80db60`.
 
-Pending traffic approval: version 70 at 100% and version 69
-`2d184f97-0f10-4f7e-a385-0ce96c091d62` at 0% for rollback on
-`jill-order-desk-canary-work`. Signed acceptance follows activation.
+Cloudflare deployment `1ba2e94e-5562-41e5-9843-bfdc9a5d9d63` serves
+version 70 `21abf474-95bf-4b0c-8d9f-b75ca2bc9924` at 100% and retains
+version 69 `2d184f97-0f10-4f7e-a385-0ce96c091d62` at 0%. Public health
+reported WORK and database ready. Signed acceptance awaits the Owner’s
+Shopify session.
 
 The locally built WORK candidate is commit
 `ab2433d411b456604683913c6bd5cc1d531c59e2` on
