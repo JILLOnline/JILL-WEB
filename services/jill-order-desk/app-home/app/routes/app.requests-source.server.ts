@@ -50,6 +50,7 @@ export async function loadVerifiedMerchantInbox({request,context}:LoaderFunction
           const began=performance.now();
           try {
             const readGoogle=()=>readWorkMerchantSourceCached({
+              scope:context.cloudflare,
               secret:env.JILL_HQ_MERCHANT_READ_SECRET!,
               reader:readWorkGoogleQaMerchantList,
               onCache:(mode:string)=>{cacheMode=mode;},

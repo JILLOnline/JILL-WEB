@@ -48,6 +48,32 @@ export function receiptSignature({action,id,timestamp,rawPayload='',secret,owner
     .update(signedParts.join('\n'),'utf8').digest('hex');
 }
 
+function validEventRequest(raw,params) {
+  const date=raw.planning?.event_date;
+  const parsed=typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)
+    ? new Date(date+'T00:00:00Z') : null;
+  if(!parsed||!Number.isFinite(parsed.getTime())||
+     parsed.toISOString().slice(0,10)!==date||params.get('event_date')!==date||
+     params.get('products')||params.get('fulfillment')||params.get('date_needed')||
+     raw.planning.fulfillment||raw.planning.date_needed||raw.planning.address||
+     !Array.isArray(raw.reference_ids)||raw.reference_ids.length||
+     !Array.isArray(raw.request_attributes)||raw.request_attributes.length>8)return false;
+  const limits={request_type:12,event_occasion:120,event_date:10,event_location:120,
+    event_guest_count:5,budget:24,priority:24,notes:5000};
+  const attrs=new Map();
+  for(const entry of raw.request_attributes){
+    if(!entry||!Object.hasOwn(limits,entry.id)||attrs.has(entry.id)||
+       typeof entry.label!=='string'||entry.label.length>200||
+       typeof entry.value!=='string'||!entry.value.trim()||
+       entry.value.length>limits[entry.id])return false;
+    attrs.set(entry.id,entry.value);
+  }
+  const guests=attrs.get('event_guest_count');
+  return attrs.get('request_type')==='Event'&&attrs.has('event_occasion')&&
+    attrs.get('event_date')===date&&
+    (guests===undefined||(/^[1-9][0-9]*$/.test(guests)&&Number(guests)<=10000));
+}
+
 export function validateCustomOrderPayload(formBody) {
   if(typeof formBody!=='string' || Buffer.byteLength(formBody,'utf8')>MAX_BYTES)
     throw new Error('Custom Order payload exceeds the size limit.');
@@ -71,16 +97,24 @@ export function validateCustomOrderPayload(formBody) {
   let raw;
   try {raw=JSON.parse(params.get('raw_payload'));}
   catch {throw new Error('Invalid Custom Order request envelope.');}
+  const type=raw?.request_type;
   if(!raw || typeof raw!=='object' || Array.isArray(raw) ||
       raw.version!==1 || raw.operation!=='custom_order.submit' ||
       raw.submission_id!==params.get('submission_id') ||
       raw.submitted_at!==params.get('submitted_at') ||
       raw.customer?.email?.toLowerCase()!==params.get('email')?.toLowerCase() ||
-      !Array.isArray(raw.items) || raw.items.length===0 ||
-      raw.items.length>500) {
+      (type!==undefined&&type!=='custom_order'&&type!=='event') ||
+      (raw.account_session_expected!==undefined&&raw.account_session_expected!==true) ||
+      !Array.isArray(raw.items) || raw.items.length>500 ||
+      (type==='event' ? raw.items.length!==0||!validEventRequest(raw,params) : raw.items.length===0)) {
     throw new Error('Custom Order request envelope does not match the submission.');
   }
-  return {params,id:params.get('submission_id')};
+  if(type!==undefined&&
+     (typeof raw.customer?.name!=='string'||!raw.customer.name.trim()||
+      raw.customer.name.length>200||raw.customer.name!==params.get('name')||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.customer.email)||raw.customer.email.length>254))
+    throw new Error('Invalid request contact.');
+  return {params,id:params.get('submission_id'),requestType:type,accountSessionExpected:raw.account_session_expected===true};
 }
 
 const response=(status,body)=>new Response(JSON.stringify(body),{
@@ -224,6 +258,8 @@ export async function handleCustomOrderProxy(args) {
   try {submitted=validateCustomOrderPayload(await request.text());}
   catch{return failure(400,'invalid_submission');}
   const {params,id}=submitted;
+  if(submitted.requestType==='event'&&expectedShop!=='jill-work.myshopify.com')
+    return failure(400,'invalid_submission');
   const timestamp=String(now());
   // Shopify's signed app proxy authenticates the shop and may supply a
   // logged-in customer number. Never use a form customer_id or email as
@@ -236,6 +272,7 @@ export async function handleCustomOrderProxy(args) {
       return failure(401,'unauthenticated_proxy');
     ownerGid='gid://shopify/Customer/'+numeric;
   }
+  if(submitted.accountSessionExpected&&!ownerGid)return failure(401,'customer_session_required');
   const signed=new URLSearchParams(params);
   if(ownerGid)signed.set('jill_order_owner_gid',ownerGid);
   signed.set('jill_order_gateway_ts',timestamp);

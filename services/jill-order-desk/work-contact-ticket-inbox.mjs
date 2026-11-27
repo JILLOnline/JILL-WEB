@@ -15,7 +15,7 @@ const output=(status,code,extra={})=>Response.json({
  state:status===200?'verified':'held',code,kind:'contact',
  shop:SHOP,...extra,
 },{status,headers:HEADERS});
-export function projectVerifiedWorkContactInbox(rows){
+export function projectVerifiedWorkContactInbox(rows,{includeOwnership=false,messagesEnabled=false}={}){
  if(!Array.isArray(rows)||rows.length>51)
   throw Error('invalid_contact_inbox');
  const seen=new Set();
@@ -28,7 +28,8 @@ export function projectVerifiedWorkContactInbox(rows){
      row.revision>100||
      !Number.isSafeInteger(row.created_at_ms)||row.created_at_ms<=0||
      !Number.isSafeInteger(row.updated_at_ms)||
-     row.updated_at_ms<row.created_at_ms)
+     row.updated_at_ms<row.created_at_ms||
+     (includeOwnership&&row.has_owner!==0&&row.has_owner!==1))
     throw Error('invalid_contact_inbox');
    seen.add(row.ticket_id);
    return Object.freeze({
@@ -36,8 +37,8 @@ export function projectVerifiedWorkContactInbox(rows){
     status:row.state,revision:row.revision,
     created_at_ms:row.created_at_ms,
     updated_at_ms:row.updated_at_ms,
-    customer_reply_enabled:false,
-    customer_owner_verified:false,
+    customer_reply_enabled:includeOwnership&&messagesEnabled&&row.has_owner===1,
+    customer_owner_verified:includeOwnership&&row.has_owner===1,
    });
   })),
   has_more:rows.length>50,
@@ -48,12 +49,17 @@ export function projectVerifiedWorkContactInbox(rows){
  * enabled?:boolean,
  * authenticate?:{admin:(request:Request)=>Promise<any>},
  * db?:any,
+ * includeOwnership?:boolean,
+ * messagesEnabled?:boolean,
+ * messagesOnly?:boolean,
+ * summary?:boolean,
+ * page?:number,
  * authorize?:typeof readWorkMerchantPermission,
  * }} [options]
  */
 export async function readWorkContactTicketInbox({
  request,enabled=false,authenticate,db,
- authorize=readWorkMerchantPermission,
+ authorize=readWorkMerchantPermission,includeOwnership=false,messagesEnabled=false,messagesOnly=false,page=0,summary=false,
 }={}){
  // Future HQ route remains OFF by default.
  if(enabled!==true)return output(503,'not_connected');
@@ -74,13 +80,35 @@ export async function readWorkContactTicketInbox({
  if(access?.allowed!==true||access.role!=='owner')
   return output(403,'access_denied');
  try{
+  const validOwner="substr(owner_customer_gid,1,23)='gid://shopify/Customer/' "+
+    "AND length(substr(owner_customer_gid,24))>0 "+
+    "AND substr(owner_customer_gid,24) NOT GLOB '*[^0-9]*'";
+  const ownership=includeOwnership?", CASE WHEN "+validOwner+" THEN 1 ELSE 0 END AS has_owner":"";
+  const replyFilter=messagesOnly?(messagesEnabled?' AND '+validOwner:' AND 0'):'';
+  if(!Number.isSafeInteger(page)||page<0||page>10000)return output(400,'invalid_page');
+  const activity=(summary||messagesOnly)&&messagesEnabled?
+   "MAX(updated_at_ms, COALESCE((SELECT created_at_ms FROM jill_work_contact_messages m "+
+   "WHERE m.shop=t.shop AND m.ticket_id=t.ticket_id ORDER BY sequence DESC LIMIT 1),0), "+
+   "COALESCE((SELECT created_at_ms FROM jill_work_contact_customer_replies r "+
+   "WHERE r.shop=t.shop AND r.ticket_id=t.ticket_id ORDER BY reply_sequence DESC LIMIT 1),0))":
+   "updated_at_ms";
   const query=await db.prepare(
-   'SELECT ticket_id,state,revision,created_at_ms,updated_at_ms,'+
-   "json_extract(contact_json,'$.reason') AS reason "+
-   'FROM jill_work_contact_tickets WHERE shop=? '+
-   'ORDER BY updated_at_ms DESC LIMIT 51'
-  ).bind(SHOP).all();
-  const verified=projectVerifiedWorkContactInbox(query?.results);
-  return output(200,'ready',verified);
+   'SELECT ticket_id,state,revision,created_at_ms,'+activity+' AS updated_at_ms,'+
+   "json_extract(contact_json,'$.reason') AS reason"+ownership+' '+
+   'FROM jill_work_contact_tickets t WHERE shop=?'+replyFilter+
+   ' ORDER BY '+(summary?"CASE state WHEN 'received' THEN 0 WHEN 'reviewing' THEN 1 WHEN 'waiting_customer' THEN 2 ELSE 3 END, ":'')+
+   'updated_at_ms DESC, ticket_id LIMIT 51'+(page?' OFFSET ?':'')
+  ).bind(...(page?[SHOP,page*50]:[SHOP])).all();
+  const verified=projectVerifiedWorkContactInbox(query?.results,{includeOwnership,messagesEnabled});
+  const counts=summary?await db.prepare(
+   "SELECT COUNT(CASE WHEN state<>'resolved' THEN 1 END) AS active, "+
+   "COUNT(CASE WHEN state='received' THEN 1 END) AS received, "+
+   "COUNT(CASE WHEN state='reviewing' THEN 1 END) AS reviewing "+
+   "FROM jill_work_contact_tickets WHERE shop=?"
+  ).bind(SHOP).first():null;
+  if(summary&&(!counts||!['active','received','reviewing'].every(key=>
+    Number.isSafeInteger(counts[key])&&counts[key]>=0)||counts.received+counts.reviewing>counts.active))
+    return output(503,'source_unavailable');
+  return output(200,'ready',includeOwnership?{...verified,page,...(summary?{counts}:{})}:verified);
  }catch{return output(503,'source_unavailable');}
 }

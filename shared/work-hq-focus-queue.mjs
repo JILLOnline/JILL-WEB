@@ -7,7 +7,20 @@ const GROUP_RANK={quote:0,waiting_customer:1,production:2,ready:3,review:4,on_ho
 const OUT_KEYS=['submission_id','revision','customer_status','internal_status','date_needed','item_count','fulfillment','updated_at','group','due_in_days','urgency'];
 const date=x=>{if(typeof x!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x))return null;const t=Date.parse(x+'T00:00:00.000Z');return Number.isFinite(t)&&new Date(t).toISOString().slice(0,10)===x?t:null;};
 const held=reason=>({state:reason,as_of_date:null,summary:null,records:[],source_verified:false,can_mutate:false});
-export function workStoreCalendarDate(now=new Date()){if(!(now instanceof Date)||!Number.isFinite(now.getTime()))throw Error('invalid_clock');const x=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);const d=Object.fromEntries(x.map(v=>[v.type,v.value]));return [d.year,d.month,d.day].join('-');}
+const workCalendar = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+
+export function workPlanningDay(now = new Date()) {
+  const parts = workCalendar.formatToParts(now);
+  const date = Object.fromEntries(parts.map(({type, value}) => [type, value]));
+  return [date.year, date.month, date.day].join('-');
+}
+
+export function workStoreCalendarDate(now = new Date()) {
+  if (!(now instanceof Date) || !Number.isFinite(now.getTime())) throw Error('invalid_clock');
+  return workPlanningDay(now);
+}
 const group=r=>r.customer_status==='cancelled'||r.customer_status==='completed'?'closed':r.customer_status==='on_hold'?'on_hold':r.customer_status==='ready_pickup'||r.internal_status==='ready'?'ready':r.internal_status==='needs_quote'?'quote':r.customer_status==='awaiting_approval'||['waiting_customer','proof_revision'].includes(r.internal_status)?'waiting_customer':r.customer_status==='in_production'||['materials_ordered','printing','assembly','quality_check'].includes(r.internal_status)?'production':'review';
 const valid=r=>r&&typeof r==='object'&&!Array.isArray(r)&&ID.test(r.submission_id||'')&&Number.isSafeInteger(r.revision)&&r.revision>0&&r.revision<=100&&STATUS.has(r.customer_status)&&STAGE.has(r.internal_status)&&typeof r.submitted_at==='string'&&Number.isFinite(Date.parse(r.submitted_at))&&typeof r.updated_at==='string'&&Number.isFinite(Date.parse(r.updated_at))&&Date.parse(r.updated_at)>=Date.parse(r.submitted_at)&&typeof r.date_needed==='string'&&(r.date_needed===''||date(r.date_needed)!==null)&&['','pickup','shipping'].includes(r.fulfillment)&&Number.isSafeInteger(r.item_count)&&r.item_count>0&&r.item_count<=500;
 export function planWorkHqFocusQueue(source,{asOfDate}={}){

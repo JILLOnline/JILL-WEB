@@ -13,6 +13,9 @@ export default [
     // Owner-only unified inquiries page, no menu link or release flag yet.
     route("inquiries","routes/app.inquiries.tsx"),
     route("messages","routes/app.messages.tsx"),
+    route("messages/contact/:ticketId","routes/app.messages.contact.$ticketId.tsx"),
+    route("requests/contact/:ticketId","routes/app.requests.contact.$ticketId.tsx"),
+    route("notifications","routes/app.notifications.ts"),
     route("contacts","routes/app.contacts.tsx"),
     route("contacts/:ticketId","routes/app.contacts.$ticketId.tsx"),
     route("contacts/:ticketId/message","routes/app.contacts.$ticketId.message.tsx"),

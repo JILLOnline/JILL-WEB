@@ -28,7 +28,19 @@ const timestamp=v=>{
  if(!validMs(v))throw Error('contact_timestamp_unverified');
  return new Date(v).toISOString();
 };
-export function projectVerifiedCustomerContactTickets(rows,customerGid){
+function activityEntries(raw,kind,maxRevision){
+ const entries=JSON.parse(raw);
+ if(!Array.isArray(entries)||entries.length>20)throw Error('contact_activity_unverified');
+ const used=new Set();
+ return entries.map(entry=>{
+  const [revision,at,status]=entry;
+  if(!Number.isSafeInteger(revision)||revision<1||revision>maxRevision||used.has(revision)||
+    (kind==='status'&&!STATUS.has(status)))throw Error('contact_activity_unverified');
+  used.add(revision);
+  return {kind,revision,occurred_at:timestamp(at),...(kind==='status'?{status}:{})};
+ });
+}
+export function projectVerifiedCustomerContactTickets(rows,customerGid,includeActivity=false){
  if(!GID.test(customerGid||'')||!Array.isArray(rows)||
     rows.length>20)throw Error('contact_account_unverified');
  const seen=new Set();
@@ -49,17 +61,21 @@ export function projectVerifiedCustomerContactTickets(rows,customerGid){
    created_at:timestamp(row.created_at_ms),
    updated_at:timestamp(row.updated_at_ms),
    thread_version:1,reply_enabled:false,
+   ...(includeActivity?{activity:[
+    ...activityEntries(row.activity_status,'status',row.revision),
+    ...activityEntries(row.activity_reply,'reply',50),
+   ]}:{}),
   });
  }));
 }
 /** @param {{
  * request?:Request,enabled?:boolean,shopifyAppSecret?:string,
  * db?:any,rateLimit?:(x:{shop:string,customer:string})=>Promise<boolean>,
- * now?:()=>number
+ * now?:()=>number,includeActivity?:boolean
  * }} [options]
  */
 export async function handleWorkContactAccountRead({
- request,enabled=false,shopifyAppSecret,db,rateLimit,now=Date.now,
+ request,enabled=false,shopifyAppSecret,db,rateLimit,now=Date.now,includeActivity=false,
 }={}){
  // OFF before any request-body/session/D1/rate-limit operation.
  if(enabled!==true)return reply(503,'not_connected');
@@ -89,17 +105,26 @@ export async function handleWorkContactAccountRead({
  catch{return reply(503,'rate_limit_unavailable');}
  if(allowed!==true)return reply(429,'rate_limited');
  try{
+  const activity=includeActivity?
+   ", (SELECT json_group_array(json_array(revision,happened_at_ms,to_state)) FROM "+
+   "(SELECT revision,happened_at_ms,to_state FROM jill_work_contact_status_events e "+
+   "WHERE e.shop=jill_work_contact_tickets.shop AND e.ticket_id=jill_work_contact_tickets.ticket_id "+
+   "AND revision>1 ORDER BY revision DESC LIMIT 20)) AS activity_status"+
+   ", (SELECT json_group_array(json_array(sequence,created_at_ms)) FROM "+
+   "(SELECT sequence,created_at_ms FROM jill_work_contact_messages m "+
+   "WHERE m.shop=jill_work_contact_tickets.shop AND m.ticket_id=jill_work_contact_tickets.ticket_id "+
+   "ORDER BY sequence DESC LIMIT 20)) AS activity_reply":"";
   const response=await db.prepare(
    'SELECT ticket_id,state,revision,created_at_ms,updated_at_ms,'+
    "json_extract(contact_json,'$.reason') AS reason,"+
-   'owner_customer_gid FROM jill_work_contact_tickets '+
+   'owner_customer_gid'+activity+' FROM jill_work_contact_tickets '+
    'WHERE shop=? AND owner_customer_gid=? '+
    'ORDER BY updated_at_ms DESC LIMIT 21'
   ).bind(SHOP,identity.customerGid).all();
   if(!Array.isArray(response?.results)||response.results.length>20)
    return reply(503,'contact_source_unverified');
   const tickets=projectVerifiedCustomerContactTickets(
-    response.results,identity.customerGid);
+    response.results,identity.customerGid,includeActivity===true);
   return reply(200,'ready',{tickets});
  }catch{return reply(503,'contact_source_unavailable');}
 }

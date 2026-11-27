@@ -64,8 +64,8 @@ const normalizeOrders=input=>{
      !ORDER_STATUS.has(r.customer_status)||!INTERNAL.has(r.internal_status)||
      !FULFILLMENT.has(r.fulfillment)||!DATE.test(r.date_needed||'')&&
       r.date_needed!==''||
-     !Number.isSafeInteger(r.item_count)||r.item_count<1||
-     r.item_count>500)fail();
+     !Number.isSafeInteger(r.item_count)||
+     (r.request_type==='event'?r.item_count!==0:r.item_count<1||r.item_count>500))fail();
   seen.add(r.submission_id);
   const created=instant(r.submitted_at);
   const updated=instant(r.updated_at);
@@ -77,6 +77,7 @@ const normalizeOrders=input=>{
    created_at:new Date(created).toISOString(),
    updated_at:new Date(updated).toISOString(),updated_at_ms:updated,
    item_count:r.item_count,fulfillment:r.fulfillment,
+   ...(r.request_type==='event'?{request_type:'event'}:{}),
    date_needed:r.date_needed,
    href:'/app/requests/'+encodeURIComponent(r.submission_id),
    can_send_message:false,unread_count:null,

@@ -1,7 +1,7 @@
 import {Link,useLoaderData,type LoaderFunctionArgs} from "react-router";
 import {workShopify} from "../shopify.server";
 import {readWorkOwnerAccessEvidence} from "../../../admin-home.mjs";
-import "../styles/inbox.css";
+import "../visuals/styles/shared/inbox.css";
 
 export async function loader({request,context}:LoaderFunctionArgs){
   const env=context.cloudflare.env;

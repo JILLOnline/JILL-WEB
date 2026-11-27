@@ -7,6 +7,8 @@
     "nodejs_compat"
   ],
   "workers_dev": true,
+  "keep_vars": true,
+  "version_metadata": {"binding":"CF_VERSION_METADATA"},
   "assets": {
     "directory": "./dist/client"
   },
@@ -21,6 +23,22 @@
   "vars": {
     "JILL_WORK_HOST_STAGE": "canary",
     "JILL_WORK_OWNER_BOOTSTRAP_ENABLED": "false",
-    "JILL_WORK_OAUTH_ENABLED": "false"
+    "JILL_WORK_OAUTH_ENABLED": "true",
+    "JILL_WORK_CATALOG_ENABLED": "true",
+    "JILL_WORK_CONTACT_ACCOUNT_ENABLED": "true",
+    "JILL_WORK_CONTACT_ACTIVITY_ENABLED": "true",
+    "JILL_WORK_CONTACT_CLAIM_ENABLED": "true",
+    "JILL_WORK_CONTACT_CUSTOMER_REPLIES_ENABLED": "true",
+    "JILL_WORK_CONTACT_INBOX_ENABLED": "true",
+    "JILL_WORK_CONTACT_INTAKE_ENABLED": "true",
+    "JILL_WORK_CONTACT_MESSAGES_ENABLED": "true",
+    "JILL_WORK_CONTACT_PRIVATE_BRIDGE_ENABLED": "true",
+    "JILL_WORK_CONTACT_THREAD_ENABLED": "true",
+    "JILL_WORK_CONVERSATION_ENABLED": "true",
+    "JILL_WORK_HQ_CONTACT_UNIFIED_ENABLED": "true",
+    "JILL_WORK_HQ_DETAIL_ENABLED": "true",
+    "JILL_WORK_HQ_NOTIFICATIONS_ENABLED": "true",
+    "JILL_WORK_HQ_QUOTE_DRAFTS_ENABLED": "false",
+    "JILL_WORK_MERCHANT_WRITES_ENABLED": "true"
   }
 }

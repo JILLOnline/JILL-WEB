@@ -66,7 +66,7 @@ function groups(xs){
     });
   });
 }
-function items(xs){
+function items(xs,event){
   const observed=new Set();
   const result=list(xs,MAX_ITEMS,item=>{
     if(!item||typeof item!=='object'||Array.isArray(item))fail();
@@ -86,7 +86,7 @@ function items(xs){
       reference_ids:ids(item.reference_ids),
     });
   });
-  if(!result.length)fail();
+  if(event ? result.length!==0 : !result.length)fail();
   return result;
 }
 export function projectVerifiedWorkMerchantRequestDetail({
@@ -112,11 +112,13 @@ export function projectVerifiedWorkMerchantRequestDetail({
       source.customer.preferred_contact:'email',
   });
   const p=source.planning;
+  const event=source.request_type==='event';
+  if(event && (!/^\d{4}-\d{2}-\d{2}$/.test(p.event_date||'')||p.fulfillment))fail();
   const address=p.address??{};
   const fulfillment=text(p.fulfillment??'',64);
   if(!VALID_FULFILLMENT.has(fulfillment))fail();
   const planning=Object.freeze({
-    date_needed:text(p.date_needed??'',40),
+    date_needed:text(event?p.event_date:p.date_needed??'',40),
     fulfillment,
     address:Object.freeze({
       city:text(address.city??'',120),
@@ -126,8 +128,9 @@ export function projectVerifiedWorkMerchantRequestDetail({
     }),
     attributes:attrs(p.attributes??[],50),
   });
-  const allItems=items(source.items);
+  const allItems=items(source.items,event);
   return Object.freeze({
+    ...(event?{request_type:'event'}:{}),
     version:1,operation:'custom_order.merchant.detail.result',
     submission_id:submissionId,revision,
     submitted_at:text(source.submitted_at,40,true),

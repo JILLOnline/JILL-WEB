@@ -16,6 +16,7 @@ type OriginalItem={
 };
 type Detail={
   submission_id:string;revision:number;submitted_at:string;
+  request_type?:"event";
   customer:{name:string;email:string;phone:string;preferred_contact:string};
   planning:{date_needed:string;fulfillment:string;
     address:{city:string;state:string;postal_code:string;country_code:string};
@@ -80,8 +81,8 @@ export function WorkOrderDetailsContent({model,submissionId,stacked=false}:{mode
             <div><dt>Customer</dt><dd>{details.customer.name}</dd></div>
             {details.customer.phone?<div><dt>Phone</dt><dd>{details.customer.phone}</dd></div>:null}
             <div><dt>Preferred contact</dt><dd>{details.customer.preferred_contact}</dd></div>
-            <div><dt>Needed by</dt><dd>{details.planning.date_needed||"Not provided"}</dd></div>
-            <div><dt>Fulfillment</dt><dd>{details.planning.fulfillment||"Not provided"}</dd></div>
+            <div><dt>{details.request_type==="event"?"Event date":"Needed by"}</dt><dd>{details.planning.date_needed||"Not provided"}</dd></div>
+            {details.request_type!=="event"?<div><dt>Fulfillment</dt><dd>{details.planning.fulfillment||"Not provided"}</dd></div>:null}
             {details.planning.address.city||details.planning.address.postal_code
               ?<div><dt>Destination</dt><dd>
                 {[details.planning.address.city,details.planning.address.state,
@@ -93,7 +94,8 @@ export function WorkOrderDetailsContent({model,submissionId,stacked=false}:{mode
         <div>
           <h4>Special instructions</h4>
           <Attributes values={[...details.planning.attributes,
-            ...details.request_attributes].filter(attribute=>attribute.id!=="order_type")}/>
+            ...details.request_attributes].filter(attribute=>attribute.id!=="order_type"&&
+              !(details.request_type==="event"&&attribute.id==="event_date"))}/>
         </div>
       </div>
     </>;
@@ -110,6 +112,7 @@ export function WorkOriginalRequestDetails({model,submissionId}:{
   model:Model|undefined;submissionId:string;
 }){
   const details=verifiedDetails(model,submissionId);
+  if(details?.request_type==="event")return null;
   return <details className="jill-request__panel jill-request__full jill-request__fold"
     aria-label="Items and personalization">
     <summary className="jill-request__fold-head">

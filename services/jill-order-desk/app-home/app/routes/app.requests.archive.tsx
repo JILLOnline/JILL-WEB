@@ -2,6 +2,7 @@
 // and explicit release. Never calls Google or Shopify deletions.
 import {type ActionFunctionArgs,type LoaderFunctionArgs} from "react-router";
 import {workShopify} from "../shopify.server";
+import {authenticateWorkAdminOnce} from "../../../work-admin-auth-once.mjs";
 import {handleWorkArchiveRead,handleWorkArchiveWrite}
   from "../../../work-request-archive-store.mjs";
 import {readWorkGoogleQaMerchantList}
@@ -19,7 +20,10 @@ export async function loader({request,context}:LoaderFunctionArgs){
   };
   return handleWorkArchiveRead({
     request,enabled:archiveEnabled(env),
-    authenticate:workShopify(env).authenticate,
+    authenticate:{admin:()=>authenticateWorkAdminOnce({
+      scope:context.cloudflare,
+      authenticate:()=>workShopify(env).authenticate.admin(request),
+    })},
     db:env.JILL_ORDER_DESK_WORK_DB,
   });
 }
@@ -35,4 +39,14 @@ export async function action({request,context}:ActionFunctionArgs){
       secret:env.JILL_HQ_MERCHANT_READ_SECRET,
     }),
   });
+}
+
+// Home and Messages use the same authorized overlay as Requests. A failed
+// read must never be presented as a verified empty archive.
+export async function readArchiveOverlay(args:LoaderFunctionArgs):Promise<string[]|null>{
+  if(!archiveEnabled(args.context.cloudflare.env))return [];
+  const response=await loader(args);
+  if(!response.ok)return null;
+  const model=await response.json() as {ok?:boolean;removed_ids?:string[]};
+  return model.ok&&Array.isArray(model.removed_ids)?model.removed_ids:null;
 }

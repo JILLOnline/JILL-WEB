@@ -10,22 +10,29 @@ import {readWorkGoogleQaMerchantList} from './work-google-merchant-read.mjs';
 export const WORK_MERCHANT_CACHE_MS=20000;
 const SHOP='jill-work.myshopify.com';
 let cached=null;
-let pending=null;
+const pendingByRequest=new WeakMap();
 let generation=0;
+let readSequence=0;
 
 export function invalidateWorkMerchantSourceCache() {
   generation++;
   cached=null;
-  pending=null;
   // Even a pending old read cannot repopulate an invalidated snapshot.
   // A future write path must invalidate only AFTER canonical commit.
 }
 
+/** @param {{
+  scope:object,
+  secret?:string,
+  reader?:typeof readWorkGoogleQaMerchantList,
+  now?:()=>number,
+  onCache?:(mode:string)=>void,
+}} options */
 export async function readWorkMerchantSourceCached({
-  secret='',reader=readWorkGoogleQaMerchantList,
+  scope,secret='',reader=readWorkGoogleQaMerchantList,
   now=Date.now,onCache=(_mode)=>{},
-}={}) {
-  if(typeof secret!=='string'||secret.length<32||
+}) {
+  if(!scope||typeof scope!=='object'||typeof secret!=='string'||secret.length<32||
      typeof reader!=='function'||typeof now!=='function')
     throw Error('invalid_work_merchant_cache_input');
   const key=createHash('sha256').update(secret,'utf8').digest('hex');
@@ -34,12 +41,14 @@ export async function readWorkMerchantSourceCached({
     onCache('hit');
     return cached.source;
   }
-  if(pending && pending.key===key) {
+  const pending=pendingByRequest.get(scope);
+  if(pending?.key===key && pending.generation===generation) {
     onCache('joined');
     return pending.promise;
   }
   onCache('miss');
   const currentGeneration=generation;
+  const sequence=++readSequence;
   const task=(async()=>{
     const upstream=await reader({secret});
     // Reject untrusted source BEFORE saving anything; project strips all PII.
@@ -47,14 +56,18 @@ export async function readWorkMerchantSourceCached({
     const source=Object.freeze({
       version:1,operation:'custom_order.merchant.list.result',
       ok:true,shop:SHOP,complete:true,records:verified.records,
+      ...(verified.notification_events_version===1?{notification_events_version:1}:{}),
     });
     const expiresAt=now()+WORK_MERCHANT_CACHE_MS;
-    // Do not let an invalidated/superseded fetch warm the cache.
-    if(pending?.promise===task && currentGeneration===generation)
-      cached={key,expiresAt,source};
+    // Other HTTP requests may reuse the settled projection only. Older
+    // completions cannot replace a newer result or undo a write invalidation.
+    if(currentGeneration===generation && sequence>(cached?.sequence??0))
+      cached={key,expiresAt,source,sequence};
     return source;
   })();
-  pending={key,promise:task};
+  pendingByRequest.set(scope,{key,generation:currentGeneration,promise:task});
   try{return await task;}
-  finally{if(pending?.promise===task)pending=null;}
+  finally{
+    if(pendingByRequest.get(scope)?.promise===task)pendingByRequest.delete(scope);
+  }
 }

@@ -1,5 +1,9 @@
 // Derive bounded, PII-free priorities from the authenticated Owner's existing
 // nine-field WORK request list. No network, writes, payments or inbox guessing.
+import {workPlanningDay} from '../../shared/work-hq-focus-queue.mjs';
+
+export {workPlanningDay};
+
 const ID=/^[A-Za-z0-9._:-]{8,128}$/;
 const DAY=/^\d{4}-\d{2}-\d{2}$/;
 function priorityFor(r,today,threshold){
@@ -56,4 +60,41 @@ export function summarizeWorkHomePriorities(records,{today=new Date().toISOStrin
    counts[priority.category]++;
  }
  return counts;
+}
+
+export function workRequestedDateState(row,today=workPlanningDay()){
+ const due=row.date_needed;
+ if(typeof due!=='string'||!DAY.test(due))return null;
+ const time=Date.parse(due+'T12:00:00Z');
+ if(!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==due)return null;
+ if(due<today)return 'past';
+ const day=Date.parse(today+'T12:00:00Z');
+ return time<=day+7*86400000?'upcoming':null;
+}
+export const WORK_REQUEST_FILTERS=[
+ ['all','All active requests'],['new','New requests'],['review','In review'],
+ ['quote','Needs quote'],['attention','Needs attention'],['upcoming','Next seven days'],
+];
+export function matchesWorkRequestFilter(row,filter,today){
+ switch(filter){
+  case 'new':return row.customer_status==='received';
+  case 'review':return row.customer_status==='reviewing';
+  case 'quote':return row.internal_status==='needs_quote';
+  case 'attention':return Boolean(workRequestedDateState(row,today))||row.customer_status==='on_hold';
+  case 'upcoming':return workRequestedDateState(row,today)==='upcoming';
+  default:return true;
+ }
+}
+export function sortWorkDashboardRequests(records,today){
+ const rank=row=>{
+  const date=workRequestedDateState(row,today);
+  if(date==='past')return 0;
+  if(date==='upcoming')return 1;
+  if(row.customer_status==='on_hold'||row.internal_status==='needs_quote')return 2;
+  return row.customer_status==='received'?3:4;
+ };
+ return [...records].sort((a,b)=>rank(a)-rank(b)||
+  (a.date_needed||'9999-12-31').localeCompare(b.date_needed||'9999-12-31')||
+  Date.parse(b.updated_at)-Date.parse(a.updated_at)||
+  a.submission_id.localeCompare(b.submission_id));
 }

@@ -1,9 +1,9 @@
 // WORK HQ private Contact Us detail reader — SOURCE ONLY / hard OFF.
 // The D1 row is private and is NEVER returned to My JILL or a storefront.
 // Exact Owner/D1 permission comes BEFORE any contact data lookup.
-import {createHash} from 'node:crypto';
 import {readWorkMerchantPermission} from './merchant-access.mjs';
 import {projectVerifiedContactThread} from '../../backend/work-contact-thread-read.mjs';
+import {hashWorkContactTicketRecord} from '../../backend/work-contact-ticket-seal.mjs';
 
 const SHOP='jill-work.myshopify.com';
 const ID=/^jill:contact:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
@@ -18,8 +18,13 @@ const result=(status,code,more={})=>Response.json({
 },{status,headers:HEADERS});
 const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const fail=()=>{throw Error('contact_detail_unverified');};
-const hash=json=>createHash('sha256').update(
- 'jill_work_contact_ticket_v1\n'+json,'utf8').digest('hex');
+function hasValidSeal(row){
+ // Guest tickets retain their original seal when claimed later. Tickets
+ // linked at intake must validate against their exact recorded owner.
+ return hashWorkContactTicketRecord(row.contact_json)===row.body_sha256||
+  (row.owner_customer_gid!==null&&
+   hashWorkContactTicketRecord(row.contact_json,row.owner_customer_gid)===row.body_sha256);
+}
 export function projectVerifiedWorkContactDetail({row,ticketId}={}){
  if(!ID.test(ticketId||'')||!obj(row)||row.shop!==SHOP||
     row.ticket_id!==ticketId||
@@ -32,7 +37,7 @@ export function projectVerifiedWorkContactDetail({row,ticketId}={}){
     !Number.isSafeInteger(row.updated_at_ms)||
     row.updated_at_ms<row.created_at_ms||
     !(row.owner_customer_gid===null||GID.test(row.owner_customer_gid||''))||
-    hash(row.contact_json)!==row.body_sha256)fail();
+    !hasValidSeal(row))fail();
  let contact;
  try{contact=JSON.parse(row.contact_json);}catch{fail();}
  if(!obj(contact)||contact.ticket_id!==ticketId||
@@ -98,13 +103,13 @@ export function projectVerifiedOwnerContactReplies({
  * authenticate?:{admin:(request:Request)=>Promise<any>},
  * db?:any,authorize?:typeof readWorkMerchantPermission,
  * statusControlsEnabled?:boolean,messageControlsEnabled?:boolean,
- * customerRepliesEnabled?:boolean
+ * customerRepliesEnabled?:boolean, requireMessagingEligibility?:boolean
  * }} [options]
  */
 export async function readWorkContactTicketDetail({
  request,ticketId,enabled=false,authenticate,db,
  statusControlsEnabled=false,messageControlsEnabled=false,
- customerRepliesEnabled=false,authorize=readWorkMerchantPermission,
+ customerRepliesEnabled=false,requireMessagingEligibility=false,authorize=readWorkMerchantPermission,
 }={}){
  if(enabled!==true)return result(503,'not_connected');
  if(request?.method!=='GET')return result(405,'method_not_allowed');
@@ -126,6 +131,8 @@ export async function readWorkContactTicketDetail({
   ).bind(SHOP,ticketId).first();
   if(row===null)return result(404,'not_found');
   const detail=projectVerifiedWorkContactDetail({row,ticketId});
+  const canPost=messageControlsEnabled===true&&detail.owner_customer_verified;
+  if(requireMessagingEligibility&&!canPost)return result(404,'not_found');
   let messages=[];
   // The private Owner view may show public messages only for a ticket
   // already claimed into an exact Shopify Customer Account.
@@ -156,7 +163,6 @@ export async function readWorkContactTicketDetail({
   }
   return result(200,'ready',{detail,messages,customerReplies,
    can_change_status:statusControlsEnabled===true,
-   can_post_message:messageControlsEnabled===true&&
-      GID.test(row.owner_customer_gid||'')});
+   can_post_message:canPost});
  }catch{return result(503,'source_unavailable');}
 }

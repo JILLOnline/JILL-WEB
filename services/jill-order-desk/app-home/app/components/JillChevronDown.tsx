@@ -1,4 +1,4 @@
-import "../styles/jill-chevron.css";
+import "../visuals/styles/shared/jill-chevron.css";
 
 export function JillChevronDown({className=""}:{className?:string}){
   return <svg className={"jill-ui__chevron"+(className?" "+className:"")}

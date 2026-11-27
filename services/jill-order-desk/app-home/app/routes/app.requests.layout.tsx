@@ -5,6 +5,7 @@
 import {useEffect} from "react";
 import {Outlet,useLoaderData,type LoaderFunctionArgs,
   type ShouldRevalidateFunctionArgs} from "react-router";
+import {loadUnifiedContactSource} from "../work-contact-source.server";
 import {loadVerifiedMerchantInbox} from "./app.requests-source.server";
 import {mayReuseWorkRequestsSnapshot} from
   "../../../requests-navigation-policy.mjs";
@@ -40,7 +41,9 @@ export async function loader(args:LoaderFunctionArgs){
   // No shortcut: the existing inbox loader authenticates Shopify online
   // Owner, authorizes against WORK D1 and reads only the signed 9-field QA
   // projection. The same server path serves new/direct browser sessions.
-  const response=await loadVerifiedMerchantInbox(args);
+  const [response,contactSource]=await Promise.all([
+    loadVerifiedMerchantInbox(args),args.params.submissionId?null:loadUnifiedContactSource(args),
+  ]);
   const data=await response.json() as VerifiedSnapshot;
   const headers=new Headers(response.headers);
   headers.set("cache-control","private, no-store, max-age=0");
@@ -63,7 +66,7 @@ export async function loader(args:LoaderFunctionArgs){
       records=[selected];
     }else records=[];
   }
-  return Response.json({...data,records,scope,verifiedAt:Date.now()},{
+  return Response.json({...data,records,scope,contactSource,verifiedAt:Date.now()},{
     status:response.status,headers,
   });
 }

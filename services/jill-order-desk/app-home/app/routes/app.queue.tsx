@@ -4,7 +4,7 @@ import {Link,useLoaderData,type LoaderFunctionArgs} from "react-router";
 import {loadVerifiedMerchantInbox} from "./app.requests-source.server";
 import {requestShortId,customerStatusLabel,internalStatusLabel} from "../../../inbox-display.mjs";
 import {planWorkHqFocusQueue,workStoreCalendarDate,filterWorkHqFocusQueue} from "../../../../../shared/work-hq-focus-queue.mjs";
-import "../styles/hq-queue.css";
+import "../visuals/styles/screens/hq-queue.css";
 type QueueRecord={submission_id:string;revision:number;customer_status:string;internal_status:string;date_needed:string;item_count:number;fulfillment:string;updated_at:string;group:string;urgency:string};
 type QueueModel={state:string;as_of_date:string|null;records:QueueRecord[];summary:null|{active:number;requested_within_7_days:number;requested_date_passed:number;groups:Record<string,number>}};
 export async function loader(args:LoaderFunctionArgs){

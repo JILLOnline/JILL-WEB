@@ -40,7 +40,8 @@ export function requestShortId(id){
 }
 export function dateLabel(value,{includeTime=false}={}){
   if(!value)return 'Not supplied';
-  const iso=includeTime?value:value+'T12:00:00.000Z';
+  const iso=includeTime||/^\d{4}-\d{2}-\d{2}T/.test(value)
+    ?value:value+'T12:00:00.000Z';
   const date=new Date(iso);
   if(!Number.isFinite(date.getTime()))return 'Not supplied';
   const formatted=new Intl.DateTimeFormat('en-US',{
@@ -77,4 +78,22 @@ export function selectInboxRecords(records,{query='',status='all',sort='recent'}
     return Date.parse(b.submitted_at)-Date.parse(a.submitted_at)||
       a.submission_id.localeCompare(b.submission_id);
   });
+}
+
+export function shortTimeLabel(value,timeZone='America/New_York'){
+  const time=new Date(value||'');
+  if(!Number.isFinite(time.getTime()))return 'Time unavailable';
+  return new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone}).format(time);
+}
+
+export function relativeRequestActivity(value,now){
+  const time=Date.parse(value);
+  const difference=time-now;
+  if(!Number.isFinite(difference))return 'Time unavailable';
+  const minute=Math.round(difference/60000);
+  const formatter=new Intl.RelativeTimeFormat('en-US',{numeric:'auto'});
+  if(Math.abs(minute)<60)return formatter.format(minute,'minute');
+  const hour=Math.round(difference/3600000);
+  if(Math.abs(hour)<24)return formatter.format(hour,'hour');
+  return formatter.format(Math.round(difference/86400000),'day');
 }

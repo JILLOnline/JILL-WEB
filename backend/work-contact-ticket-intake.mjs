@@ -1,11 +1,9 @@
-// WORK-only planned Contact Us intake. NOT routed or deployed.
-// The current storefront Shopify-native contact form remains unchanged.
-// Authenticates Shopify app-proxy SHOP, not the individual Customer.
-// Every accepted ticket is GUEST/unclaimed. A separate signed Shopify
-// Customer Account flow is required before My JILL ownership may exist.
+// WORK Contact intake. Only an explicit account submission with Shopify's
+// verified proxy identity can be linked at intake. Guests must claim separately.
 import {createHash} from 'node:crypto';
 import {verifyShopifyAppProxyRequest}
  from './shopify-work-app-proxy-auth.mjs';
+import {hashWorkContactTicketRecord} from './work-contact-ticket-seal.mjs';
 
 const SHOP='jill-work.myshopify.com';
 const ID=/^jill:contact:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
@@ -28,7 +26,8 @@ function validatedBody(x){
  const keys=['ticket_id','name','email','phone','reason','message',
    'preferred_contact','reviewed','claim_token'];
  if(keys.some(k=>!Object.hasOwn(x,k))||
-    Object.keys(x).some(k=>!keys.includes(k)&&k!=='details')||
+    Object.keys(x).some(k=>!keys.includes(k)&&k!=='details'&&k!=='account_expected')||
+    (Object.hasOwn(x,'account_expected')&&x.account_expected!==true)||
     !ID.test(x.ticket_id||'')||typeof x.name!=='string'||
     x.name.trim()!==x.name||x.name.length<1||x.name.length>120||
     typeof x.email!=='string'||x.email.length>254||
@@ -60,7 +59,17 @@ function validatedBody(x){
  return {ticket_id:x.ticket_id,name:x.name,email:x.email,
   phone:x.phone,reason:x.reason,message:x.message,
   preferred_contact:x.preferred_contact,reviewed:true,details,
-  claim_token:x.claim_token};
+  claim_token:x.claim_token,account_expected:x.account_expected===true};
+}
+
+const ACCOUNT_PROXY_FIELDS=new Set(['shop','timestamp','path_prefix','signature','logged_in_customer_id']);
+function signedContactOwner(request,signed){
+ const params=new URL(request.url).searchParams;
+ if([...params].length!==ACCOUNT_PROXY_FIELDS.size||
+    [...params.keys()].some(key=>!ACCOUNT_PROXY_FIELDS.has(key))||
+    params.getAll('logged_in_customer_id').length!==1||
+    !/^[1-9][0-9]{0,19}$/.test(signed.loggedInCustomerId||''))return null;
+ return 'gid://shopify/Customer/'+signed.loggedInCustomerId;
 }
 async function boundedJson(request){
  const declared=request.headers.get('content-length');
@@ -93,12 +102,11 @@ export async function handleWorkContactTicketIntake({
     typeof db?.prepare!=='function'||typeof rateLimit!=='function'||
     typeof now!=='function')
   return respond(503,'source_unavailable');
- let shop;
+ let signed;
  try{
-  const signed=verifyShopifyAppProxyRequest(request,{
+  signed=verifyShopifyAppProxyRequest(request,{
    appSecret:shopifyAppSecret,expectedShop:SHOP,now,
   });
-  shop=signed.shop;
   if(new URL(request.url).protocol!=='https:' ||
      !['','https://jill-work.myshopify.com'].includes(
        request.headers.get('origin')||'') ||
@@ -107,22 +115,21 @@ export async function handleWorkContactTicketIntake({
    return respond(400,'invalid_request');
  }catch{return respond(401,'unauthorized');}
  let permitted;
- try{permitted=await rateLimit({shop});}
+ try{permitted=await rateLimit({shop:signed.shop});}
  catch{return respond(503,'rate_limit_unavailable');}
  if(permitted!==true)return respond(429,'rate_limited');
  let record;
  try{record=validatedBody(await boundedJson(request));}
  catch{return respond(400,'invalid_request');}
  if(!record)return respond(400,'invalid_request');
+ const owner=record.account_expected?signedContactOwner(request,signed):null;
+ if(record.account_expected&&!owner)return respond(401,'account_sign_in_required');
  const time=now();
  if(!Number.isSafeInteger(time)||time<=0)return respond(503,'invalid_clock');
- // The server deliberately DOES NOT use Shopify's signed but unverified
- // logged_in_customer_id to bind this ticket to a Customer Account.
- const {claim_token,...storedRecord}=record;
+ const {claim_token,account_expected,...storedRecord}=record;
  const json=JSON.stringify(storedRecord);
  if(Buffer.byteLength(json,'utf8')>MAX)return respond(400,'invalid_request');
- const digest=createHash('sha256').update(
-  'jill_work_contact_ticket_v1\n'+json,'utf8').digest('hex');
+ const digest=hashWorkContactTicketRecord(json,owner);
  const claimHash=createHash('sha256').update(
   'jill_work_contact_claim_v1\n'+claim_token,'utf8').digest('hex');
  try{
@@ -130,18 +137,19 @@ export async function handleWorkContactTicketIntake({
    'INSERT OR IGNORE INTO jill_work_contact_tickets '+
    '(shop,ticket_id,source,body_sha256,claim_sha256,contact_json,state,revision,'+
    'created_at_ms,updated_at_ms,owner_customer_gid) '+
-   "VALUES (?,?,'shopify_contact_bridge',?,?,?,'received',1,?,?,NULL)"
-  ).bind(SHOP,record.ticket_id,digest,claimHash,json,time,time).run();
+   "VALUES (?,?,'shopify_contact_bridge',?,?,?,'received',1,?,?,?)"
+  ).bind(SHOP,record.ticket_id,digest,claimHash,json,time,time,owner).run();
   if(result?.success!==true)return respond(503,'source_unavailable');
   const stored=await db.prepare(
    'SELECT source,body_sha256,claim_sha256,owner_customer_gid,state '+
    'FROM jill_work_contact_tickets WHERE shop=? AND ticket_id=?'
   ).bind(SHOP,record.ticket_id).first();
   if(!stored||stored.source!=='shopify_contact_bridge'||
-     stored.body_sha256!==digest||stored.claim_sha256!==claimHash)
+     stored.body_sha256!==digest||stored.claim_sha256!==claimHash||
+     (owner&&stored.owner_customer_gid!==owner))
    return respond(409,'ticket_conflict');
   return respond(result?.meta?.changes===1?201:200,
     result?.meta?.changes===1?'received':'already_received',
-    {ticket_id:record.ticket_id});
+    {ticket_id:record.ticket_id,...(account_expected?{account_linked:true}:{})});
  }catch{return respond(503,'source_unavailable');}
 }

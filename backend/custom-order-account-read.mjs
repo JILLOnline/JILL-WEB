@@ -43,7 +43,8 @@ function publicOrderSummary(value) {
      !Array.isArray(value.items)||value.items.length>20||
      typeof value.date_needed!=='string'||
      (value.date_needed!==''&&!/^\d{4}-\d{2}-\d{2}$/.test(value.date_needed))||
-     !['','pickup','shipping'].includes(value.fulfillment))
+     !['','pickup','shipping'].includes(value.fulfillment)||
+     (value.request_type!==undefined&&!['event','custom_order'].includes(value.request_type)))
     throw Error('Invalid public Custom Order summary.');
   const items=value.items.map(item=>{
     if(!item||typeof item!=='object'||Array.isArray(item)||
@@ -53,7 +54,8 @@ function publicOrderSummary(value) {
       throw Error('Invalid public Custom Order item.');
     return {title:item.title,quantity:item.quantity};
   });
-  return {items,date_needed:value.date_needed,fulfillment:value.fulfillment};
+  return {items,date_needed:value.date_needed,fulfillment:value.fulfillment,
+    ...(value.request_type?{request_type:value.request_type}:{})};
 }
 
 export function onlyPublicCustomOrderProjection(orders) {
@@ -108,7 +110,7 @@ export function onlyPublicCustomOrderProjection(orders) {
 
 export async function handleWorkCustomOrderAccountRead(request,{
   shopifyAppSecret,googleGatewaySecret,googleQaEndpoint,
-  rateLimit,backendFetch=fetch,now=Date.now,
+  rateLimit,backendFetch=fetch,now=Date.now,conversationEnabled=false,
 }={}) {
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:HEADERS});
   if(request.method!=='POST')return failure(405,'method_not_allowed');
@@ -163,7 +165,10 @@ export async function handleWorkCustomOrderAccountRead(request,{
        result?.ok!==true)throw Error('Unverified Google account projection.');
     const orders=onlyPublicCustomOrderProjection(result.orders);
     return reply(200,{version:1,operation:'custom_order.account.list.result',
-      ok:true,orders});
+      ok:true,orders,
+      // Only this verified WORK Worker runtime may declare capability.
+      // Ignore untrusted Google payload flags and fail closed by default.
+      reply_enabled:conversationEnabled===true});
   } catch {
     // A backend failure must never show cached requests from another user.
     return failure(503,'account_status_unavailable');

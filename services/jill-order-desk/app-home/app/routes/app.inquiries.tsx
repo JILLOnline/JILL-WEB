@@ -4,7 +4,7 @@
 import {useMemo,useState} from "react";
 import {Link,useLoaderData,type LoaderFunctionArgs} from "react-router";
 import {loader as unifiedQueueLoader} from "./app.queue-unified";
-import "../styles/hq-inquiries.css";
+import "../visuals/styles/screens/hq-inquiries.css";
 
 type Entry={
  kind:"custom_order"|"contact";id:string;status:string;

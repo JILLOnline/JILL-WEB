@@ -1,6 +1,4 @@
-// JILL HQ WORK — isolated Contact Us inbox candidate. SOURCE ONLY.
-// The WORK feature flag is OFF in all currently released manifests; no D1
-// migration, Shopify-native form rerouting or My JILL contact read is live.
+// JILL HQ WORK Contact Us inbox. Owner access is checked before ticket reads.
 import {Link,useLoaderData,type LoaderFunctionArgs} from "react-router";
 import {workShopify} from "../shopify.server";
 import {authenticateWorkAdminOnce}
@@ -14,11 +12,11 @@ type ContactRow={
  customer_reply_enabled:false;customer_owner_verified:false;
 };
 type Data={state:string;code:string;kind:"contact";
- records?:ContactRow[];has_more?:boolean};
+ records?:ContactRow[];has_more?:boolean;messagingEnabled?:boolean};
 
 export async function loader({request,context}:LoaderFunctionArgs){
  const env=context.cloudflare.env;
- return readWorkContactTicketInbox({
+ const response=await readWorkContactTicketInbox({
   request,enabled:env.JILL_WORK_CONTACT_INBOX_ENABLED==="true",
   db:env.JILL_ORDER_DESK_WORK_DB,
   authenticate:{admin:()=>authenticateWorkAdminOnce({
@@ -26,6 +24,10 @@ export async function loader({request,context}:LoaderFunctionArgs){
    authenticate:()=>workShopify(env).authenticate.admin(request),
   })},
  });
+ const model=await response.json() as Data;
+ return Response.json({...model,messagingEnabled:response.ok&&
+  env.JILL_WORK_CONTACT_MESSAGES_ENABLED==="true"},
+  {status:response.status,headers:response.headers});
 }
 export default function WorkContactRequests(){
  const data=useLoaderData<typeof loader>() as Data;
@@ -35,13 +37,10 @@ export default function WorkContactRequests(){
   <s-section>
    <main aria-label="Verified Contact Us tickets">
     <h2>Contact Us inbox</h2>
-    <p>Customer questions and Custom Order Requests use separate verified
-       source records until the unified ticket bridge is certified.</p>
-    {!ready?<p role="status">
-       Contact Us ticket source is not connected or not authorized.
-       Shopify's existing Contact Us form remains available;
-       no ticket history or customer messages are assumed missing.
-     </p>:<>
+    {!ready?<p role="status">{data.code==="not_connected"?
+      "Contact Us tickets are disabled in this WORK release.":
+      data.code==="access_denied"?"Only an authorized WORK owner can open these tickets.":
+      "The Contact Us ticket source is temporarily unavailable."}</p>:<>
        <p role="status">
         {rows.length} verified Contact Us {rows.length===1?"ticket":"tickets"}
         {data.has_more?" · Additional records require paging":""}
@@ -61,8 +60,7 @@ export default function WorkContactRequests(){
           <td>{new Date(item.updated_at_ms).toLocaleString()}</td>
          </tr>)}</tbody>
         </table>}
-       <p>Replies, unread indicators and customer account ownership are
-          not yet authorized for Contact Us tickets.</p>
+       {data.messagingEnabled&&<p>Open a ticket to check whether you can reply in My JILL.</p>}
      </>}
    </main>
   </s-section>

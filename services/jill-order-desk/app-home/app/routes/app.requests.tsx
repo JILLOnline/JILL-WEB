@@ -1,17 +1,23 @@
-import {useEffect,useMemo,useRef,useState} from "react";
-import {Link,useFetcher,useRouteLoaderData} from "react-router";
+import {useEffect,useMemo,useRef,useState,type ReactNode} from "react";
+import {WorkContactPaging} from "../components/WorkContactPaging";
+import {Link,useFetcher,useRouteLoaderData,useSearchParams} from "react-router";
 import {archiveReason,filterArchivedRequests,partitionWorkRequests,WORK_ARCHIVE_FILTERS}
   from "../../../work-request-archive-model.mjs";
 import {
   customerStatusLabel,internalStatusLabel,requestShortId,dateLabel,
-  selectInboxRecords,inboxStats,INBOX_FILTERS,
+  selectInboxRecords,INBOX_FILTERS,
 } from "../../../inbox-display.mjs";
-import "../styles/inbox.css";
-import "../styles/request-detail.css";
+import {matchesWorkRequestFilter,sortWorkDashboardRequests,workPlanningDay,
+  WORK_REQUEST_FILTERS} from "../../../work-hq-home-priorities.mjs";
+import {useWorkRequestDetailSearch} from "../components/useWorkRequestDetailSearch";
+import "../visuals/styles/shared/inbox.css";
+import "../visuals/styles/shared/request-detail.css";
 import {WorkOrderDetailsContent} from "../components/WorkOriginalRequestDetails";
 import {WorkRequestQuickActions} from "../components/WorkRequestQuickActions";
+import {contactClaimLabel,contactReasonLabel,contactStatusLabel,contactTicketPath,
+  CONTACT_REQUEST_STATUSES,matchesContactSearch,matchesContactWorkFilter,WORK_REQUEST_TYPES,type ContactRow,type ContactSource} from "../work-contact-navigation";
 import {JillChevronDown} from "../components/JillChevronDown";
-import "../styles/request-actions.css";
+import "../visuals/styles/shared/request-actions.css";
 
 type InboxRecord={
   submission_id:string;
@@ -23,15 +29,13 @@ type InboxRecord={
   date_needed:string;
   fulfillment:string;
   item_count:number;
+  request_type?:"event";
 };
 type ArchiveModel={ok:boolean;code:string;enabled?:boolean;removed_ids?:string[]};
-type SearchModel={ok:boolean;code:string;tag?:string;matches?:string[];
-  scanned?:number;total?:number;next_cursor?:number|null;snapshot?:string};
-type SearchProgress={tag:string;query:string;matches:string[];scanned:number;
-  total:number;next_cursor:number|null;snapshot:string;error:string};
 type InboxModel={
   state:"ready"|"source_not_connected"|"source_unavailable"|"access_denied";
   requestsConnected:boolean;
+  contactSource?:ContactSource|null;
   records:InboxRecord[];
   readOnly:boolean;
   controlsEnabled?:boolean;
@@ -44,6 +48,52 @@ const STATUS_TONE:Record<string,string>={
   in_production:"working",ready_pickup:"ready",on_hold:"waiting",
   cancelled:"muted",completed:"ready",
 };
+function RequestSummaryCells({customer,id,type,description,status,tone,stage,needed,submitted,removed}:{
+  customer:ReactNode;id:string;type:string;description?:string;status:string;tone:string;
+  stage?:ReactNode;needed?:string;submitted:string;removed?:boolean;
+}){
+  return <>
+    <span className="jill-inbox__cell jill-inbox__cell--customer" data-label="Customer">{customer}</span>
+    <span className="jill-inbox__cell jill-inbox__cell--request" data-label="Request">
+      <span className="jill-inbox__request-id">#{requestShortId(id)}</span>
+      <span className="jill-workspace__badge" data-status={type==="Contact Us"?"contact":"request-type"}>{type}</span>
+      {description&&<small className="jill-inbox__cell-muted">{description}</small>}
+    </span>
+    <span className="jill-inbox__cell jill-inbox__cell--status" data-label="Status">
+      <span className={"jill-inbox__status jill-inbox__status--"+tone}>
+        <span className="jill-inbox__status-dot" aria-hidden="true"/>{status}
+      </span>
+      {removed&&<span className="jill-inbox__archive-stamp">Removed</span>}
+    </span>
+    <span className="jill-inbox__cell jill-inbox__cell--stage" data-label="Stage">
+      {stage??<span className="jill-inbox__cell-muted">—</span>}
+    </span>
+    <span className="jill-inbox__cell jill-inbox__cell--needed" data-label="Needed by">
+      {needed?<span title={needed}>{dateLabel(needed)}</span>:<span className="jill-inbox__cell-muted">—</span>}
+    </span>
+    <span className="jill-inbox__cell jill-inbox__cell--submitted" data-label="Submitted">
+      <time dateTime={submitted} title={dateLabel(submitted,{includeTime:true})}>{dateLabel(submitted)}</time>
+    </span>
+  </>;
+}
+
+function ContactRequestCard({item}:{item:ContactRow}){
+  const tone=STATUS_TONE[item.status]??(item.status==="resolved"?"ready":"waiting");
+  return <article className={"jill-inbox__card jill-inbox__card--"+tone}>
+    <div className="jill-inbox__row">
+      <Link className="jill-inbox__row-trigger" to={contactTicketPath(item.ticket_id,"requests")}
+        aria-label={"Open Contact Us ticket #"+requestShortId(item.ticket_id)}>
+        <RequestSummaryCells customer={contactClaimLabel(item)} id={item.ticket_id} type="Contact Us"
+          description={contactReasonLabel(item.reason)} status={contactStatusLabel(item.status)}
+          tone={tone} submitted={new Date(item.created_at_ms).toISOString()}/>
+      </Link>
+      <div className="jill-inbox__cell jill-inbox__cell--actions" data-label="Actions">
+        {item.customer_reply_enabled&&<Link className="jill-button jill-button--quiet"
+          to={contactTicketPath(item.ticket_id,"messages")}>Open in Messages</Link>}
+      </div>
+    </div>
+  </article>;
+}
 function ArchiveControl({item,removed,enabled,onSaved}:{
   item:InboxRecord;removed:boolean;enabled:boolean;onSaved:()=>void;
 }) {
@@ -130,7 +180,6 @@ function RequestCard({item,controlsEnabled,archiveEnabled,removed,onArchiveChang
         behavior:reduced?"auto":"smooth"});
     });
   };
-  const fullSubmitted=dateLabel(item.submitted_at,{includeTime:true});
   return <article ref={cardNode}
     className={"jill-inbox__card jill-inbox__card--"+statusTone+
       (detailsOpen?" jill-inbox__card--expanded":"")}>
@@ -141,36 +190,15 @@ function RequestCard({item,controlsEnabled,archiveEnabled,removed,onArchiveChang
         aria-label={(detailsOpen?"Hide":"Show")+" order details for request #"+
           requestShortId(item.submission_id)}
         onClick={toggleDetails}>
-      <span className="jill-inbox__cell jill-inbox__cell--customer" data-label="Customer">
-        {customerName
+      <RequestSummaryCells id={item.submission_id}
+        type={item.request_type==="event"?"Event":"Custom Order"}
+        customer={customerName
           ?<span className="jill-inbox__customer-name" title={customerName}>{customerName}</span>
           :<span className="jill-inbox__customer-unverified">Name unavailable</span>}
-      </span>
-      <span className="jill-inbox__cell jill-inbox__cell--request" data-label="Request">
-        <span className="jill-inbox__request-id">
-          #{requestShortId(item.submission_id)}
-        </span>
-      </span>
-      <span className="jill-inbox__cell jill-inbox__cell--status" data-label="Status">
-        <span className={"jill-inbox__status jill-inbox__status--"+statusTone}>
-          <span className="jill-inbox__status-dot" aria-hidden="true"/>
-          {customerStatusLabel(item.customer_status)}
-        </span>
-        {removed?<span className="jill-inbox__archive-stamp">Removed</span>:null}
-      </span>
-      <span className="jill-inbox__cell jill-inbox__cell--stage" data-label="Stage">
-        {item.internal_status!=="none"
-          ?<span className="jill-inbox__internal">{internalStatusLabel(item.internal_status)}</span>
-          :<span className="jill-inbox__cell-muted">—</span>}
-      </span>
-      <span className="jill-inbox__cell jill-inbox__cell--needed" data-label="Needed by">
-        <span title={item.date_needed||"Not supplied"}>{dateLabel(item.date_needed)}</span>
-      </span>
-      <span className="jill-inbox__cell jill-inbox__cell--submitted" data-label="Submitted">
-        <time dateTime={item.submitted_at} title={fullSubmitted}>
-          {dateLabel(item.submitted_at)}
-        </time>
-      </span>
+        status={customerStatusLabel(item.customer_status)} tone={statusTone} removed={removed}
+        stage={item.internal_status!=="none"?
+          <span className="jill-inbox__internal">{internalStatusLabel(item.internal_status)}</span>:null}
+        needed={item.date_needed} submitted={item.submitted_at}/>
       </button>
       <div className="jill-inbox__cell jill-inbox__cell--actions" data-label="Actions">
         <WorkRequestQuickActions record={item} enabled={controlsEnabled}
@@ -211,13 +239,26 @@ function RequestCard({item,controlsEnabled,archiveEnabled,removed,onArchiveChang
 
 export default function WorkMerchantInbox() {
   const data=useRouteLoaderData("routes/app.requests.layout") as InboxModel;
+  const [params,setParams]=useSearchParams();
+  const contact=data.contactSource;
+  const type=WORK_REQUEST_TYPES.some(([id])=>id===params.get("type"))?params.get("type"):"all";
+  const requestedFocus=params.get("focus");
+  const focus=WORK_REQUEST_FILTERS.some(([id])=>id===requestedFocus)?requestedFocus!:"all";
+  const today=workPlanningDay();
+  const clearFocus=()=>{
+    if(!params.has("focus"))return;
+    setParams(previous=>{
+      const next=new URLSearchParams(previous);
+      next.delete("focus");
+      return next;
+    },{replace:true});
+  };
   const [query,setQuery]=useState("");
   const [view,setView]=useState<"active"|"archive"|"all">("active");
   const [status,setStatus]=useState("all");
   const [sort,setSort]=useState("recent");
   const archiveFetch=useFetcher<ArchiveModel>();
-  const detailSearch=useFetcher<SearchModel>();
-  const [search,setSearch]=useState<SearchProgress|null>(null);
+  const {search,searching,startSearch,loadMore,clearSearch}=useWorkRequestDetailSearch(data.records.length);
   const [archiveRefresh,setArchiveRefresh]=useState(0);
   // Soft-removal overlay is a separate, gated Owner+D1 read. If the feature
   // is off, status-based archives still work; no removed orders are guessed.
@@ -232,74 +273,58 @@ export default function WorkMerchantInbox() {
   const removedSet=useMemo(()=>new Set(removedIds),[removedIds]);
   const grouped=useMemo(()=>partitionWorkRequests(data.records,{removedIds}),
     [data.records,removedIds]);
-  const stats=useMemo(()=>inboxStats(grouped.active),[grouped.active]);
   const selected=useMemo(()=>{
-    if(view==="active")return grouped.active;
+    if(view==="active")return (grouped.active as readonly InboxRecord[])
+      .filter(row=>matchesWorkRequestFilter(row,focus,today));
     if(view==="archive")return grouped.archive;
     return data.records;
-  },[view,grouped,data.records]);
+  },[view,grouped,data.records,focus,today]);
   const visible=useMemo(()=>{
     const pool=view==="archive"
       ?filterArchivedRequests(selected,status,removedIds):selected;
     const allowed=view==="archive"?"all":status;
     const matching=selectInboxRecords(pool,{query:"",status:allowed,sort});
+    const ordered=sort==="priority"?sortWorkDashboardRequests(matching,today):matching;
     const textQuery=query.trim().toLowerCase();
-    if(!textQuery)return matching;
+    if(!textQuery)return ordered;
     const local=selectInboxRecords(pool,{query,status:allowed,sort});
     const matched=new Set(local.map(r=>r.submission_id));
     if(search?.query===query.trim())
       for(const id of search.matches)matched.add(id);
-    return matching.filter(row=>matched.has(row.submission_id));
-  },[selected,view,status,sort,query,search,removedIds]);
+    return ordered.filter(row=>matched.has(row.submission_id));
+  },[selected,view,status,sort,query,search,removedIds,today]);
+  const contacts=contact?.records??[];
+  const selectedContacts=contacts.filter(row=>
+    (view==="all"||(view==="archive")===(row.status==="resolved"))&&
+    (view!=="active"||matchesContactWorkFilter(row,focus)));
+  const typeOrders=(item:InboxRecord)=>type==="all"||type===(item.request_type??"custom_order");
+  const visibleOrders=visible.filter(typeOrders);
+  const matchingContacts=(type==="all"||type==="contact")?selectedContacts.filter(row=>
+    (status==="all"||row.status===status)&&matchesContactSearch(row,query)):[];
+  const results=[
+    ...visibleOrders.map(item=>({kind:"request" as const,item,created:Date.parse(item.submitted_at)})),
+    ...matchingContacts.map(item=>({kind:"contact" as const,item,created:item.created_at_ms})),
+  ];
+  if(matchingContacts.length&&(sort==="recent"||sort==="oldest"))
+    results.sort((a,b)=>(sort==="oldest"?1:-1)*(a.created-b.created));
+  const total=selected.filter(typeOrders).length+(type==="all"||type==="contact"?selectedContacts.length:0);
   const startFullSearch=()=>{
-    const term=query.trim();
-    if(term.length<2)return;
-    const tag=crypto.randomUUID();
-    setView("all");setStatus("all");
-    setSearch({tag,query:term,matches:[],scanned:0,total:data.records.length,
-      next_cursor:0,snapshot:"",error:""});
-    detailSearch.submit({q:term,cursor:"0",snapshot:"",tag},
-      {method:"post",action:"/app/requests/search"});
+    if(query.trim().length<2||searching)return;
+    clearFocus();setView("all");setStatus("all");
+    startSearch(query);
   };
-  const loadMore=()=>{
-    if(!search||search.next_cursor===null||detailSearch.state!=="idle")return;
-    detailSearch.submit({q:search.query,cursor:String(search.next_cursor),
-      snapshot:search.snapshot,tag:search.tag},
-      {method:"post",action:"/app/requests/search"});
-  };
-  useEffect(()=>{
-    const result=detailSearch.data;
-    if(!result)return;
-    setSearch(current=>{
-      if(!current||(result.tag&&result.tag!==current.tag))return current;
-      // Pre-auth errors deliberately have no request tag; still show a clear
-      // failure rather than leaving the Owner with an endless search spinner.
-      if(!result.ok)return {...current,error:
-        "Search could not be verified. Refresh before searching again.",
-        next_cursor:null};
-      return {...current,error:"",scanned:current.scanned+(result.scanned??0),
-        total:result.total??current.total,
-        matches:[...new Set([...current.matches,...(result.matches??[])])],
-        next_cursor:result.next_cursor??null,
-        snapshot:result.snapshot??current.snapshot};
-    });
-  },[detailSearch.data]);
-  const searching=detailSearch.state!=="idle";
   const accessLabel=data.state==="access_denied"?"REQUEST PERMISSIONS":
     data.state==="ready"&&data.verifiedRole==="order_manager"?"SELLER":
     data.state==="ready"?"MANAGEMENT":"ACCESS UNVERIFIED";
-  return <s-page heading="JILL HQ — WORK / Custom Orders" inlineSize="large">
+  return <s-page heading={contact?"JILL HQ — WORK / Requests":"JILL HQ — WORK / Custom Orders"} inlineSize="large">
     <s-section>
-      <main className="jill-inbox" aria-label="JILL HQ Custom Orders">
+      <main className="jill-inbox" aria-label="JILL HQ Requests">
         <div className="jill-inbox__nav">
           <Link to="/app" className="jill-inbox__back">← Home</Link>
           <span className="jill-inbox__access-badge">
             {accessLabel}
           </span>
         </div>
-        <header className="jill-inbox__intro">
-          <h2>REQUESTS</h2>
-        </header>
         {data.state==="source_not_connected"
           ? <s-banner tone="warning">
               The canonical WORK Google QA merchant feed is not connected.
@@ -313,31 +338,24 @@ export default function WorkMerchantInbox() {
               ? <s-banner tone="critical">
                   Merchant inbox access is not authorized for this account.
                 </s-banner>
-              : <>
-                  <div className="jill-inbox__stats" aria-label="Inbox overview">
-                    <div className="jill-inbox__metric">
-                      <span>Active requests</span><strong>{grouped.active.length}</strong>
-                    </div>
-                    <div className="jill-inbox__metric">
-                      <span>Archived</span><strong>{grouped.archive.length}</strong>
-                    </div>
-                    <div className="jill-inbox__metric">
-                      <span>In review</span><strong>{stats.reviewing}</strong>
-                    </div>
-                    <div className="jill-inbox__metric">
-                      <span>Needs a quote</span><strong>{stats.needsQuote}</strong>
-                    </div>
-                  </div>
+              : null}
+        {contact&&contact.state!=="verified"&&<s-banner tone="warning">
+          Contact Us tickets are temporarily unavailable.
+        </s-banner>}
+        {(data.state==="ready"||contact?.state==="verified")&&<>
                   <nav className="jill-inbox__views" aria-label="Request folders">
                     {(["active","archive","all"] as const).map(folder=>
                       <button type="button" key={folder}
                         aria-pressed={view===folder}
-                        onClick={()=>{setView(folder);setStatus("all");}}>
+                        onClick={()=>{clearFocus();setView(folder);setStatus("all");}}>
                         {folder==="active"?"Active":folder==="archive"?"Archive":"All requests"}
-                        <span>{folder==="active"?grouped.active.length:
-                          folder==="archive"?grouped.archive.length:data.records.length}</span>
+
                       </button>)}
                   </nav>
+                  {view==="active"&&focus!=="all"&&<p className="jill-inbox__archive-note">
+                    {WORK_REQUEST_FILTERS.find(([id])=>id===focus)?.[1]}{" "}
+                    <button type="button" onClick={clearFocus}>Clear dashboard filter</button>
+                  </p>}
                   {view==="archive"?
                     <p className="jill-inbox__archive-note">
                       Cancelled and completed requests stay here automatically.
@@ -346,26 +364,45 @@ export default function WorkMerchantInbox() {
                         :" Recoverable removal is held until the secure WORK archive is enabled."}
                     </p>:null}
                   <div className="jill-inbox__toolbar" aria-label="Filter requests">
+                    {contact&&<label>Request type
+                      <span className="jill-ui__select">
+                        <select value={type??"all"} onChange={event=>{
+                          const value=event.target.value;
+                          setStatus("all");clearSearch();
+                          setParams(previous=>{
+                            const next=new URLSearchParams(previous);
+                            if(value==="all")next.delete("type");else next.set("type",value);
+                            next.delete("focus");
+                            return next;
+                          });
+                        }}>
+                          {WORK_REQUEST_TYPES.map(([value,label])=><option key={value} value={value}>{label}</option>)}
+                        </select>
+                        <JillChevronDown/>
+                      </span>
+                    </label>}
                     <div className="jill-inbox__search">
                       <label htmlFor="jill-request-search">Search requests</label>
                       <form className="jill-inbox__search-form" onSubmit={event=>{
-                        event.preventDefault();startFullSearch();
+                        event.preventDefault();if(type!=="contact")startFullSearch();
                       }}>
                         <input id="jill-request-search" type="search" value={query}
-                          onChange={event=>{setQuery(event.target.value);setSearch(null);}}
-                          placeholder="Customer, item, theme, date, ID, personalization…"
+                          onChange={event=>{setQuery(event.target.value);clearSearch();}}
+                          placeholder={type==="contact"?"Ticket ID, reason or claim status":"Name, item or request number"}
                           maxLength={80} autoComplete="off"
                           aria-label="Search requests and order details"/>
-                        <button type="submit" disabled={query.trim().length<2||searching}>
+                        {type!=="contact"&&<button type="submit" disabled={query.trim().length<2||searching}>
                           {searching?"Searching…":"Search details"}
-                        </button>
+                        </button>}
                       </form>
                     </div>
                     <label>
                       Status
                       <span className="jill-ui__select">
                       <select value={status} onChange={event=>setStatus(event.target.value)}>
-                        {(view==="archive"?WORK_ARCHIVE_FILTERS:INBOX_FILTERS)
+                        {(type==="contact"?
+                          [["all","All statuses"],...CONTACT_REQUEST_STATUSES]:
+                          view==="archive"?WORK_ARCHIVE_FILTERS:INBOX_FILTERS)
                           .filter(([value])=>view==="archive"||
                             view==="all"||!["cancelled","completed"].includes(value))
                           .map(([value,label])=>
@@ -378,6 +415,7 @@ export default function WorkMerchantInbox() {
                       Sort
                       <span className="jill-ui__select">
                       <select value={sort} onChange={event=>setSort(event.target.value)}>
+                        <option value="priority">Needs attention first</option>
                         <option value="recent">Newest first</option>
                         <option value="oldest">Oldest first</option>
                         <option value="needed">Needed date</option>
@@ -393,17 +431,16 @@ export default function WorkMerchantInbox() {
                           {" "}verified requests · {search.matches.length} detail matches.
                           Only verified results are shown.</span>}
                       {!search.error&&search.next_cursor!==null&&
-                        detailSearch.state==="idle"?
+                        !searching?
                         <button type="button" onClick={loadMore}>Search next 6 requests</button>:null}
                       {searching?<span>Checking signed request details…</span>:null}
                     </div>:null}
                   <div className="jill-inbox__results-head">
-                    <h3>{view==="archive"?"Archive":view==="active"?"Active requests":"All requests"}</h3>
                     <p role="status" aria-live="polite">
-                      Showing {visible.length} of {selected.length}
+                      Showing {results.length} of {total}
                     </p>
                   </div>
-                  {visible.length
+                  {results.length
                     ? <div className="jill-inbox__table" aria-label="Request rows">
                         <div className="jill-inbox__columns" aria-hidden="true">
                           <span>Customer</span><span>Request</span>
@@ -412,7 +449,8 @@ export default function WorkMerchantInbox() {
                           <span>Actions</span><span aria-hidden="true"/>
                         </div>
                         <div className="jill-inbox__cards">
-                          {visible.map((item:InboxRecord)=>
+                          {results.map(({kind,item})=>kind==="contact"?
+                            <ContactRequestCard key={item.ticket_id} item={item}/>:
                             <RequestCard key={item.submission_id} item={item}
                               controlsEnabled={data.controlsEnabled===true}
                               archiveEnabled={archiveReady}
@@ -421,7 +459,7 @@ export default function WorkMerchantInbox() {
                         </div>
                       </div>
                     : <div className="jill-inbox__empty" role="status">
-                        {data.records.length===0
+                        {data.records.length+contacts.length===0
                           ? "No requests were returned by the verified source."
                           : view==="archive"&&grouped.archive.length===0
                             ? "No archived requests yet. Cancelled and completed orders will appear here."
@@ -429,6 +467,7 @@ export default function WorkMerchantInbox() {
                               ? "No matches in the scanned requests yet. Search the next batch to continue."
                               : "No requests match these filters. Try a different search or status."}
                       </div>}
+                  {(type==="all"||type==="contact")&&<WorkContactPaging source={contact}/>}
                 </>}
 
       </main>
