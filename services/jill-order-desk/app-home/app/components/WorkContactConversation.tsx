@@ -3,6 +3,7 @@ import {dateLabel,requestShortId} from "../../../inbox-display.mjs";
 import {contactReasonLabel,contactStatusLabel,contactTicketPath,type ContactTicket,type ContactDetail}
   from "../work-contact-navigation";
 import {WorkMessageTimeline} from "./WorkMessageTimeline";
+import {WorkMessageOrganization} from "./WorkMessageOrganization";
 import {WorkContactReply} from "./WorkContactReply";
 
 export function WorkContactConversation({data,ticket}:{data:ContactTicket;ticket:ContactDetail}){
@@ -24,7 +25,15 @@ export function WorkContactConversation({data,ticket}:{data:ContactTicket;ticket
         {revalidator.state==="idle"?"Refresh conversation":"Verifying…"}
       </button>
     </div>
-    <WorkMessageTimeline items={items} name={ticket.name}/>
+    {data.messageOrganization?.state==="ready"?
+      <WorkMessageOrganization key={ticket.ticket_id} items={items} name={ticket.name}
+        kind="contact" submissionId={ticket.ticket_id} threadRevision={ticket.revision}
+        states={data.messageOrganization.states} onChanged={()=>revalidator.revalidate()}/>:
+      <>
+        {data.messageOrganization?.state==="unavailable"&&
+          <p role="status">Message folders could not be loaded. Showing the verified conversation.</p>}
+        <WorkMessageTimeline items={items} name={ticket.name}/>
+      </>}
     <WorkContactReply key={ticket.ticket_id} data={data} ticket={ticket}/>
   </>;
 }
