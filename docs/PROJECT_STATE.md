@@ -151,8 +151,18 @@ existing bulk journal workflow. [WORK Rewards commissioning](WORK_HQ_REWARDS_COM
 pins the integrated HQ activity and member candidate, proposal 0017 and
 a wallet-only Apps Script bundle based on the running v13 watchdog source.
 Focused SQLite, signed transport fixtures and mounted Chromium at 390/1440
-passed. WORK still serves version 70. Commissioning needs scoped approval
-and Owner Google project access for the current numeric rollback version.
+passed. WORK still serves version 70. Approved D1 proposal 0017 is ledger
+entry 13. Inactive version 71 `d6f2298a-b114-465b-9fcc-4503e56881cb`
+preserves the 30 version-70 bindings and adds the endpoint and disabled
+Rewards gates. Shared-secret provisioning and Apps Script update await
+authenticated Owner Google access and readback of the rollback version.
+
+[Campaign development candidate](https://github.com/JILLOnline/JILL-WEB/commit/678c25f81d01aa2afb94425ef27f05679e6cb140)
+adds versioned campaign drafts, duplication, UTC schedule and calendar,
+tag rule and budget preview. It integrates the existing shared folder,
+individual Contact message organization and cross-page conversation changes.
+Typecheck, build, SQLite and campaign browser fixtures passed. Proposals
+0018–0020 remain separate from the uploaded Rewards candidate.
 The [signed wallet integration and reversal source](https://github.com/JILLOnline/JILL-WEB/commit/9d13f652a085cf433c4cdcfe85123368f3b685fb)
 adds applied receipts and balance-at-apply history. [Bulk execution and
 canonical balance read](https://github.com/JILLOnline/JILL-WEB/commit/bfe2754fee06e0b5ecbc6b1a937f5919a5ac1cd9)

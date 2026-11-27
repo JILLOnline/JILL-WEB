@@ -23,7 +23,21 @@ from that source, changing only the engine bundle and preserving the existing
 promotions bundle. Google project access is required to verify the numeric
 rollback version and upload the candidate.
 
-## Database
+## Provider readback
+
+On 2026-11-27, WORK D1 applied only 0017 as ledger entry 13. Both tables and
+all four immutability triggers are present. Foreign-key check returned no
+violations, and both tables are empty. Pre-migration bookmark
+`00000175-00000000-00005130-2ef3d8a6789458a88f2d51187e7b5b7f`.
+
+Cloudflare version 71 `d6f2298a-b114-465b-9fcc-4503e56881cb` is inactive.
+Provider readback matched all 30 version-70 bindings, the runtime and
+handlers. Its three added bindings are the pinned wallet endpoint and
+both Rewards gates set to false. Version 70 remains at 100% in deployment
+`1ba2e94e-5562-41e5-9843-bfdc9a5d9d63`. Shared-secret provisioning and
+the Apps Script update await authenticated Owner project access.
+
+## Database procedure used
 
 Stage only `services/jill-order-desk/reward-proposals/0017_work_reward_adjustment_journal.sql`.
 Its SHA-256 is `e71c4ab6fda04bce7e2b8ff83626736462e644a883a8c3dd17db33a817b5afe4`.
@@ -63,7 +77,8 @@ runtime rollback.
    for Wrangler and remove it after upload. Leave
    `JILL_WORK_REWARD_ADJUSTMENTS_ENABLED` false. No secrets belong in Git,
    release evidence, or chat.
-3. Upload the pinned HQ artifact from app-home with
+3. With private Google access available, prepare the secret-bound inactive
+   successor by uploading the same pinned HQ artifact from app-home with
    `wrangler versions upload --config dist/server/wrangler.json --secrets-file "$REWARDS_SECRET_FILE"`.
    Verify both Rewards gates are false, the pinned endpoint is present, all
    existing version-70 bindings and handlers are preserved, and version 70
