@@ -1,3 +1,5 @@
+import {workRewardCampaignEnabled} from "../../../work-reward-campaigns.mjs";
+import {readBoundedCommand} from "../rewards-command.server";
 import {useEffect,useRef,useState} from "react";
 import {Form,Link,useFetcher,useLoaderData,type ActionFunctionArgs,type LoaderFunctionArgs} from "react-router";
 import {workShopify} from "../shopify.server";
@@ -17,7 +19,7 @@ type Command={member_id:string;operation_id:string;expected_revision:number;delt
 type Result={code:string;receipt?:Entry};
 type DirectoryMember={id:string;displayName:string;balance:number|null};
 type Directory={members:DirectoryMember[];next:string|null;query:string;cursor:string|null};
-type Page={code:string;view?:string;filter?:string;truncated?:boolean;directory?:Directory;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
+type Page={code:string;campaignDrafts?:boolean;view?:string;filter?:string;truncated?:boolean;directory?:Directory;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
   applying?:boolean;latest_revision?:number;can_write?:boolean;current_balance?:number|null};
 type WalletEnv={JILL_WORK_HQ_REWARD_APPLY_ENABLED?:string;JILL_WORK_REWARD_WALLET_ENDPOINT?:string;
   JILL_WORK_REWARD_ADJUSTMENT_SECRET?:string};
@@ -87,9 +89,10 @@ export async function loader({request,context}:LoaderFunctionArgs){
     const activity=await readWorkRewardActivity({db,session,enabled:true,filter});
     return json({...activity,view:"activity",filter});
   }
+  const campaignDrafts=workRewardCampaignEnabled(env);
   const id=params.get("member");
   if(!id){
-    try{return json({code:"lookup",can_write,applying,directory:await loadDirectory(admin,params)});}
+    try{return json({code:"lookup",can_write,applying,campaignDrafts,directory:await loadDirectory(admin,params)});}
     catch(error){return json({code:error instanceof Error&&error.message==="invalid_search"?
       "invalid_search":"source_unavailable"});}
   }
@@ -106,23 +109,6 @@ export async function loader({request,context}:LoaderFunctionArgs){
   }catch{return json({code:"source_unavailable"});}
 }
 
-async function readBoundedCommand(request:Request){
-  if(request.headers.get("content-type")?.split(";")[0]!=="application/json")throw Error("invalid");
-  const reader=request.body?.getReader();
-  if(!reader)throw Error("invalid");
-  const decoder=new TextDecoder("utf-8",{fatal:true});
-  let size=0,text="";
-  try{
-    for(;;){
-      const {done,value}=await reader.read();
-      if(done)break;
-      size+=value.byteLength;
-      if(size>8192){await reader.cancel();throw Error("invalid");}
-      text+=decoder.decode(value,{stream:true});
-    }
-    return JSON.parse(text+decoder.decode());
-  }finally{reader.releaseLock();}
-}
 export async function action({request,context}:ActionFunctionArgs){
   const env=context.cloudflare.env;
   if(!workRewardJournalEnabled(env))return json({code:"not_enabled"});
@@ -217,6 +203,7 @@ export default function WorkRewards(){
       <nav aria-label="Rewards">
         <Link to="/app/rewards">Members</Link>{" · "}
         <Link to="/app/rewards?view=activity">Adjustment activity</Link>
+        {data.campaignDrafts&&<>{" · "}<Link to="/app/rewards/campaigns">Campaigns</Link></>}
       </nav>
       {data.view==="activity"&&<section aria-labelledby="rewards-activity">
         <h2 id="rewards-activity">Adjustment activity</h2>
