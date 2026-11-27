@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {
   executeWorkRewardAdjustment,parseWorkShopifyPointsBalance,previewWorkRewardMembers,
-  readWorkRewardAdjustmentHistory,recordWorkRewardAdjustment,runWorkRewardAdjustmentBatch,
+  readWorkRewardActivity,readWorkRewardAdjustmentHistory,recordWorkRewardAdjustment,runWorkRewardAdjustmentBatch,
 } from '../services/jill-order-desk/work-reward-adjustment-journal.mjs';
 
 const sqlite=new DatabaseSync(':memory:');
@@ -117,4 +117,15 @@ assert.deepEqual(walletBatch.results.map(row=>row.code),['applied','access_denie
 const walletReplay=await runWorkRewardAdjustmentBatch({...actor,operationIds:[grantBatch[0].operation_id],
   applyWallet:async()=>{throw Error('wallet should not be called twice');}});
 assert.equal(walletReplay.results[0].code,'already_applied');
+const activity=await readWorkRewardActivity(actor);
+assert.equal(activity.code,'activity_ready');
+assert.equal(activity.entries.length,50);
+assert.equal(activity.truncated,true);
+const appliedActivity=await readWorkRewardActivity({...actor,filter:'applied'});
+assert.ok(appliedActivity.entries.some(row=>row.operation_id===grantBatch[0].operation_id&&row.balance_after===5));
+assert.ok(appliedActivity.entries.every(row=>row.applied_at));
+const pendingActivity=await readWorkRewardActivity({...actor,filter:'pending'});
+assert.ok(pendingActivity.entries.some(row=>row.operation_id===reversal.operation_id));
+assert.ok(pendingActivity.entries.every(row=>!row.applied_at));
+assert.equal((await readWorkRewardActivity({...actor,authorize:async()=>({allowed:true,role:'staff',staffId:'55'})})).code,'access_denied');
 console.log('PASS WORK Rewards adjustment journal: owner gate, member proof, CAS, replay after lost acknowledgment, immutability and cursor history.');

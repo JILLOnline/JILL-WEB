@@ -167,6 +167,28 @@ export async function readWorkRewardAdjustmentHistory({
   }
 }
 
+/** Recent HQ adjustments. Purchase activity and other wallet events stay in the wallet. */
+export async function readWorkRewardActivity({
+  db,session,enabled=false,authorize=readWorkMerchantPermission,filter='all',
+}){
+  if(enabled!==true)return output('not_enabled');
+  if(!['all','pending','applied'].includes(filter))return output('invalid_history');
+  try{
+    if(!await owner({db,session,enabled,authorize},'rewards.journal.read'))return output('access_denied');
+    const appliedFilter=filter==='all'?'':filter==='applied'?
+      ' AND a.operation_id IS NOT NULL':' AND a.operation_id IS NULL';
+    const data=await db.prepare('SELECT j.member_id,j.operation_id,j.delta,j.reason,j.created_at_ms,j.reverses,'+
+      'a.balance_after,a.applied_at FROM jill_work_reward_adjustments j '+
+      'LEFT JOIN jill_work_reward_adjustment_applications a ON a.shop=j.shop AND a.operation_id=j.operation_id '+
+      'WHERE j.shop=?'+appliedFilter+' ORDER BY j.created_at_ms DESC,j.operation_id DESC LIMIT 51')
+      .bind(SHOP).all();
+    if(data?.success!==true||!Array.isArray(data.results))return output('source_unavailable');
+    return output('activity_ready',{entries:data.results.slice(0,50),truncated:data.results.length>50});
+  }catch{
+    return output('source_unavailable');
+  }
+}
+
 /** Send an exact stored journal entry to the canonical wallet once. */
 export async function executeWorkRewardAdjustment({
   db,session,enabled=false,authorize=readWorkMerchantPermission,operationId,applyWallet,

@@ -3,7 +3,7 @@ import {Form,Link,useFetcher,useLoaderData,type ActionFunctionArgs,type LoaderFu
 import {workShopify} from "../shopify.server";
 import {authenticateWorkAdminOnce} from "../../../work-admin-auth-once.mjs";
 import {readWorkMerchantPermission} from "../../../merchant-access.mjs";
-import {WORK_REWARD_MEMBER_LIMIT,executeWorkRewardAdjustment,parseWorkShopifyPointsBalance,previewWorkRewardMembers,readWorkRewardAdjustmentHistory,
+import {WORK_REWARD_MEMBER_LIMIT,executeWorkRewardAdjustment,parseWorkShopifyPointsBalance,previewWorkRewardMembers,readWorkRewardActivity,readWorkRewardAdjustmentHistory,
   recordWorkRewardAdjustment,runWorkRewardAdjustmentBatch,workRewardJournalEnabled}
   from "../../../work-reward-adjustment-journal.mjs";
 import {applyWorkRewardWallet} from "../../../work-reward-wallet-transport.mjs";
@@ -11,13 +11,13 @@ import {WorkRewardsBulk} from "../components/WorkRewardsBulk";
 import "../visuals/styles/screens/hq-request-management.css";
 
 type WorkAdmin={session:unknown;admin:{graphql:(query:string,options:{variables:Record<string,unknown>})=>Promise<Response>}};
-type Entry={operation_id:string;revision:number;delta:number;reason:string;created_at_ms:number;
+type Entry={member_id?:string;operation_id:string;revision:number;delta:number;reason:string;created_at_ms:number;
   balance_after?:number|null;applied_at?:string|null;reverses?:string|null;has_reversal?:number};
 type Command={member_id:string;operation_id:string;expected_revision:number;delta:number;reason:string;reverses?:string};
 type Result={code:string;receipt?:Entry};
 type DirectoryMember={id:string;displayName:string;balance:number|null};
 type Directory={members:DirectoryMember[];next:string|null;query:string;cursor:string|null};
-type Page={code:string;directory?:Directory;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
+type Page={code:string;view?:string;filter?:string;truncated?:boolean;directory?:Directory;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
   applying?:boolean;latest_revision?:number;can_write?:boolean;current_balance?:number|null};
 type WalletEnv={JILL_WORK_HQ_REWARD_APPLY_ENABLED?:string;JILL_WORK_REWARD_WALLET_ENDPOINT?:string;
   JILL_WORK_REWARD_ADJUSTMENT_SECRET?:string};
@@ -82,6 +82,11 @@ export async function loader({request,context}:LoaderFunctionArgs){
   const write=await readWorkMerchantPermission({db,session,action:"rewards.journal.write"});
   const can_write=write.allowed===true&&"role" in write&&write.role==="owner";
   const applying=(env as typeof env & WalletEnv).JILL_WORK_HQ_REWARD_APPLY_ENABLED==="true"&&can_write;
+  if(params.get("view")==="activity"){
+    const filter=params.get("status")??"all";
+    const activity=await readWorkRewardActivity({db,session,enabled:true,filter});
+    return json({...activity,view:"activity",filter});
+  }
   const id=params.get("member");
   if(!id){
     try{return json({code:"lookup",can_write,applying,directory:await loadDirectory(admin,params)});}
@@ -209,6 +214,34 @@ export default function WorkRewards(){
   };
   return <s-page heading="JILL HQ — Rewards" inlineSize="large"><s-section>
     <main className="jill-workspace__main">
+      <nav aria-label="Rewards">
+        <Link to="/app/rewards">Members</Link>{" · "}
+        <Link to="/app/rewards?view=activity">Adjustment activity</Link>
+      </nav>
+      {data.view==="activity"&&<section aria-labelledby="rewards-activity">
+        <h2 id="rewards-activity">Adjustment activity</h2>
+        <Form method="get" action="/app/rewards" className="jill-inbox__selection-bar">
+          <input type="hidden" name="view" value="activity"/>
+          <label>Status <select name="status" key={data.filter} defaultValue={data.filter}>
+            <option value="all">All adjustments</option>
+            <option value="pending">Pending application</option>
+            <option value="applied">Applied to wallet</option>
+          </select></label>
+          <button type="submit">Filter</button>
+        </Form>
+        {data.code==="activity_ready"?(data.entries?.length?<ul>{data.entries.map(entry=><li key={entry.operation_id}>
+          <strong>{entry.delta>0?"+":""}{entry.delta} points</strong>
+          {" · "}{entry.applied_at?"Applied":"Pending"}{" · "}{entry.reason}
+          {" · "}<time dateTime={new Date(entry.created_at_ms).toISOString()}>
+            {new Date(entry.created_at_ms).toLocaleString()}
+          </time>
+          {entry.member_id&&<>{" · "}<Link to={"?"+new URLSearchParams({member:entry.member_id})}>
+            View member
+          </Link></>}
+        </li>)}</ul>:<p>No adjustments match this filter.</p>):<p role="status">Adjustment activity is unavailable.</p>}
+        {data.truncated&&<p>Showing the 50 most recent matching adjustments.</p>}
+      </section>}
+      <section hidden={data.view==="activity"}>
       <h2>Member adjustment journal</h2>
       <p>Record a point grant or deduction, then apply it to the verified member wallet.</p>
       {data.member&&<Link to="/app/rewards">Member directory</Link>}
@@ -295,6 +328,7 @@ export default function WorkRewards(){
         {!pending&&!data.editing&&<Link to={"?"+new URLSearchParams({member:data.member})}>Latest entries</Link>}
       </>}
       {data.can_write&&<WorkRewardsBulk directorySelection={directorySelection} applying={data.applying===true} disabled={busy||pending!==null}/>}
+      </section>
     </main>
   </s-section></s-page>;
 }
