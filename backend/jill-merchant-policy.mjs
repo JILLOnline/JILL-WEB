@@ -21,6 +21,8 @@ export const JILL_MERCHANT_ACTIONS=Object.freeze({
   // Command route still requires an explicit WORK-only deployment flag and
   // separate merchant WRITE HMAC secret; no public/customer write authority.
   'requests.write':          {roles:['owner'],scopes:[],enabled:true},
+  'rewards.journal.read':    {roles:['owner'],scopes:['read_customers'],enabled:true},
+  'rewards.journal.write':   {roles:['owner'],scopes:['read_customers'],enabled:true},
   'production.update':      {roles:['owner','administrator','order_manager'],scopes:[],enabled:false},
   'production.internal_note':{roles:['owner','administrator','order_manager','production'],scopes:[],enabled:false,assigned:true},
   'quote.prepare':          {roles:['owner','administrator','order_manager'],scopes:[],enabled:false},

@@ -7,6 +7,7 @@ export default [
     index("routes/app.index.tsx"),
     route("access","routes/app.access.tsx"),
     route("catalog","routes/app.catalog.tsx"),
+    route("rewards","routes/app.rewards.tsx"),
     route("queue","routes/app.queue.tsx"),
     // Source-only Owner unified queue; Worker ingress flag is absent by default.
     route("queue/unified","routes/app.queue-unified.tsx"),

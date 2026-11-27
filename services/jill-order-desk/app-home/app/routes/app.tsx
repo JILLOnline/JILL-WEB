@@ -6,13 +6,15 @@ import {workShopify} from "../shopify.server";
 import {authenticateWorkAdminOnce} from "../../../work-admin-auth-once.mjs";
 import {JILL_WORK_MERCHANT_CLIENT_ID} from "../../../../../backend/jill-merchant-auth.mjs";
 import {WorkNotificationProvider,WorkNotifications} from "../components/WorkNotifications";
+import {workRewardJournalEnabled} from "../../../work-reward-adjustment-journal.mjs";
 import "../visuals/styles/shared/hq-theme.css";
 export async function loader({request,context}:LoaderFunctionArgs) {
   await authenticateWorkAdminOnce({
     scope:context.cloudflare,
     authenticate:()=>workShopify(context.cloudflare.env).authenticate.admin(request),
   });
-  return {apiKey:JILL_WORK_MERCHANT_CLIENT_ID,unifiedContact:workContactUnifiedEnabled(context.cloudflare.env)};
+  return {apiKey:JILL_WORK_MERCHANT_CLIENT_ID,unifiedContact:workContactUnifiedEnabled(context.cloudflare.env),
+    rewardJournal:workRewardJournalEnabled(context.cloudflare.env)};
 }
 // Once the WORK request layout authenticated Owner and D1, sibling
 // navigation only reuses its short-lived whitelisted in-memory snapshot.
@@ -30,7 +32,7 @@ export function shouldRevalidate({
   return defaultShouldRevalidate;
 }
 export default function App(){
-  const {apiKey,unifiedContact}=useLoaderData<typeof loader>();
+  const {apiKey,unifiedContact,rewardJournal}=useLoaderData<typeof loader>();
   return <AppProvider apiKey={apiKey}>
     <WorkNotificationProvider>
     <div className="jill-workspace">
@@ -42,6 +44,7 @@ export default function App(){
           <NavLink to="/app/messages">Messages</NavLink>
           {!unifiedContact&&<NavLink to="/app/contacts">Contact Us</NavLink>}
           <NavLink to="/app/catalog">Catalog</NavLink>
+          {rewardJournal&&<NavLink to="/app/rewards">Rewards</NavLink>}
           <NavLink to="/app/access">Settings</NavLink>
         </div>
         <div className="jill-workspace__tools">
