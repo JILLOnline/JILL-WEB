@@ -1,5 +1,18 @@
 # Consolidated HQ management candidate
 
+Owner-approved staging is complete. Cloudflare version 70
+`21abf474-95bf-4b0c-8d9f-b75ca2bc9924` is inactive. Independent readback
+verified the 26 original bindings, four additions, handlers and runtime.
+The five migrations are ledger entries 8–12, with all expected tables and
+Request revision/placement columns present. The pre-migration D1 bookmark
+is `00000170-00000000-00005130-c9b260c7c00450bc06d37a6932505340`.
+Post-migration health confirmed version 69 at 100% under deployment
+`59a9fffc-c5de-4bf0-957c-e9a2ec80db60`.
+
+Pending traffic approval: version 70 at 100% and version 69
+`2d184f97-0f10-4f7e-a385-0ce96c091d62` at 0% for rollback on
+`jill-order-desk-canary-work`. Signed acceptance follows activation.
+
 The locally built WORK candidate is commit
 `ab2433d411b456604683913c6bd5cc1d531c59e2` on
 `jill/work-hq-management-integrated`. The sorted relative-path SHA-256
@@ -43,6 +56,5 @@ Contact and Messages acceptance after authorized activation. If rollback
 is required, restore version 69 to 100% after confirming the expected
 allocation. Preserve additive schema and management receipts.
 
-Rewards is a separate release lane. The Rewards journal proposal shares
-the number 0015 on its isolated branch and must be renumbered before
-commissioning against a shared migration history.
+Rewards is a separate release lane. Its journal proposal is numbered 0017
+and is outside this approved management migration batch.

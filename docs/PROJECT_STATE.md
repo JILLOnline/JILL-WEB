@@ -129,6 +129,15 @@ archive and individual message archive gates. Version 69 remains the running
 baseline. Signed checks and provider approvals for this package remain pending.
 The [consolidated WORK package](WORK_HQ_MANAGEMENT_CANDIDATE.md) pins the
 artifact, five SQL hashes, gate changes, preflight and rollback.
+Owner-approved inactive version 70 and migrations 0012–0016 are verified.
+Version 69 remains at 100% and passed post-migration health. Activation
+approval and signed checks remain open. Development-only [conversation
+cross-page selection](https://github.com/JILLOnline/JILL-WEB/commit/7588ab043c3fa044a7ea24638febbe1e514e7f9a)
+passed mounted checks for the complete, bounded signed Requests feed.
+The [newer consolidated source](https://github.com/JILLOnline/JILL-WEB/commit/a48cc5cda2b55237c33854dc16bcc123e903983e)
+adds shared custom folders for Contact and private individual Contact
+message placement. SQLite and typecheck passed after integration. Proposal
+migrations 0018 and 0019 are separate from the staged version-70 package.
 
 [Rewards journal source](https://github.com/JILLOnline/JILL-WEB/commit/831f2076c0e5799e17f3f6cf27e93a9b7ae9e6fd)
 adds HQ Shopify member lookup, proposed grants/deductions, and receipt-backed
@@ -136,8 +145,14 @@ transaction history. SQLite and mounted Chromium passed. The journal records
 intent only. [Canonical wallet source](https://github.com/JILLOnline/JILL-WEB/commit/77a5efb940c38fd5d65dbf0a43d487431cba1414)
 adds gated atomic manual balance/history writes and adjustment-aware refund
 and redemption calculations. Focused wallet and v13 regression tests passed.
-Signed journal delivery and applied receipts in HQ remain open, along with
-offers, campaigns, giveaways, Levels and My JILL projection.
+The [signed wallet integration and reversal source](https://github.com/JILLOnline/JILL-WEB/commit/9d13f652a085cf433c4cdcfe85123368f3b685fb)
+adds applied receipts and balance-at-apply history. [Bulk execution and
+canonical balance read](https://github.com/JILLOnline/JILL-WEB/commit/bfe2754fee06e0b5ecbc6b1a937f5919a5ac1cd9)
+verify up to 100 supplied member IDs and process adjustments in automatic
+10-member chunks with per-member results. SQLite, typecheck and 390/1440 px
+mounted checks passed. Proposal 0017 replaces the conflicting Rewards
+journal 0015. WORK commissioning, offers, campaigns,
+giveaways, Levels and My JILL projection remain open.
 
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.
@@ -165,7 +180,7 @@ health confirmed version 69. Signed Shopify verification remains pending.
 | --- | --- | --- | --- |
 | WORK Shopify Account app | `JILL HQ — WORK` on `jill-work.myshopify.com`, app ID `433779736577`. Reported installed `jill-hq-work-9`, version `1201397760001`. | [Historical October receipt](evidence/work-app-scope-release-2026-10-19.json) independently verified active `1172776681473` at that time. Current app/version pairing and source identity are unverified. | Link the existing app locally, verify active version and WORK installation, and capture current rollback artifact before preview. Historical artifact IDs are retained evidence. |
 | WORK HQ canary | `jill-order-desk-canary-work`, deployment `59a9fffc-c5de-4bf0-957c-e9a2ec80db60`. Version `2d184f97-0f10-4f7e-a385-0ce96c091d62` at 100%. | Provider readback, public health HTTP 200 with matching version header, and correct WORK Shopify Requests redirect. | Version `fa3f402d-3366-4d89-929e-df469a8c02d8` retained at 0% for rollback. Owner signed Archive/Restore and parity checks pending. |
-| WORK HQ D1 | `jill-order-desk-work`, database `3f17c186-c794-4e00-8f20-017191373a19`. | Pinned 0010 then 0011 applied after fresh schema and ledger verification. Provider readback verified entries 6/7, both tables, index and revision columns. | Pre-migration recovery bookmark `0000016a-00000000-00005130-30381eeb23fc1050480b48d27be65100`. 0012 and later remain proposals. |
+| WORK HQ D1 | `jill-order-desk-work`, database `3f17c186-c794-4e00-8f20-017191373a19`. | Provider readback verified 0010–0016, including entries 8–12 for the approved management batch. | Management pre-migration bookmark `00000170-00000000-00005130-c9b260c7c00450bc06d37a6932505340`. Later proposals require separate approval. |
 | WORK gateway | `jill-work-custom-orders-qa`; current deployment was not inspected in this scoped HQ preflight. | [Historical runtime evidence](evidence/work-runtime-owner-2026-10-19.json). | Preserve gateway separation. No gateway operation or customer/source query accompanies the HQ metadata readback. |
 | WORK Google QA | Dedicated detail/search web app v11. | [PR #213](https://github.com/JILLOnline/JILL-WEB/pull/213) records authenticated failure and nonexistent-request readback at that time. Current runtime mapping unverified. | Keep historical v9 source pin. Google preflight and any runtime change remain gated. |
 | WORK storefront | ACCOUNT theme source tracked above. Current deployed theme/version unverified at this checkpoint. | [Theme connections](https://github.com/JILLOnline/JILL-WEB/blob/7e52c97381b3e217fa3e3efd77b086938e95bd6d/docs/architecture/ACCOUNT_THEME_GITHUB_CONNECTIONS.md). | Verify the existing WORK theme and role before any separately authorized release. ACCOUNT is the storefront lane. |
