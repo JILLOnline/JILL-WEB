@@ -94,11 +94,15 @@ identity and current artifact receipt independently.
   `a29bd559` plus pre-existing untracked `.worktrees/` and `.wrangler/`.
   Treat the quick-action editor change as unreviewed. Review its behavior
   against the committed baseline before moving any of it into a milestone.
-  The offline `node scripts/test-work-hq-inbox-ui.mjs` passed in both snapshots.
-  The dirty route removes the live `editorHost` prop while retaining the old
-  expression in a comment, so this static pass does not prove placement or
-  keyboard behavior. The next check is to mount the real Requests route and
-  compare editor placement, focus and dismissal at desktop and mobile widths.
+  The older inbox guard passed in both snapshots. The two source checks from
+  [PR #205 at 884a8b9b](https://github.com/JILLOnline/JILL-WEB/tree/884a8b9b5d827fc43ced0325d7948ef097ca2129/scripts)
+  passed on the committed HQ baseline and failed on the dirty snapshot after
+  removing JSX comments. The edit removes the live `editorHost` prop and
+  retains the original expression in a comment. The inbox fixture was run
+  from stdin with its relative import adjusted to the checkout root.
+  `node scripts/test-jill-visual-fixtures.mjs` passed its synthetic fixture
+  checks. Next, mount Requests and compare placement, focus and dismissal
+  at desktop and mobile widths before deciding how to reconcile the edit.
   Other local worktrees are recovery inventory; check their refs and status
   before acting. Do not remove them.
 - The earlier notification commit
@@ -144,3 +148,6 @@ At this checkpoint the local guard passed, the remote mode matched all ten
 registry heads, and isolated negative checks rejected broken links, invalid
 evidence states, unsupported release claims, conflicting entry instructions,
 duplicate ownership labels, and malformed SHAs.
+
+The [initial continuity Actions run](https://github.com/JILLOnline/JILL-WEB/actions/runs/45937235868)
+passed on `9f09b4920a5ee7e6ba87a83f5958a497204db688`.
