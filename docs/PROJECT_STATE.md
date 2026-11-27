@@ -127,12 +127,17 @@ Its WORK package uses proposal migrations 0012–0016, retains the existing
 Archive gate, and adds the Contact status, Contact organization, conversation
 archive and individual message archive gates. Version 69 remains the running
 baseline. Signed checks and provider approvals for this package remain pending.
+The [consolidated WORK package](WORK_HQ_MANAGEMENT_CANDIDATE.md) pins the
+artifact, five SQL hashes, gate changes, preflight and rollback.
 
 [Rewards journal source](https://github.com/JILLOnline/JILL-WEB/commit/831f2076c0e5799e17f3f6cf27e93a9b7ae9e6fd)
 adds HQ Shopify member lookup, proposed grants/deductions, and receipt-backed
 transaction history. SQLite and mounted Chromium passed. The journal records
-intent only. Canonical wallet application, reconciliation, offers, campaigns,
-giveaways, Levels and My JILL projection remain open.
+intent only. [Canonical wallet source](https://github.com/JILLOnline/JILL-WEB/commit/77a5efb940c38fd5d65dbf0a43d487431cba1414)
+adds gated atomic manual balance/history writes and adjustment-aware refund
+and redemption calculations. Focused wallet and v13 regression tests passed.
+Signed journal delivery and applied receipts in HQ remain open, along with
+offers, campaigns, giveaways, Levels and My JILL projection.
 
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.
