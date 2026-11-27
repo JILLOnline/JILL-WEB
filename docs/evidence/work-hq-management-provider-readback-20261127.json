@@ -1,0 +1,684 @@
+{
+  "schema_version": 1,
+  "scope": "Authenticated read-only WORK HQ deployment, binding, and D1 migration/schema inspection",
+  "observed_start_utc": "2026-11-27T05:50:29.234Z",
+  "observed_end_utc": "2026-11-27T05:52:24.179Z",
+  "repository": "JILLOnline/JILL-WEB",
+  "reviewed_management_source": "3b4a8ff81144f25763121e4b8fa1e30259e42f76",
+  "preceding_project_state": "54d63cd0276f8ba24960f609a276adadc43b2100",
+  "target": {
+    "account_id": "1cae999d55b9df68a81ad876fb040e60",
+    "worker": "jill-order-desk-canary-work",
+    "database_id": "3f17c186-c794-4e00-8f20-017191373a19",
+    "database_name": "jill-order-desk-work",
+    "shop": "jill-work.myshopify.com"
+  },
+  "transport": "Connected Cloudflare API; GET deployment/version/settings/database metadata; POST query endpoint carrying the two recorded SELECT-only SQL statements",
+  "safety": {
+    "remote_mutations": false,
+    "sql_rows_written": 0,
+    "customer_record_queries": false,
+    "secret_values_read": false,
+    "secret_values_persisted": false,
+    "shopify_operations": false,
+    "gateway_operations": false,
+    "traffic_changes": false
+  },
+  "findings": {
+    "active_deployment_id": "aa6aacb9-1799-4909-b7eb-e46237b6069a",
+    "active_version_id": "fa3f402d-3366-4d89-929e-df469a8c02d8",
+    "active_percentage": 100,
+    "active_version_number": 67,
+    "immediate_prechange_rollback_artifact": "fa3f402d-3366-4d89-929e-df469a8c02d8",
+    "previous_version_id": "8371dca1-09e8-4ce0-9cf0-7a51149cca1d",
+    "previous_percentage": 0,
+    "both_versions_listed_deployable": true,
+    "deployment_unchanged_during_inspection": true,
+    "active_archive_gate_binding_present": false,
+    "active_binding_count": 25,
+    "recorded_migrations": [
+      "0001_staff_authority.sql",
+      "0002_shopify_sessions.sql",
+      "0003_work_verified_inbox_index.sql",
+      "0004_work_contact_tickets_source_only.sql",
+      "0005_work_contact_customer_replies_source_only.sql"
+    ],
+    "archive_tables_and_index_present": false,
+    "migration_plan_required": [
+      "archive-proposals/0010_work_request_soft_archive.sql",
+      "archive-proposals/0011_work_request_management_revision.sql"
+    ],
+    "migration_application_authorized": false,
+    "activation_authorized": false,
+    "installed_management_behavior_verified": false
+  },
+  "source_correspondence": {
+    "active_version_message": "JILL WORK HQ polish and account activity 567a9e4",
+    "active_version_tag": "hq-polish-567a9e4",
+    "full_git_sha_annotation_present": false,
+    "github_commit_lookup": {
+      "repository": "JILLOnline/JILL-WEB",
+      "ref": "567a9e4",
+      "status": 422,
+      "message": "No commit found for SHA: 567a9e4"
+    },
+    "status": "Unresolved: annotation is not an established complete source/artifact mapping",
+    "requirement": "Recover exact active source or a verified reproducible artifact manifest before composing the management delta. Do not replace the whole active HQ with the isolated management review branch."
+  },
+  "interpretation_limits": [
+    "Deployable-list membership and retained version metadata do not certify post-migration rollback compatibility.",
+    "Existing enabled Contact and other flags are observed runtime settings, not new activation authorization or signed acceptance.",
+    "The proposal files are outside the configured migrations directory; inspect actual schema as well as d1_migrations before preparing the exact migration command.",
+    "No signed Shopify app navigation, Archive/Restore mutation, source Google query, or gateway behavior was exercised."
+  ],
+  "initial_metadata": {
+    "observed_at": "2026-11-27T05:50:29.234Z",
+    "account_id": "1cae999d55b9df68a81ad876fb040e60",
+    "worker": "jill-order-desk-canary-work",
+    "result": [
+      {
+        "label": "deployments",
+        "success": true,
+        "keys": [
+          "deployments"
+        ],
+        "deployments": [
+          {
+            "id": "aa6aacb9-1799-4909-b7eb-e46237b6069a",
+            "created_on": "2026-11-26T18:28:03.601736Z",
+            "source": "wrangler",
+            "strategy": "percentage",
+            "versions": [
+              {
+                "version_id": "fa3f402d-3366-4d89-929e-df469a8c02d8",
+                "percentage": 100
+              },
+              {
+                "version_id": "8371dca1-09e8-4ce0-9cf0-7a51149cca1d",
+                "percentage": 0
+              }
+            ],
+            "annotations": {
+              "workers/message": "JILL WORK HQ polish and account activity 567a9e4",
+              "workers/triggered_by": "deployment"
+            }
+          },
+          {
+            "id": "3533eec5-58a6-4f32-a3f4-c6656aac4b3c",
+            "created_on": "2026-11-26T17:30:26.428816Z",
+            "source": "wrangler",
+            "strategy": "percentage",
+            "versions": [
+              {
+                "version_id": "8371dca1-09e8-4ce0-9cf0-7a51149cca1d",
+                "percentage": 100
+              },
+              {
+                "version_id": "db640bc6-0ef1-4e20-a1e7-a165b9eb6d0e",
+                "percentage": 0
+              }
+            ],
+            "annotations": {
+              "workers/message": "JILL WORK integrated HQ workload 171b9bf",
+              "workers/triggered_by": "deployment"
+            }
+          },
+          {
+            "id": "c27854a4-e032-45e0-b913-b1a5c9c71ab7",
+            "created_on": "2026-11-26T17:06:39.117337Z",
+            "source": "wrangler",
+            "strategy": "percentage",
+            "versions": [
+              {
+                "version_id": "db640bc6-0ef1-4e20-a1e7-a165b9eb6d0e",
+                "percentage": 100
+              },
+              {
+                "version_id": "c2a123f5-4228-4a5c-8413-36158fb9afeb",
+                "percentage": 0
+              }
+            ],
+            "annotations": {
+              "workers/message": "JILL WORK unified HQ Contact 5fdc6ee",
+              "workers/triggered_by": "deployment"
+            }
+          },
+          {
+            "id": "6b666d6d-c6f3-4499-bba2-7b2b3a7e5cc8",
+            "created_on": "2026-11-26T16:39:31.52261Z",
+            "source": "wrangler",
+            "strategy": "percentage",
+            "versions": [
+              {
+                "version_id": "c2a123f5-4228-4a5c-8413-36158fb9afeb",
+                "percentage": 100
+              },
+              {
+                "version_id": "7077519e-1765-4aec-a1d2-0562af2691cc",
+                "percentage": 0
+              }
+            ],
+            "annotations": {
+              "workers/message": "JILL WORK linked Contact detail seal 2291fed",
+              "workers/triggered_by": "deployment"
+            }
+          },
+          {
+            "id": "41a49209-2b27-49a8-b351-651237b07757",
+            "created_on": "2026-11-26T16:29:12.367368Z",
+            "source": "wrangler",
+            "strategy": "percentage",
+            "versions": [
+              {
+                "version_id": "7077519e-1765-4aec-a1d2-0562af2691cc",
+                "percentage": 100
+              },
+              {
+                "version_id": "de165910-5eef-4ad4-ae7f-b9aa1284195c",
+                "percentage": 0
+              }
+            ],
+            "annotations": {
+              "workers/message": "JILL WORK Contact claim state 9ac812c",
+              "workers/triggered_by": "deployment"
+            }
+          }
+        ],
+        "pagination": {
+          "page": 1,
+          "per_page": 5,
+          "count": 5,
+          "total_count": 66,
+          "total_pages": 14
+        }
+      },
+      {
+        "label": "settings",
+        "success": true,
+        "settings": {
+          "compatibility_date": "2026-10-14",
+          "compatibility_flags": [
+            "nodejs_compat"
+          ],
+          "bindings": [
+            {
+              "name": "CF_VERSION_METADATA",
+              "type": "version_metadata"
+            },
+            {
+              "name": "JILL_ORDER_DESK_WORK_DB",
+              "type": "d1",
+              "id": "3f17c186-c794-4e00-8f20-017191373a19",
+              "database_id": "3f17c186-c794-4e00-8f20-017191373a19"
+            },
+            {
+              "name": "JILL_WORK_HOST_STAGE",
+              "type": "plain_text",
+              "value": "canary"
+            },
+            {
+              "name": "JILL_WORK_OAUTH_ENABLED",
+              "type": "plain_text",
+              "value": "true"
+            },
+            {
+              "name": "JILL_WORK_OWNER_BOOTSTRAP_ENABLED",
+              "type": "plain_text",
+              "value": "false"
+            }
+          ]
+        }
+      },
+      {
+        "label": "database",
+        "success": true,
+        "result": {
+          "uuid": "3f17c186-c794-4e00-8f20-017191373a19",
+          "name": "jill-order-desk-work",
+          "created_at": "2026-10-14T16:19:00.321Z",
+          "version": "production",
+          "num_tables": 13,
+          "running_in_region": "ENAM"
+        }
+      }
+    ]
+  },
+  "archive_schema_read": {
+    "observed_at": "2026-11-27T05:50:45.317Z",
+    "database_id": "3f17c186-c794-4e00-8f20-017191373a19",
+    "sql": "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name = 'd1_migrations' OR name LIKE '%migration%' OR tbl_name IN ('jill_work_request_archive','jill_work_request_archive_operations') ORDER BY type, name",
+    "response": {
+      "result": [
+        {
+          "results": [
+            {
+              "type": "index",
+              "name": "sqlite_autoindex_d1_migrations_1",
+              "tbl_name": "d1_migrations",
+              "sql": null
+            },
+            {
+              "type": "table",
+              "name": "d1_migrations",
+              "tbl_name": "d1_migrations",
+              "sql": "CREATE TABLE \"d1_migrations\"(\n\t\tid         INTEGER PRIMARY KEY AUTOINCREMENT,\n\t\tname       TEXT UNIQUE,\n\t\tapplied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL\n)"
+            }
+          ],
+          "success": true,
+          "meta": {
+            "served_by": "v3-prod",
+            "served_by_region": "ENAM",
+            "served_by_colo": "ORD",
+            "served_by_primary": true,
+            "timings": {
+              "sql_duration_ms": 0.3476
+            },
+            "duration": 0.3476,
+            "changes": 0,
+            "last_row_id": 0,
+            "changed_db": false,
+            "size_after": 167936,
+            "rows_read": 43,
+            "rows_written": 0,
+            "total_attempts": 1
+          }
+        }
+      ],
+      "errors": [],
+      "messages": [],
+      "success": true
+    }
+  },
+  "version_and_migration_readback": {
+    "observed_at": "2026-11-27T05:51:02.786Z",
+    "account_id": "1cae999d55b9df68a81ad876fb040e60",
+    "worker": "jill-order-desk-canary-work",
+    "results": [
+      {
+        "label": "version:fa3f402d-3366-4d89-929e-df469a8c02d8",
+        "result": {
+          "id": "fa3f402d-3366-4d89-929e-df469a8c02d8",
+          "number": 67,
+          "created_on": "2026-11-26T18:27:25.273188Z",
+          "source": "wrangler",
+          "annotations": {
+            "workers/message": "JILL WORK HQ polish and account activity 567a9e4",
+            "workers/tag": "hq-polish-567a9e4",
+            "workers/triggered_by": "version_upload"
+          },
+          "script": {
+            "etag": "9ae354ea8fef3b5f3004bfa8193cb96d3303718b4480a308af8c48209993d03a",
+            "handlers": [
+              "fetch"
+            ],
+            "named_handlers": [
+              {
+                "name": "JillContactPrivate",
+                "handlers": [
+                  "fetch"
+                ]
+              }
+            ],
+            "last_deployed_from": "wrangler"
+          },
+          "runtime": {
+            "assets": {
+              "serve_directly": true,
+              "raw_run_worker_first": false,
+              "base_path": "/"
+            },
+            "compatibility_date": "2026-10-14",
+            "compatibility_flags": [
+              "nodejs_compat"
+            ],
+            "usage_model": "standard"
+          },
+          "archive_gate_binding_present": false,
+          "bindings": [
+            {
+              "name": "CF_VERSION_METADATA",
+              "type": "version_metadata"
+            },
+            {
+              "name": "JILL_ORDER_DESK_WORK_DB",
+              "type": "d1",
+              "id": "3f17c186-c794-4e00-8f20-017191373a19",
+              "database_id": "3f17c186-c794-4e00-8f20-017191373a19"
+            },
+            {
+              "name": "JILL_WORK_HOST_STAGE",
+              "type": "plain_text",
+              "value": "canary"
+            },
+            {
+              "name": "JILL_WORK_OAUTH_ENABLED",
+              "type": "plain_text",
+              "value": "true"
+            },
+            {
+              "name": "JILL_WORK_OWNER_BOOTSTRAP_ENABLED",
+              "type": "plain_text",
+              "value": "false"
+            }
+          ]
+        }
+      },
+      {
+        "label": "version:8371dca1-09e8-4ce0-9cf0-7a51149cca1d",
+        "result": {
+          "id": "8371dca1-09e8-4ce0-9cf0-7a51149cca1d",
+          "number": 66,
+          "created_on": "2026-11-26T17:29:53.148958Z",
+          "source": "wrangler",
+          "annotations": {
+            "workers/message": "JILL WORK integrated HQ workload 171b9bfb85a1",
+            "workers/tag": "hq-integrated-171b9bfb85a1",
+            "workers/triggered_by": "version_upload"
+          },
+          "script": {
+            "etag": "d780fd8fa0c8526eeaa7005f0246734541852d0063d39f49e959579cbfd720b2",
+            "handlers": [
+              "fetch"
+            ],
+            "named_handlers": [
+              {
+                "name": "JillContactPrivate",
+                "handlers": [
+                  "fetch"
+                ]
+              }
+            ],
+            "last_deployed_from": "wrangler"
+          },
+          "runtime": {
+            "assets": {
+              "serve_directly": true,
+              "raw_run_worker_first": false,
+              "base_path": "/"
+            },
+            "compatibility_date": "2026-10-14",
+            "compatibility_flags": [
+              "nodejs_compat"
+            ],
+            "usage_model": "standard"
+          },
+          "archive_gate_binding_present": false,
+          "bindings": [
+            {
+              "name": "CF_VERSION_METADATA",
+              "type": "version_metadata"
+            },
+            {
+              "name": "JILL_ORDER_DESK_WORK_DB",
+              "type": "d1",
+              "id": "3f17c186-c794-4e00-8f20-017191373a19",
+              "database_id": "3f17c186-c794-4e00-8f20-017191373a19"
+            },
+            {
+              "name": "JILL_WORK_HOST_STAGE",
+              "type": "plain_text",
+              "value": "canary"
+            },
+            {
+              "name": "JILL_WORK_OAUTH_ENABLED",
+              "type": "plain_text",
+              "value": "true"
+            },
+            {
+              "name": "JILL_WORK_OWNER_BOOTSTRAP_ENABLED",
+              "type": "plain_text",
+              "value": "false"
+            }
+          ]
+        }
+      },
+      {
+        "label": "deployable",
+        "result": {
+          "keys": [
+            "items"
+          ],
+          "matching": [
+            {
+              "id": "fa3f402d-3366-4d89-929e-df469a8c02d8",
+              "number": 67,
+              "metadata": {
+                "created_on": "2026-11-26T18:27:25.273188Z",
+                "source": "wrangler"
+              },
+              "annotations": {
+                "workers/message": "JILL WORK HQ polish and account activity 567a9e4",
+                "workers/tag": "hq-polish-567a9e4",
+                "workers/triggered_by": "version_upload"
+              }
+            },
+            {
+              "id": "8371dca1-09e8-4ce0-9cf0-7a51149cca1d",
+              "number": 66,
+              "metadata": {
+                "created_on": "2026-11-26T17:29:53.148958Z",
+                "source": "wrangler"
+              },
+              "annotations": {
+                "workers/message": "JILL WORK integrated HQ workload 171b9bfb85a1",
+                "workers/tag": "hq-integrated-171b9bfb85a1",
+                "workers/triggered_by": "version_upload"
+              }
+            }
+          ],
+          "returned_count": 67
+        }
+      },
+      {
+        "label": "migration_history",
+        "result": {
+          "sql": "SELECT id,name,applied_at FROM d1_migrations ORDER BY id LIMIT 100",
+          "response": {
+            "result": [
+              {
+                "results": [
+                  {
+                    "id": 1,
+                    "name": "0001_staff_authority.sql",
+                    "applied_at": "2026-10-14 16:27:43"
+                  },
+                  {
+                    "id": 2,
+                    "name": "0002_shopify_sessions.sql",
+                    "applied_at": "2026-10-14 18:09:47"
+                  },
+                  {
+                    "id": 3,
+                    "name": "0003_work_verified_inbox_index.sql",
+                    "applied_at": "2026-10-16 13:08:15"
+                  },
+                  {
+                    "id": 4,
+                    "name": "0004_work_contact_tickets_source_only.sql",
+                    "applied_at": "2026-10-23 23:21:22"
+                  },
+                  {
+                    "id": 5,
+                    "name": "0005_work_contact_customer_replies_source_only.sql",
+                    "applied_at": "2026-11-25 16:41:17"
+                  }
+                ],
+                "success": true,
+                "meta": {
+                  "served_by": "v3-prod",
+                  "served_by_region": "ENAM",
+                  "served_by_colo": "ORD",
+                  "served_by_primary": true,
+                  "timings": {
+                    "sql_duration_ms": 0.2084
+                  },
+                  "duration": 0.2084,
+                  "changes": 0,
+                  "last_row_id": 0,
+                  "changed_db": false,
+                  "size_after": 167936,
+                  "rows_read": 5,
+                  "rows_written": 0,
+                  "total_attempts": 1
+                }
+              }
+            ],
+            "errors": [],
+            "messages": [],
+            "success": true
+          }
+        }
+      }
+    ]
+  },
+  "final_binding_inventory_and_deployment": {
+    "observed_at": "2026-11-27T05:52:24.179Z",
+    "version_id": "fa3f402d-3366-4d89-929e-df469a8c02d8",
+    "binding_count": 25,
+    "bindings": [
+      {
+        "name": "CF_VERSION_METADATA",
+        "type": "version_metadata"
+      },
+      {
+        "name": "JILL_HQ_MERCHANT_READ_SECRET",
+        "type": "secret_text"
+      },
+      {
+        "name": "JILL_HQ_MERCHANT_WRITE_SECRET",
+        "type": "secret_text"
+      },
+      {
+        "name": "JILL_ORDER_DESK_WORK_DB",
+        "type": "d1",
+        "id": "3f17c186-c794-4e00-8f20-017191373a19",
+        "database_id": "3f17c186-c794-4e00-8f20-017191373a19"
+      },
+      {
+        "name": "JILL_WORK_CATALOG_ENABLED",
+        "type": "plain_text",
+        "value": "true"
+      },
+      {
+        "name": "JILL_WORK_CONTACT_ACCOUNT_ENABLED",
+        "type": "plain_text",
+        "value": "true"
+      },
+      {
+        "name": "JILL_WORK_CONTACT_ACTIVITY_ENABLED",
+        "type": "plain_text",
+        "value": "true"
+      },
+      {
+        "name": "JILL_WORK_CONTACT_CLAIM_ENABLED",
+        "type": "plain_text",
+        "value": "true"
+      },
+      {
+        "name": "JILL_WORK_CONTACT_CUSTOMER_REPLIES_ENABLED",
+        "type": "plain_text",
+        "value": "true"
+      },
+      {
+        "name": "JILL_WORK_CONTACT_INBOX_ENABLED",
+        "type": "plain_text",
+        "value": "true"
+      },
+      {
+        "name": "JILL_WORK_CONTACT_INTAKE_ENABLED",
+        "type": "plain_text",
+        "value": "true"
+      },
+      {
+        "name": "JILL_WORK_CONTACT_MESSAGES_ENABLED",
+        "type": "plain_text",
+        "value": "true"
+      },
+      {
+        "name": "JILL_WORK_CONTACT_PRIVATE_BRIDGE_ENABLED",
+        "type": "plain_text",
+        "value": "true"
+      },
+      {
+        "name": "JILL_WORK_CONTACT_THREAD_ENABLED",
+        "type": "plain_text",
+        "value": "true"
+      },
+      {
+        "name": "JILL_WORK_CONVERSATION_ENABLED",
+        "type": "plain_text",
+        "value": "true"
+      },
+      {
+        "name": "JILL_WORK_HOST_STAGE",
+        "type": "plain_text",
+        "value": "canary"
+      },
+      {
+        "name": "JILL_WORK_HQ_CONTACT_UNIFIED_ENABLED",
+        "type": "plain_text",
+        "value": "true"
+      },
+      {
+        "name": "JILL_WORK_HQ_DETAIL_ENABLED",
+        "type": "plain_text",
+        "value": "true"
+      },
+      {
+        "name": "JILL_WORK_HQ_NOTIFICATIONS_ENABLED",
+        "type": "plain_text",
+        "value": "true"
+      },
+      {
+        "name": "JILL_WORK_HQ_QUOTE_DRAFTS_ENABLED",
+        "type": "plain_text",
+        "value": "false"
+      },
+      {
+        "name": "JILL_WORK_MERCHANT_WRITES_ENABLED",
+        "type": "plain_text",
+        "value": "true"
+      },
+      {
+        "name": "JILL_WORK_OAUTH_ENABLED",
+        "type": "plain_text",
+        "value": "true"
+      },
+      {
+        "name": "JILL_WORK_OWNER_BOOTSTRAP_ENABLED",
+        "type": "plain_text",
+        "value": "false"
+      },
+      {
+        "name": "JILL_WORK_SESSION_KEY_B64",
+        "type": "secret_text"
+      },
+      {
+        "name": "SHOPIFY_API_SECRET",
+        "type": "secret_text"
+      }
+    ],
+    "final_deployment": [
+      {
+        "id": "aa6aacb9-1799-4909-b7eb-e46237b6069a",
+        "created_on": "2026-11-26T18:28:03.601736Z",
+        "versions": [
+          {
+            "version_id": "fa3f402d-3366-4d89-929e-df469a8c02d8",
+            "percentage": 100
+          },
+          {
+            "version_id": "8371dca1-09e8-4ce0-9cf0-7a51149cca1d",
+            "percentage": 0
+          }
+        ],
+        "annotations": {
+          "workers/message": "JILL WORK HQ polish and account activity 567a9e4",
+          "workers/triggered_by": "deployment"
+        }
+      }
+    ],
+    "secret_values_read": false,
+    "other_plaintext_values_omitted": true
+  }
+}
