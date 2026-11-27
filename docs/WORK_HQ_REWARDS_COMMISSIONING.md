@@ -2,8 +2,7 @@
 
 Targets are WORK shop `jill-work.myshopify.com`, Worker
 `jill-order-desk-canary-work`, and D1 `3f17c186-c794-4e00-8f20-017191373a19`.
-Version 70 `21abf474-95bf-4b0c-8d9f-b75ca2bc9924` remains at 100%.
-This package prepares commissioning with all three execution gates off.
+Version 73 serves WORK with the journal enabled and wallet execution disabled.
 
 | Candidate | Pin |
 | --- | --- |
@@ -51,11 +50,22 @@ Provider readback matched the other 33 bindings, script etag, handlers,
 and runtime. Version 70 remains at 100%. HQ apply and Apps Script
 adjustment execution remain disabled.
 
-The next approval is to deploy version 73 at 100% and retain version 70
-`21abf474-95bf-4b0c-8d9f-b75ca2bc9924` at 0% for immediate rollback on
-`jill-order-desk-canary-work`. Signed WORK verification should record and
-read back a journal intent while confirming the canonical balance is
-unchanged. Any wallet execution requires a separate approval.
+Owner-approved deployment `f473a28b-c58e-4ff6-97f0-c89a476f37e5` serves
+version 73 at 100%, with version 70 `21abf474-95bf-4b0c-8d9f-b75ca2bc9924`
+at 0% for immediate rollback. Public health confirmed v73 and WORK
+database readiness. Signed acceptance requires the Owner Shopify session
+to record and reload a test intent and confirm an unchanged balance.
+D1 verification checks that the test intent has no application receipt.
+
+After signed acceptance, request approval to upload an inactive successor
+to v73 changing only `JILL_WORK_HQ_REWARD_APPLY_ENABLED=true`. Read back
+its exact version, bindings and unchanged traffic. The following approval
+must pin that ID at 100%, retain v73 at 0% for journal-only rollback, and
+explicitly authorize changing `JILL_WORK_REWARD_ADJUSTMENTS_ENABLED` on
+Apps Script v7 to true. Use a designated WORK test customer to verify grant,
+deduction, reversal and original-operation recovery with canonical balance
+readback. Roll back by disabling the Apps Script property and restoring v73
+at 100%. Keep numeric Apps Script version 6 available for code rollback.
 
 ## Database procedure used
 
@@ -127,3 +137,33 @@ canonical wallet metadata and D1 receipts. If the Apps Script code must be
 rolled back, repoint the same deployment to the recorded numeric version
 and verify its watchdog SHA. Use signed compensating adjustments
 for an incorrect applied entry. Flexible redemption remains gated.
+
+## Next consolidated HQ development candidate
+
+Source `58b5cd3ac839e83a076e3e0efb3ac5a58fba494d`, local package
+`.worktrees/work-hq-consolidated-58b5cd3a`. The packaged dist manifest
+SHA-256 is `74fe89956f7f1becbc64fde3930aad099ba63ebe2233624b7bf42aa10608db6e`.
+The package preserves the active version-73 plaintext bindings and adds
+these flags true in the proposed configuration:
+
+- `JILL_WORK_HQ_CONTACT_MESSAGE_ARCHIVE_ENABLED`
+- `JILL_WORK_HQ_REWARD_CAMPAIGN_DRAFTS_ENABLED`
+- `JILL_WORK_HQ_REWARD_CAMPAIGN_DISTRIBUTION_ENABLED`
+- `JILL_WORK_HQ_REWARD_LEVELS_ENABLED`
+- `JILL_WORK_HQ_REWARD_OFFERS_ENABLED`
+
+Wallet application remains off. The migration set is as follows.
+
+| Migration | SHA-256 |
+| --- | --- |
+| `0018_work_contact_custom_folders.sql` | `5974a3fc92942c81a86d7fc3345a4c8c9f95c412087c8a9130726a745046e95e` |
+| `0019_work_contact_message_archive.sql` | `bb13c3299404d29972b43e0336999aa79dc5bc70a4133b69813ca11f255da385` |
+| `0020_work_reward_campaign_drafts.sql` | `3ed2eb63fed38c99185d144796174ef39f188228d1ec87bd211d5983c90ab4e7` |
+| `0021_work_reward_campaign_distribution.sql` | `770b2668f14e913f35cd595469eb6cc9a391e148269c99597ba3e6000b6a91ba` |
+| `0022_work_reward_levels.sql` | `3af4578117fb89278e29678a6cdc402256a9066dcd45bb8ca53b2174c842f71c` |
+
+The exact local SQL sequence passed integrity and foreign-key checks, and
+the Worker passed the inactive upload dry run. Before any scoped approval,
+refresh the active provider baseline, migration ledger and bookmark, and
+review the signed acceptance plan. If the wallet execution release advances
+first, rebase the proposed configuration on its verified provider bindings.
