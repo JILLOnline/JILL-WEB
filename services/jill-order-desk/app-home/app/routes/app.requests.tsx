@@ -225,8 +225,10 @@ export default function WorkMerchantInbox() {
   const [archiveRefresh,setArchiveRefresh]=useState(0);
   const [selectedIds,setSelectedIds]=useState<Set<string>>(()=>new Set());
   const [managementMessage,setManagementMessage]=useState("");
-  const managementOperations=useRef(new Map<string,{action:"remove"|"restore";
-    source_revision:number;management_revision:number;operation_id:string}>());
+  const [pendingOperations,setPendingOperations]=useState<Array<{
+    submission_id:string;action:"remove"|"restore";source_revision:number;
+    management_revision:number;operation_id:string}>>([]);
+  const lastManagementResult=useRef<ArchiveModel|undefined>(undefined);
   // Soft-removal overlay is a separate, gated Owner+D1 read. If the feature
   // is off, status-based archives still work; no removed orders are guessed.
   useEffect(()=>{archiveFetch.load("/app/requests/archive");},
@@ -272,32 +274,34 @@ export default function WorkMerchantInbox() {
   });
   const clearSelection=()=>setSelectedIds(new Set());
   const submitManagement=(action:"remove"|"restore",items:InboxRecord[])=>{
-    if(!items.length||managementFetch.state!=="idle")return;
-    const operations=items.map(item=>{
-      const management_revision=managementById.get(item.submission_id)?.management_revision??0;
-      const prior=managementOperations.current.get(item.submission_id);
-      const operation_id=prior?.action===action&&prior.source_revision===item.revision&&
-        prior.management_revision===management_revision
-        ?prior.operation_id:"jill:work:archive:"+action+":"+crypto.randomUUID();
-      const operation={action,source_revision:item.revision,management_revision,operation_id};
-      managementOperations.current.set(item.submission_id,operation);
-      return {submission_id:item.submission_id,...operation};
-    });
+    if(!items.length||pendingOperations.length||managementFetch.state!=="idle")return;
+    const operations=items.map(item=>({submission_id:item.submission_id,action,
+      source_revision:item.revision,
+      management_revision:managementById.get(item.submission_id)?.management_revision??0,
+      operation_id:"jill:work:archive:"+action+":"+crypto.randomUUID()}));
+    setPendingOperations(operations);
     setManagementMessage("");
     managementFetch.submit({operations},{method:"post",action:"/app/requests/archive",
       encType:"application/json"});
   };
   useEffect(()=>{
-    if(managementFetch.state!=="idle"||!managementFetch.data?.results)return;
+    if(managementFetch.state!=="idle"||!managementFetch.data||
+      lastManagementResult.current===managementFetch.data)return;
+    lastManagementResult.current=managementFetch.data;
+    if(!managementFetch.data.results){
+      setManagementMessage("The operation could not be confirmed. Retry the original operation.");
+      return;
+    }
     const results=managementFetch.data.results;
     const unresolved=new Set(results.filter(row=>
       !["committed","already_committed"].includes(row.outcome))
       .map(row=>row.submission_id));
-    for(const result of results)
-      if(result.outcome!=="unconfirmed")managementOperations.current.delete(result.submission_id);
+    const resolved=new Set(results.filter(result=>
+      !["unconfirmed","source_unavailable"].includes(result.outcome)).map(result=>result.operation_id));
+    setPendingOperations(current=>current.filter(operation=>!resolved.has(operation.operation_id)));
     setSelectedIds(current=>new Set([...current].filter(id=>unresolved.has(id))));
     const saved=managementFetch.data.committed_count??0;
-    const uncertain=results.filter(row=>row.outcome==="unconfirmed").length;
+    const uncertain=results.filter(row=>["unconfirmed","source_unavailable"].includes(row.outcome)).length;
     setManagementMessage(unresolved.size
       ?`${saved} of ${results.length} requests saved. ${unresolved.size} need review.${uncertain?` ${uncertain} uncertain operation${uncertain===1?"":"s"} will retry with the same operation ID after readback.`:" Refresh stale request state before retrying."}`
       :`${saved} request${saved===1?"":"s"} saved. Reloading the authoritative archive state…`);
@@ -471,7 +475,7 @@ export default function WorkMerchantInbox() {
                       {selectedRecords.length} request{selectedRecords.length===1?"":"s"} selected
                     </strong>
                     {selectedRecords.length?<>
-                      <button type="button" disabled={managementFetch.state!=="idle"||
+                      <button type="button" disabled={managementFetch.state!=="idle"||pendingOperations.length>0||
                           selectedRecords.every(row=>removedSet.has(row.submission_id))}
                         onClick={()=>{
                           const targets=selectedRecords.filter(row=>
@@ -482,7 +486,7 @@ export default function WorkMerchantInbox() {
                         }}>
                         Archive selected
                       </button>
-                      <button type="button" disabled={managementFetch.state!=="idle"||
+                      <button type="button" disabled={managementFetch.state!=="idle"||pendingOperations.length>0||
                           selectedRecords.every(row=>!removedSet.has(row.submission_id))}
                         onClick={()=>submitManagement("restore",selectedRecords.filter(row=>
                           removedSet.has(row.submission_id)))}>
@@ -496,6 +500,10 @@ export default function WorkMerchantInbox() {
                     role={managementFetch.data?.ok?"status":"alert"} aria-live="polite">
                     {managementMessage}
                   </p>:null}
+                  {pendingOperations.length>0&&managementFetch.state==="idle"?
+                    <button type="button" onClick={()=>managementFetch.submit(
+                      {operations:pendingOperations},{method:"post",action:"/app/requests/archive",
+                        encType:"application/json"})}>Retry original operation</button>:null}
                   {visible.length
                     ? <div className="jill-inbox__table" aria-label="Request rows">
                         <div className="jill-inbox__columns" aria-hidden="true">
@@ -511,7 +519,7 @@ export default function WorkMerchantInbox() {
                               archiveEnabled={archiveReady}
                               removed={removedSet.has(item.submission_id)}
                               selected={selectedIds.has(item.submission_id)}
-                              managementPending={managementFetch.state!=="idle"}
+                              managementPending={managementFetch.state!=="idle"||pendingOperations.length>0}
                               onSelected={checked=>setChecked(item.submission_id,checked)}
                               onManage={submitManagement}/>)}
                         </div>

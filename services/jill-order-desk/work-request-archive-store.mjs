@@ -102,7 +102,7 @@ async function parseBody(request){
 }
 async function receipt(db,id){
   return db.prepare('SELECT submission_id,action,source_revision,'+
-    'expected_management_revision,committed_management_revision FROM '+
+    'expected_management_revision,committed_management_revision,actor_staff_id FROM '+
     'jill_work_request_archive_operations WHERE shop=? AND operation_id=?')
     .bind(SHOP,id).first();
 }
@@ -116,35 +116,39 @@ function same(rec,input) {
     rec?.source_revision===input.source_revision&&
     rec?.expected_management_revision===input.management_revision;
 }
-async function executeOne({db,input,grant,now}){
+async function executeOne({db,input,grant,now,readSources}){
   const desired=input.action==='remove'?1:0;
   const prior=await receipt(db,input.operation_id);
   if(prior){
     const state=await current(db,input.submission_id);
-    return same(prior,input)
+    return same(prior,input)&&prior.actor_staff_id===String(grant.staffId)
       ?{submission_id:input.submission_id,operation_id:input.operation_id,
         outcome:'already_committed',receipt:prior,current_state:state}
       :{submission_id:input.submission_id,operation_id:input.operation_id,
         outcome:'operation_conflict'};
   }
+  const sources=await readSources();
+  if(!sources||sources.get(input.submission_id)!==input.source_revision)
+    return {submission_id:input.submission_id,operation_id:input.operation_id,
+      outcome:sources?'source_changed':'source_unavailable'};
+  await grant.recheck();
   const at=now();
   if(!Number.isSafeInteger(at)||at<1600000000000)
     return {submission_id:input.submission_id,operation_id:input.operation_id,
       outcome:'unconfirmed'};
   const committed=input.management_revision+1;
-  const q1=db.prepare('INSERT INTO jill_work_request_archive '+
+  const q1=input.management_revision===0
+    ?db.prepare('INSERT INTO jill_work_request_archive '+
     '(shop,submission_id,is_removed,revision,management_revision,last_operation_id,'+
-    'updated_by_staff_id,updated_at_ms) SELECT ?,?,?,?,?,?,?,? WHERE ?=0 '+
-    'ON CONFLICT(shop,submission_id) DO UPDATE SET '+
-    'is_removed=excluded.is_removed,revision=excluded.revision,'+
-    'management_revision=excluded.management_revision,'+
-    'last_operation_id=excluded.last_operation_id,'+
-    'updated_by_staff_id=excluded.updated_by_staff_id,'+
-    'updated_at_ms=excluded.updated_at_ms '+
-    'WHERE jill_work_request_archive.management_revision=?').bind(
+    'updated_by_staff_id,updated_at_ms) VALUES (?,?,?,?,?,?,?,?) '+
+    'ON CONFLICT(shop,submission_id) DO NOTHING').bind(
       SHOP,input.submission_id,desired,input.source_revision,committed,
-      input.operation_id,String(grant.staffId),at,input.management_revision,
-      input.management_revision);
+      input.operation_id,String(grant.staffId),at)
+    :db.prepare('UPDATE jill_work_request_archive SET is_removed=?,revision=?,'+
+      'management_revision=?,last_operation_id=?,updated_by_staff_id=?,updated_at_ms=? '+
+      'WHERE shop=? AND submission_id=? AND management_revision=?').bind(
+      desired,input.source_revision,committed,input.operation_id,String(grant.staffId),at,
+      SHOP,input.submission_id,input.management_revision);
   const q2=db.prepare('INSERT INTO jill_work_request_archive_operations '+
     '(shop,operation_id,submission_id,action,source_revision,'+
     'expected_management_revision,committed_management_revision,'+
@@ -161,7 +165,7 @@ async function executeOne({db,input,grant,now}){
   if(same(saved,input)&&saved.committed_management_revision===committed)
     return {submission_id:input.submission_id,operation_id:input.operation_id,
       outcome:'committed',receipt:saved,current_state:state};
-  if(state&&state.management_revision!==input.management_revision)
+  if((state?.management_revision??0)!==input.management_revision)
     return {submission_id:input.submission_id,operation_id:input.operation_id,
       outcome:'stale',current_state:state};
   return {submission_id:input.submission_id,operation_id:input.operation_id,
@@ -186,19 +190,20 @@ export async function handleWorkArchiveWrite({request,enabled=false,
   let inputs;
   try{inputs=await parseBody(request);}
   catch{return respond(400,'invalid_archive_command');}
-  let verified;
-  try{
-    verified=projectWorkMerchantInbox(await readFreshList());
-  }catch{return respond(503,'source_unavailable');}
-  const sources=new Map(verified.records.map(row=>[row.submission_id,row.revision]));
+  let sourcePromise;
+  const readSources=()=>sourcePromise??=(async()=>{
+    try{
+      const verified=projectWorkMerchantInbox(await readFreshList());
+      return new Map(verified.records.map(row=>[row.submission_id,row.revision]));
+    }catch{return null;}
+  })();
+  const actor={...grant,recheck:async()=>{
+    const fresh=await authorize({request,authenticate,db,action:'requests.write'});
+    if(fresh.staffId!==grant.staffId)throw Error('access_denied');
+  }};
   const results=[];
   for(const input of inputs){
-    if(sources.get(input.submission_id)!==input.source_revision){
-      results.push({submission_id:input.submission_id,
-        operation_id:input.operation_id,outcome:'source_changed'});
-      continue;
-    }
-    try{results.push(await executeOne({db,input,grant,now}));}
+    try{results.push(await executeOne({db,input,grant:actor,now,readSources}));}
     catch{
       // D1 may have committed. Preserve the operation ID for exact readback.
       results.push({submission_id:input.submission_id,

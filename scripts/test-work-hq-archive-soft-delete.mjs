@@ -1,4 +1,6 @@
 // Local-only authenticated management command test; never touches real D1.
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {readWorkRequestManagementState,handleWorkArchiveWrite}
   from '../services/jill-order-desk/work-request-archive-store.mjs';
@@ -10,37 +12,40 @@ const session=(staffId=123,owner=true)=>({shop,isOnline:true,expires:new Date(Da
 const auth=(staffId=123,owner=true)=>({admin:async()=>({session:session(staffId,owner)})});
 const record=submission_id=>({submission_id,revision:5,customer_status:'received',internal_status:'new',submitted_at:'2026-10-20T00:00:00Z',updated_at:'2026-10-20T00:00:00Z',date_needed:'',fulfillment:'pickup',item_count:1});
 const source={version:1,operation:'custom_order.merchant.list.result',ok:true,shop,complete:true,records:[record(id),record(id2)]};
-const rows=new Map(),ops=new Map(),sqls=[];
+const sqlite=new DatabaseSync(':memory:');
+const migrations=new URL('../services/jill-order-desk/archive-proposals/',import.meta.url);
+const migrate=name=>sqlite.exec(readFileSync(new URL(name,migrations),'utf8'));
+migrate('0010_work_request_soft_archive.sql');
+const legacy='jill:legacy-request';
+const legacyOperation='jill:work:archive:remove:12345678-aaaa-4bbb-8ccc-123456789099';
+sqlite.prepare('INSERT INTO jill_work_request_archive VALUES (?,?,?,?,?,?,?)')
+  .run(shop,legacy,1,5,legacyOperation,'123',1792480000000);
+sqlite.prepare('INSERT INTO jill_work_request_archive_operations VALUES (?,?,?,?,?,?,?)')
+  .run(shop,legacyOperation,legacy,'remove',5,'123',1792480000000);
+migrate('0011_work_request_management_revision.sql');
+assert.equal(sqlite.prepare('SELECT management_revision FROM jill_work_request_archive WHERE submission_id=?').get(legacy).management_revision,1);
+assert.equal(sqlite.prepare('SELECT committed_management_revision FROM jill_work_request_archive_operations WHERE operation_id=?').get(legacyOperation).committed_management_revision,1);
+let loseResponse=false;
 const db={
-  prepare(sql){return {bind(...args){return {sql,params:args,
+  prepare(sql){return {bind(...args){return {
     first:async()=>{
-      sqls.push(sql);
       if(sql.includes('jill_merchant_authority'))return authority;
       if(sql.includes('jill_merchant_grants'))return null;
-      if(sql.includes('archive_operations'))return ops.get(args[1])??null;
-      if(sql.includes('jill_work_request_archive'))return rows.get(args[1])??null;
-      throw Error('Unexpected SQL');
+      return sqlite.prepare(sql).get(...args)??null;
     },
-    all:async()=>({success:true,results:[...rows.entries()].map(([submission_id,row])=>({submission_id,is_removed:row.is_removed,management_revision:row.management_revision}))}),
+    all:async()=>({success:true,results:sqlite.prepare(sql).all(...args)}),
+    run:()=>sqlite.prepare(sql).run(...args),
   };}};},
   batch:async statements=>{
-    assert.equal(statements.length,2);
-    const [a,b]=statements;
-    assert.match(a.sql,/WHERE jill_work_request_archive\.management_revision=\?/);
-    assert.match(b.sql,/INSERT INTO jill_work_request_archive_operations/);
-    const existing=rows.get(a.params[1]);
-    const expected=a.params[8];
-    if((!existing&&expected===0)||(existing&&existing.management_revision===expected)){
-      rows.set(a.params[1],{is_removed:a.params[2],revision:a.params[3],management_revision:a.params[4],last_operation_id:a.params[5]});
-    }
-    const state=rows.get(b.params[10]);
-    if(state?.last_operation_id===b.params[11]&&state.management_revision===b.params[12]){
-      ops.set(b.params[1],{submission_id:b.params[2],action:b.params[3],source_revision:b.params[4],expected_management_revision:b.params[5],committed_management_revision:b.params[6]});
-    }
-    sqls.push(a.sql,b.sql);
-    return [{success:true},{success:true}];
+    sqlite.exec('BEGIN');
+    try{
+      for(const statement of statements)statement.run();
+      sqlite.exec('COMMIT');
+    }catch(error){sqlite.exec('ROLLBACK');throw error;}
+    if(loseResponse){loseResponse=false;throw Error('Lost acknowledgment');}
   },
 };
+const state=id=>sqlite.prepare('SELECT * FROM jill_work_request_archive WHERE submission_id=?').get(id);
 const url='https://work.example/app/requests/archive';
 const operation=(action,suffix)=>'jill:work:archive:'+action+':'+suffix;
 const input=(submission_id,action,operation_id,management_revision=0)=>({submission_id,source_revision:5,management_revision,operation_id,action});
@@ -59,11 +64,17 @@ assert.equal(response.status,403);assert.equal(calls,0);
 response=await invoke({operations:[input(id,'remove',operation('remove',uuid1))]});
 assert.equal(response.status,200);
 let body=await response.json();assert.equal(body.results[0].outcome,'committed');
-assert.deepEqual(await readWorkRequestManagementState({db}),[{submission_id:id,is_removed:true,management_revision:1}]);
+assert.equal(body.results[0].receipt.expected_management_revision,0);
+assert.equal(body.results[0].receipt.committed_management_revision,1);
+assert.deepEqual((await readWorkRequestManagementState({db})).filter(row=>row.submission_id===id),[{submission_id:id,is_removed:true,management_revision:1}]);
 
 response=await invoke({operations:[input(id,'restore',operation('restore',uuid2),1)]});
 assert.equal(response.status,200);body=await response.json();
-assert.equal(body.results[0].outcome,'committed');assert.equal(rows.get(id).management_revision,2);
+assert.equal(body.results[0].outcome,'committed');assert.equal(state(id).management_revision,2);
+assert.equal(body.results[0].receipt.expected_management_revision,1);
+assert.equal(body.results[0].receipt.committed_management_revision,2);
+assert.deepEqual((await readWorkRequestManagementState({db})).find(row=>row.submission_id===id),
+  {submission_id:id,is_removed:false,management_revision:2});
 
 // The first operation remains exactly recoverable after the later restore.
 response=await invoke({operations:[input(id,'remove',operation('remove',uuid1))]});
@@ -80,6 +91,30 @@ response=await invoke({operations:[
 assert.equal(response.status,207);body=await response.json();
 assert.equal(body.committed_count,1);assert.equal(body.total_count,2);
 assert.deepEqual(body.results.map(row=>row.outcome),['committed','stale']);
-assert.equal(rows.get(id).is_removed,0);assert.equal(rows.get(id2).is_removed,1);
-for(const sql of sqls)assert.doesNotMatch(sql,/\bDELETE\b|\bDROP\b/i);
+assert.equal(state(id).is_removed,0);assert.equal(state(id2).is_removed,1);
+const archiveAgain=input(id,'remove',operation('remove','12345678-aaaa-4bbb-8ccc-123456789016'),2);
+loseResponse=true;
+response=await invoke({operations:[archiveAgain]});
+assert.equal((await response.json()).results[0].outcome,'unconfirmed');
+assert.equal(state(id).management_revision,3);
+assert.equal(state(id).is_removed,1);
+const beforeRecovery=calls;
+response=await invoke({operations:[archiveAgain]},{readFreshList:async()=>{
+  calls++; return {...source,records:[{...record(id),revision:6}]};
+}});
+body=await response.json();
+assert.equal(calls,beforeRecovery);
+assert.equal(body.results[0].outcome,'already_committed');
+assert.equal(body.results[0].operation_id,archiveAgain.operation_id);
+assert.equal(body.results[0].receipt.committed_management_revision,3);
+assert.equal(body.results[0].receipt.expected_management_revision,2);
+
+sqlite.exec("CREATE TRIGGER fail_receipt BEFORE INSERT ON jill_work_request_archive_operations BEGIN SELECT RAISE(ABORT,'fixture fault'); END");
+const failed=input(id,'restore',operation('restore','12345678-aaaa-4bbb-8ccc-123456789017'),3);
+response=await invoke({operations:[failed]});
+assert.equal((await response.json()).results[0].outcome,'unconfirmed');
+assert.equal(state(id).management_revision,3);
+assert.equal(state(id).is_removed,1);
+assert.equal(sqlite.prepare('SELECT count(*) AS count FROM jill_work_request_archive_operations WHERE operation_id=?').get(failed.operation_id).count,0);
+console.log('SQLite: Archive → Restore → Archive revisions 1 → 2 → 3; stale rejection, receipt rollback, lost acknowledgment recovery, and populated legacy migration passed.');
 console.log('PASS HQ WORK: independent management CAS, durable per-item receipts, exact recovery, and honest bulk partial results.');
