@@ -7,7 +7,7 @@ import {authenticateWorkAdminOnce}
 import {readWorkContactTicketInbox}
  from "../../../work-contact-ticket-inbox.mjs";
 import {canChangeWorkContactStatus,handleWorkContactStatusChange} from "../../../work-contact-status-change.mjs";
-import "../styles/inbox.css";
+import "../visuals/styles/screens/hq-request-management.css";
 
 type ContactRow={
  kind:"contact";ticket_id:string;reason:string;status:string;
@@ -111,7 +111,7 @@ export default function WorkContactRequests(){
         ?`${receipt.results.filter(row=>row.ok).length} updated of ${receipt.results.length}. ${receipt.results.filter(row=>!row.ok).length} need attention.`
         :"Contact updates could not be confirmed. Retry the original updates."}</p>}
        {rows.length===0?<p>No verified tickets in the WORK source.</p>:
-        <table>
+        <table className="jill-contact-inbox__table">
          <thead><tr>
           {data.status_enabled&&<th scope="col">Select</th>}
           <th scope="col">Ticket</th>
