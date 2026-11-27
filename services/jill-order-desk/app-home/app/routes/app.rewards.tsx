@@ -1,3 +1,4 @@
+import {workRewardOffersEnabled} from "../rewards-offers.server";
 import {readWorkRewardLevels,workRewardLevelProgress,workRewardLevelsEnabled} from "../../../work-reward-levels.mjs";
 import {readWorkRewardsCustomerProfile} from "../rewards-customer-profile.server";
 import {loadDirectory} from "../rewards-directory.server";
@@ -22,7 +23,7 @@ type Command={member_id:string;operation_id:string;expected_revision:number;delt
 type Result={code:string;receipt?:Entry};
 type DirectoryMember={id:string;displayName:string;balance:number|null};
 type Directory={members:DirectoryMember[];next:string|null;query:string;cursor:string|null};
-type Page={code:string;levelsEnabled?:boolean;levelProgress?:ReturnType<typeof workRewardLevelProgress>;campaignDrafts?:boolean;view?:string;filter?:string;truncated?:boolean;directory?:Directory;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
+type Page={code:string;couponFilter?:string;offersEnabled?:boolean;levelsEnabled?:boolean;levelProgress?:ReturnType<typeof workRewardLevelProgress>;campaignDrafts?:boolean;view?:string;filter?:string;truncated?:boolean;directory?:Directory;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
   profile?:Awaited<ReturnType<typeof readWorkRewardsCustomerProfile>>;applying?:boolean;latest_revision?:number;can_write?:boolean;current_balance?:number|null};
 const headers={"cache-control":"private, no-store","x-content-type-options":"nosniff"};
 const json=<T extends {code:string}>(data:T)=>Response.json(data,{headers});
@@ -63,9 +64,10 @@ export async function loader({request,context}:LoaderFunctionArgs){
   }
   const campaignDrafts=workRewardCampaignEnabled(env);
   const levelsEnabled=workRewardLevelsEnabled(env);
+  const offersEnabled=workRewardOffersEnabled(env);
   const id=params.get("member");
   if(!id){
-    try{return json({code:"lookup",can_write,applying,campaignDrafts,levelsEnabled,directory:await loadDirectory(admin,params)});}
+    try{return json({code:"lookup",can_write,applying,campaignDrafts,levelsEnabled,offersEnabled,directory:await loadDirectory(admin,params)});}
     catch(error){return json({code:error instanceof Error&&error.message==="invalid_search"?
       "invalid_search":"source_unavailable"});}
   }
@@ -78,10 +80,12 @@ export async function loader({request,context}:LoaderFunctionArgs){
     const history=await readWorkRewardAdjustmentHistory({db,session,enabled:true,memberId:member,before});
     if(history.code!=="ready")return json(history);
     const profile=params.get("view")==="profile"?await readWorkRewardsCustomerProfile(admin,member):undefined;
+    const couponStatus=params.get("coupon_status")??"all";
+    const couponFilter=["active","used","expired","revoked"].includes(couponStatus)?couponStatus:"all";
     const levels=profile&&levelsEnabled?await readWorkRewardLevels({db,session}):null;
     const levelProgress=levels?.code==="ready"&&profile?
       workRewardLevelProgress(levels.levels,profile.lifetimeEarned):null;
-    return json({...history,member,title:verified.title,current_balance:verified.balance,profile,levelProgress,levelsEnabled,
+    return json({...history,member,title:verified.title,current_balance:verified.balance,profile,couponFilter,levelProgress,levelsEnabled,
       can_write,editing:before===undefined&&can_write,applying});
   }catch{return json({code:"source_unavailable"});}
 }
@@ -159,6 +163,8 @@ export default function WorkRewards(){
   const [pending,setPending]=useState<Command|null>(null);
   const [reversal,setReversal]=useState<Entry|null>(null);
   const seen=useRef<Result|undefined>(undefined);
+  const visibleCoupons=data.profile?.coupons?.filter(coupon=>!data.couponFilter||
+    data.couponFilter==="all"||coupon.status===data.couponFilter);
   const busy=fetcher.state!=="idle"||walletFetcher.state!=="idle";
   useEffect(()=>{setReversal(null);},[data.member]);
   useEffect(()=>{
@@ -175,6 +181,7 @@ export default function WorkRewards(){
       <nav aria-label="Rewards">
         <Link to="/app/rewards">Members</Link>{" · "}
         <Link to="/app/rewards?view=activity">Adjustment activity</Link>
+        {data.offersEnabled&&<>{" · "}<Link to="/app/rewards/offers">Offers</Link></>}
         {data.levelsEnabled&&<>{" · "}<Link to="/app/rewards/levels">Levels</Link></>}
         {data.campaignDrafts&&<>{" · "}<Link to="/app/rewards/campaigns">Campaigns</Link></>}
       </nav>
@@ -256,11 +263,20 @@ export default function WorkRewards(){
             </li>)}</ul>:<p>No Shopify orders were found.</p>}
           {data.profile.moreOrders&&<p>Showing the 10 most recent orders.</p>}
           <h4>Issued Rewards coupons</h4>
-          {data.profile.coupons===null?<p>The Shopify coupon wallet is unavailable.</p>:data.profile.coupons.length?
-            <ul>{data.profile.coupons.map(coupon=><li key={coupon.code}>
+          {data.profile.coupons!==null&&<Form method="get" action="/app/rewards" className="jill-inbox__selection-bar">
+            <input type="hidden" name="member" value={data.member}/>
+            <input type="hidden" name="view" value="profile"/>
+            <label>Coupon status <select name="coupon_status" key={data.couponFilter} defaultValue={data.couponFilter??"all"}>
+              <option value="all">All</option><option value="active">Ready</option><option value="used">Used</option>
+              <option value="expired">Expired</option><option value="revoked">Revoked</option>
+            </select></label>
+            <button type="submit" disabled={busy||pending!==null}>Filter coupons</button>
+          </Form>}
+          {data.profile.coupons===null?<p>The Shopify coupon wallet is unavailable.</p>:visibleCoupons?.length?
+            <ul>{visibleCoupons.map(coupon=><li key={coupon.code}>
               <strong>{coupon.code}</strong>{" · "}{coupon.status}{" · "}{coupon.points} points
               {" · Expires "}<time dateTime={coupon.expiresAt}>{new Date(coupon.expiresAt).toLocaleDateString()}</time>
-            </li>)}</ul>:<p>No Rewards coupons have been issued.</p>}
+            </li>)}</ul>:<p>{data.couponFilter&&data.couponFilter!=="all"?"No coupons have this status.":"No Rewards coupons have been issued."}</p>}
         </section>}
         {data.editing&&<form className="jill-inbox__selection-bar" onSubmit={event=>{
           event.preventDefault();

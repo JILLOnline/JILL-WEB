@@ -8,6 +8,7 @@ export default [
     route("access","routes/app.access.tsx"),
     route("catalog","routes/app.catalog.tsx"),
     route("rewards","routes/app.rewards.tsx"),
+    route("rewards/offers","routes/app.rewards.offers.tsx"),
     route("rewards/levels","routes/app.rewards.levels.tsx"),
     route("rewards/campaigns","routes/app.rewards.campaigns.tsx"),
     route("queue","routes/app.queue.tsx"),
