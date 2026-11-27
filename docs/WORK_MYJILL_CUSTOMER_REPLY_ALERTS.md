@@ -40,3 +40,34 @@ node scripts/inspect-myjill-work-preview-readiness.mjs
 1. The Owner verifies the active WORK Shopify app version, the three extension UIDs, app/store, network permission and rollback versions. Reconcile the deployed Google/Worker source with the optional order marker and Contact schema. Apply only reviewed component deltas to the correct lanes.
 2. With separate preview approval and a verified linked WORK app, use `npm run myjill:work:preview:signed`. Test A, B and guest, sign-out/switch, the sign-in round trip from a copied conversation link, filter reset and browser back on phone, tablet and desktop. Verify existing Messaging, Rewards and Coupons. Use synthetic customer records. Contact requires separate approval for the claimed-ticket list, public message read and underlying WORK schema before enabling its read gates.
 3. Before a WORK publication, resolve or explicitly disposition historical certification failures, record tested artifact checksums and reversible pins, and obtain target-specific Owner approval. External policy/queue/receipt commissioning is a separate gate. This branch requires no Shopify publication, theme synchronization, backend activation, Google preflight, message send, or LIVE/KEEP change.
+
+## 2026-11-27 source-only conversation layout reconciliation
+
+Branch `jill/myjill-customer-notifications-review` reconstructs the layout
+on notification source `4a823e18622e87c575bb9f8d8ac9015524ca428d`. The
+reported reconciliation SHA `33356440d37ca7447d55df51545a3596d78c3115` and
+original canary could not be recovered. The installed `jill-hq-work-9`
+(version ID `1201397760001`) remains pending authenticated verification.
+There is no byte-for-byte claim against its November 9 source.
+
+Tracking history displays status updates. A legacy merchant event that
+also changes status retains its tracking milestone without repeating its
+message text. Expanded Tracking and Messages share
+`ConversationMessages.jsx`, which uses the existing verified public
+projection. Each composer follows the conversation. Home alerts and
+navigation to the exact owned request still use the signed readers.
+The signed canary manifest includes the shared renderer.
+
+Mounted tests passed for status/history separation, chronological messages
+before the composer, exact owned navigation, A/B/guest fencing and account
+read recovery. The signed canary module graph and entrypoint guards passed,
+as did offline bundles for Dashboard, Coupons and Account Home, the Rewards
+v13 guard and redemption/packaging regressions, and the offline notification
+planner. The tracked push workflows have no push filter for this branch.
+
+The approved signed preview still requires interactive Shopify login and
+a local link to the existing WORK app. Confirm the app and installed
+release on `jill-work.myshopify.com` before running the signed preview.
+Real browser and sign-in round trips, marked-account isolation, and the
+presence of a deployed verified reply marker remain pending. Contact and
+external dispatch remain gated.

@@ -20,7 +20,7 @@ const modules = [
 ];
 const HUB_PAGE_FILES = Object.freeze([
   'Overview.jsx','RecentRequests.jsx','Rewards.jsx','Coupons.jsx',
-  'CustomOrders.jsx','RequestConversation.jsx','Messages.jsx',
+  'CustomOrders.jsx','ConversationMessages.jsx','RequestConversation.jsx','Messages.jsx',
   'ContactRequests.jsx','ContactThread.jsx','ContactConversationV2.jsx',
   'Celebrations.jsx','SavedPreferences.jsx','Settings.jsx',
 ]);

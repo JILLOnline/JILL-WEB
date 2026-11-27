@@ -3,14 +3,13 @@ import {loadWorkCustomerConversationState}
   from '../../../../shared/customer-custom-orders.mjs';
 import {projectCustomerMessageInbox}
   from '../../../../shared/custom-order-message-inbox.mjs';
-import {projectVerifiedConversation}
-  from '../../../../shared/custom-order-conversation-view.mjs';
 import {selectOwnedMessageRequest,retainOwnedMessageDrafts,updateOwnedMessageDraft,
   filterOwnedMessageThreads,MYJILL_MESSAGE_FILTERS}
   from '../../../../shared/customer-message-selection.mjs';
 import {customOrderShortId,customOrderDateTime,customOrderTitle,customOrderNextStep,
   customOrderReadRecovery}
   from './custom-order-presentation.mjs';
+import ConversationMessages from './ConversationMessages.jsx';
 import RequestConversation from './RequestConversation.jsx';
 
 // My JILL customer inbox: one signed-in account, one canonical conversation
@@ -58,7 +57,6 @@ export default function Messages({requestedSubmissionId=null,drafts,onDraftsChan
     ?selected:visibleInbox[0]?.submission_id??null;
   const order=state.orders.find(x=>x.submission_id===currentSelection);
   const current=visibleInbox.find(x=>x.submission_id===currentSelection);
-  const visibleConversation=order&&current?projectVerifiedConversation(order):null;
   const missingTarget=requestedSubmissionId!==null&&state.status==='ready'&&
     !inbox.some(item=>item.submission_id===requestedSubmissionId);
   if(missingTarget)return <s-section heading="Messages">
@@ -203,28 +201,7 @@ export default function Messages({requestedSubmissionId=null,drafts,onDraftsChan
                   <s-button variant="secondary" onClick={()=>onNavigate?.('custom-orders')}>
                     View tracking in Custom Orders
                   </s-button>
-                </s-stack>:visibleConversation?.messages.length===0?
-                  <s-text color="subdued">
-                    No messages yet. Request status updates remain in Custom Orders.
-                  </s-text>:null}
-                {visibleConversation?.messages.map(event=>
-                  <s-box key={event.revision} padding="base"
-                    background={event.author==='customer'?'subdued':'base'}
-                    border="base base solid" borderRadius="large">
-                    <s-stack direction="block" gap="small-200">
-                      <s-stack direction="inline" gap="small-200"
-                        alignItems="center" justifyContent="space-between">
-                        <s-badge tone={event.author==='customer'?'info':'neutral'}>
-                          {event.author==='customer'?'You':'JILL'}
-                        </s-badge>
-                        <s-text color="subdued">
-                          {customOrderDateTime(event.occurred_at)}
-                        </s-text>
-                      </s-stack>
-                      <s-text>{event.note}</s-text>
-                    </s-stack>
-                  </s-box>
-                )}
+                </s-stack>:<ConversationMessages order={order}/>}
                 <s-divider/>
                 <RequestConversation order={order} key={order.submission_id}
                   replyEnabled={state.replyEnabled}

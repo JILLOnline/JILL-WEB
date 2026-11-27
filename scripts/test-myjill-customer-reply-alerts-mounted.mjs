@@ -34,7 +34,8 @@ function order(n,events){
     revision:timeline.length,timeline,summary:{items:[{title:'Request '+n,quantity:1}],date_needed:'',fulfillment:''}};
 }
 const owned=[order(1,[{kind:'merchant_message',author:'jill',note:'A legacy public status note'}]),
-  order(2,[{kind:'merchant_message',author:'jill',public_reply:true,note:'Only inside the conversation'},
+  order(2,[{note:'Tracking status detail'},
+    {kind:'merchant_message',author:'jill',public_reply:true,note:'Only inside the conversation'},
     {kind:'customer_reply',author:'customer',note:'Latest customer response'}]),
   order(3,[{kind:'status',author:'jill',public_reply:true,note:'Public status only'}])];
 const ticket=n=>({ticket_id:ticketId(n),status:'reviewing',reason:'shipping',revision:2,
@@ -50,7 +51,7 @@ globalThis.fetch=async(url,options)=>{
   if(url===WORK_CUSTOM_ORDER_ACCOUNT_URL){
     assert.equal(options.body,'');
     return Response.json({version:1,operation:'custom_order.account.list.result',ok:true,
-      reply_enabled:false,orders:account===111?owned:[order(4,[{}])]});
+      reply_enabled:true,orders:account===111?owned:[order(4,[{}])]});
   }
   assert.equal(contactMode,true,'Contact must be inert through the normal Dashboard entry');
   if(url===WORK_CONTACT_ACCOUNT_URL)return Response.json({version:1,
@@ -85,6 +86,23 @@ try{
   assert.equal(document.body.querySelector('s-select[label="Choose a verified conversation"]').getAttribute('value'),id(2));
   assert.equal(new URL(navigation.currentEntry.url).searchParams.get('conversation'),id(2));
   assert.doesNotMatch(document.body.textContent,/A legacy public status note/);
+  const assertHistoryBeforeComposer=()=>{
+    const text=document.body.textContent;
+    assert.ok(text.indexOf('Only inside the conversation')<text.indexOf('Latest customer response'));
+    assert.ok(text.indexOf('Latest customer response')<text.indexOf('Send message'));
+    assert.equal(document.body.querySelectorAll('s-text-area').length,1);
+  };
+  assertHistoryBeforeComposer();
+  buttons('Track this request')[0].click();
+  await waitFor(()=>[...document.body.querySelectorAll('s-heading')]
+    .some(heading=>heading.textContent==='Tracking history'));
+  const history=[...document.body.querySelectorAll('s-heading')]
+    .find(heading=>heading.textContent==='Tracking history').parentElement.parentElement;
+  assert.match(history.textContent,/Tracking status detail/);
+  assert.doesNotMatch(history.textContent,/Only inside|Latest customer response/);
+  assertHistoryBeforeComposer();
+  navigation.navigate(origin+'/registered-hub/messages?conversation='+encodeURIComponent(id(2)));
+  await waitFor(()=>document.body.querySelector('s-select[label="Show conversations"]'));
   const filter=document.body.querySelector('s-select[label="Show conversations"]');
   filter.value='finished';
   filter.dispatchEvent(new window.Event('change',{bubbles:true}));
