@@ -1,10 +1,10 @@
 // JILL HQ WORK Contact Us inbox. Owner access is checked before ticket reads.
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import {Link,useFetcher,useLoaderData,useSearchParams,type ActionFunctionArgs,type LoaderFunctionArgs} from "react-router";
 import {workShopify} from "../shopify.server";
 import {authenticateWorkAdminOnce}
  from "../../../work-admin-auth-once.mjs";
-import {readWorkContactTicketInbox}
+import {readWorkContactTicketInbox,WORK_CONTACT_SELECTION_LIMIT}
  from "../../../work-contact-ticket-inbox.mjs";
 import {canChangeWorkContactStatus,handleWorkContactStatusChange} from "../../../work-contact-status-change.mjs";
 import {handleWorkArchiveWrite,readWorkRequestManagementState} from "../../../work-request-archive-store.mjs";
@@ -30,6 +30,8 @@ type OrganizationAction="remove"|"restore"|"trash"|"restore_trash"|"move_inbox"|
 type OrganizationCommand={submission_id:string;source_revision:number;management_revision:number;
  operation_id:string;action:OrganizationAction};
 type OrganizationResult={results?:{operation_id:string;outcome:string}[]};
+type SelectionRow=Pick<ContactRow,"ticket_id"|"revision"|"status">&{management_revision:number};
+type SelectionResult={code:string;placement?:Placement;selection?:SelectionRow[]};
 function organizationEnabled(env:{JILL_WORK_HOST_STAGE?:string;JILL_WORK_CONTACT_INBOX_ENABLED?:string;
  JILL_WORK_HQ_CONTACT_ORGANIZATION_ENABLED?:string}){
  return env.JILL_WORK_HOST_STAGE==="canary"&&env.JILL_WORK_CONTACT_INBOX_ENABLED==="true"&&
@@ -41,16 +43,19 @@ export async function loader({request,context}:LoaderFunctionArgs){
  const params=new URL(request.url).searchParams;
  const placement=params.get("folder")??"inbox";
  const page=Number(params.get("page")??"0");
+ const selection=params.get("selection")==="matching";
  const response=await readWorkContactTicketInbox({
   request,enabled:env.JILL_WORK_CONTACT_INBOX_ENABLED==="true",
   placement:organizationEnabled(env)?placement:undefined,
   page:organizationEnabled(env)?page:0,
+  selection,
   db:env.JILL_ORDER_DESK_WORK_DB,
   authenticate:{admin:()=>authenticateWorkAdminOnce({
    scope:context.cloudflare,
    authenticate:()=>workShopify(env).authenticate.admin(request),
   })},
  });
+ if(selection)return response;
  const model=await response.json() as Data;
  let organization:Data["organization"];
  let organizationUnavailable=false;
@@ -97,18 +102,46 @@ export default function WorkContactRequests(){
  const rows=ready?(data.records??[]).filter(row=>!canOrganize||ticketPlacement(row.ticket_id)===placement):[];
  const fetcher=useFetcher<StatusResult>();
  const organizationFetcher=useFetcher<OrganizationResult>();
+ const selectionFetcher=useFetcher<SelectionResult>();
+ const selectionLoading=useRef<Placement|null>(null);
  const [selected,setSelected]=useState<string[]>([]);
+ const [snapshot,setSnapshot]=useState<SelectionRow[]|null>(null);
+ const [selectionNotice,setSelectionNotice]=useState("");
  const [pending,setPending]=useState<StatusCommand[]>([]);
  const [pendingOrganization,setPendingOrganization]=useState<OrganizationCommand[]>([]);
  const [organizationReceipt,setOrganizationReceipt]=useState<OrganizationResult>();
  const [target,setTarget]=useState("reviewing");
  const [receipt,setReceipt]=useState<StatusResult>();
- const active=rows.filter(row=>selected.includes(row.ticket_id));
+ const active=(snapshot??rows.map(row=>({...row,
+  management_revision:organizationById.get(row.ticket_id)?.management_revision??0})))
+  .filter(row=>selected.includes(row.ticket_id));
+ const allVisibleSelected=rows.every(row=>selected.includes(row.ticket_id));
+ const clearSelection=()=>{
+  selectionLoading.current=null;
+  setSelected([]);
+  setSnapshot(null);
+  setSelectionNotice("");
+ };
+ useEffect(()=>{
+  if(selectionFetcher.state!=="idle"||selectionLoading.current!==placement||!selectionFetcher.data)return;
+  selectionLoading.current=null;
+  const result=selectionFetcher.data;
+  if(result.code!=="selection_ready"||result.placement!==placement||!Array.isArray(result.selection)){
+   setSelectionNotice(result.code==="selection_limit"
+    ?"This folder exceeds the bulk safety limit. Select a page instead."
+    :"Could not verify a complete selection. Try again.");
+   return;
+  }
+  setSnapshot(result.selection);
+  setSelected(result.selection.map(row=>row.ticket_id));
+  setSelectionNotice("");
+ },[selectionFetcher.state,selectionFetcher.data,placement]);
  const eligible=active.filter(row=>row.revision<100&&canChangeWorkContactStatus(row.status,target));
  const busy=fetcher.state!=="idle"||organizationFetcher.state!=="idle";
- const blocked=busy||pending.length>0||pendingOrganization.length>0;
+ const blocked=busy||pending.length>0||pendingOrganization.length>0||selectionFetcher.state!=="idle";
  const navigateFolder=(folder:Placement,page=0)=>{
-  setSelected([]);
+  if(folder!==placement)clearSelection();
+  else if(snapshot===null)setSelected([]);
   const next=new URLSearchParams(params);
   next.set("folder",folder);
   if(page)next.set("page",String(page));else next.delete("page");
@@ -123,7 +156,7 @@ export default function WorkContactRequests(){
   if(blocked||!active.length)return;
   if(action==="trash"&&!window.confirm(`Move ${active.length} selected tickets to Trash? You can restore them later.`))return;
   submitOrganization(active.map(row=>({submission_id:row.ticket_id,source_revision:row.revision,
-   management_revision:organizationById.get(row.ticket_id)?.management_revision??0,
+   management_revision:row.management_revision,
    operation_id:`jill:work:contact-archive:${action}:${crypto.randomUUID()}`,action})));
  };
  useEffect(()=>{
@@ -175,13 +208,23 @@ export default function WorkContactRequests(){
        </nav>}
        {(data.status_enabled||canOrganize)&&rows.length>0&&<div className="jill-inbox__selection-bar"
         role="group" aria-label="Contact selection and actions">
-        <span>{active.length} selected on this page</span>
+        <span>{active.length} selected{snapshot===null?" on this page":" across matching pages"}</span>
         <button type="button" disabled={blocked}
-          onClick={()=>setSelected(active.length===rows.length?[]:rows.map(row=>row.ticket_id))}>
-          {active.length===rows.length?"Clear selection":
+          onClick={()=>{if(active.length&&allVisibleSelected)clearSelection();
+           else{clearSelection();setSelected(rows.map(row=>row.ticket_id));}}}>
+          {active.length&&allVisibleSelected?"Clear selection":
            data.matching_total===rows.length&&!data.page
             ?`Select all ${rows.length} matching tickets`:"Select this page"}
         </button>
+        {canOrganize&&typeof data.matching_total==="number"&&data.matching_total>rows.length&&
+         data.matching_total<=WORK_CONTACT_SELECTION_LIMIT&&snapshot===null&&<button type="button"
+          disabled={blocked} onClick={()=>{
+           selectionLoading.current=placement;
+           selectionFetcher.load("/app/contacts?selection=matching&folder="+placement);
+          }}>Select all {data.matching_total} matching tickets</button>}
+        {selectionNotice&&<p role="status">{selectionNotice}</p>}
+        {typeof data.matching_total==="number"&&data.matching_total>WORK_CONTACT_SELECTION_LIMIT&&
+         <p>Folders over {WORK_CONTACT_SELECTION_LIMIT} tickets currently support page selection.</p>}
         {data.status_enabled&&placement!=="trash"&&<>
         <label>Status <select value={target} disabled={blocked}
           onChange={event=>setTarget(event.target.value)}>

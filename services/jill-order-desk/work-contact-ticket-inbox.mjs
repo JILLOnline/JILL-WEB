@@ -5,6 +5,7 @@
 import {readWorkMerchantPermission} from './merchant-access.mjs';
 
 const SHOP='jill-work.myshopify.com';
+export const WORK_CONTACT_SELECTION_LIMIT=100;
 const ID=/^jill:contact:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const REASON=new Set(['existing','shipping','product','custom',
  'pickup','business','website','other']);
@@ -55,12 +56,13 @@ export function projectVerifiedWorkContactInbox(rows,{includeOwnership=false,mes
  * summary?:boolean,
  * page?:number,
  * placement?:string,
+ * selection?:boolean,
  * authorize?:typeof readWorkMerchantPermission,
  * }} [options]
  */
 export async function readWorkContactTicketInbox({
  request,enabled=false,authenticate,db,
- authorize=readWorkMerchantPermission,includeOwnership=false,messagesEnabled=false,messagesOnly=false,page=0,summary=false,placement,
+ authorize=readWorkMerchantPermission,includeOwnership=false,messagesEnabled=false,messagesOnly=false,page=0,summary=false,placement,selection=false,
 }={}){
  // Future HQ route remains OFF by default.
  if(enabled!==true)return output(503,'not_connected');
@@ -89,6 +91,7 @@ export async function readWorkContactTicketInbox({
   if(!Number.isSafeInteger(page)||page<0||page>10000)return output(400,'invalid_page');
   if(placement!==undefined&&!['inbox','follow_up','archive','trash'].includes(placement))
    return output(400,'invalid_folder');
+  if(selection&&placement===undefined)return output(400,'invalid_folder');
   const organizationJoin=placement===undefined?'':' LEFT JOIN jill_work_contact_archive a '+
    'ON a.shop=t.shop AND a.submission_id=t.ticket_id';
   const organizationFilter=placement===undefined?'':" AND (CASE WHEN a.is_trashed=1 THEN 'trash' "+
@@ -104,10 +107,30 @@ export async function readWorkContactTicketInbox({
    (placement===undefined?activity:'t.updated_at_ms')+' AS updated_at_ms,'+
    "json_extract(contact_json,'$.reason') AS reason"+ownership+
    (placement===undefined?'':',COUNT(*) OVER () AS matching_total')+
+   (selection?',COALESCE(a.management_revision,0) AS management_revision':'')+
    ' FROM jill_work_contact_tickets t'+organizationJoin+' WHERE t.shop=?'+replyFilter+organizationFilter+
    ' ORDER BY '+(summary?"CASE state WHEN 'received' THEN 0 WHEN 'reviewing' THEN 1 WHEN 'waiting_customer' THEN 2 ELSE 3 END, ":'')+
-   'updated_at_ms DESC, ticket_id LIMIT 51'+(page?' OFFSET ?':'')
-  ).bind(SHOP,...(placement===undefined?[]:[placement]),...(page?[page*50]:[])).all();
+   'updated_at_ms DESC, ticket_id LIMIT '+(selection?WORK_CONTACT_SELECTION_LIMIT:'51')+
+   (page&&!selection?' OFFSET ?':'')
+  ).bind(SHOP,...(placement===undefined?[]:[placement]),...(page&&!selection?[page*50]:[])).all();
+  if(selection){
+   if(query?.success!==true||!Array.isArray(query.results))return output(503,'source_unavailable');
+   const total=query.results[0]?.matching_total??0;
+   if(!Number.isSafeInteger(total)||total<0)return output(503,'source_unavailable');
+   if(total>WORK_CONTACT_SELECTION_LIMIT)return output(409,'selection_limit',{placement,matching_total:total});
+   if(total!==query.results.length||query.results.some(row=>
+     !Number.isSafeInteger(row.management_revision)||row.management_revision<0))
+    return output(503,'source_unavailable');
+   const records=[];
+   for(let i=0;i<total;i+=50){
+    const batch=query.results.slice(i,i+50);
+    records.push(...projectVerifiedWorkContactInbox(batch).records.map((row,index)=>({
+     ticket_id:row.ticket_id,status:row.status,revision:row.revision,
+     management_revision:batch[index].management_revision,
+    })));
+   }
+   return output(200,'selection_ready',{placement,matching_total:total,selection:records});
+  }
   const verified=projectVerifiedWorkContactInbox(query?.results,{includeOwnership,messagesEnabled});
   if(placement!==undefined){
    const total=query.results[0]?.matching_total??(page===0?0:null);

@@ -258,3 +258,24 @@ assert.equal(followUpPage.body.has_more,false);
 assert.deepEqual(new Set(followUpPage.body.records.map(row=>row.ticket_id)),new Set(contactIds));
 assert.equal((await loadContactFolder('inbox',0,auth(456,false))).status,403);
 console.log('PASS HQ Contact: authoritative folder totals and pagination beyond 50 records.');
+const snapshotResponse=await readWorkContactTicketInbox({
+  request:new Request('https://work.example/app/contacts?selection=matching'),
+  enabled:true,authenticate:auth(),db,placement:'inbox',selection:true,
+});
+const snapshot=await snapshotResponse.json();
+assert.equal(snapshot.code,'selection_ready');
+assert.equal(snapshot.selection.length,51);
+assert.ok(snapshot.selection.some(row=>row.ticket_id===next.body.records[0].ticket_id));
+const operations=snapshot.selection.map((row,index)=>({
+  submission_id:row.ticket_id,source_revision:row.revision,
+  management_revision:row.management_revision,action:'move_follow_up',
+  operation_id:'jill:work:contact-archive:move_follow_up:12345678-aaaa-4bbb-8ccc-'+String(index+200).padStart(12,'0'),
+}));
+response=await contactInvoke(operations);
+assert.equal(response.status,200);
+assert.equal((await response.json()).committed_count,51);
+response=await contactInvoke(operations);
+assert.ok((await response.json()).results.every(row=>row.outcome==='already_committed'));
+assert.equal((await loadContactFolder('inbox')).body.matching_total,0);
+assert.equal((await loadContactFolder('follow_up')).body.matching_total,53);
+console.log('PASS HQ Contact: selection and execution across 51 tickets in one command, with exact replay.');

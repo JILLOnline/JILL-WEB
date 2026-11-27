@@ -2,6 +2,7 @@
 // Feature gate and remote migration remain OFF until separately approved.
 import {readWorkMerchantPermission} from './merchant-access.mjs';
 import {projectWorkMerchantInbox} from './merchant-inbox-read.mjs';
+import {WORK_CONTACT_SELECTION_LIMIT} from './work-contact-ticket-inbox.mjs';
 const SHOP='jill-work.myshopify.com';
 const ID=/^[A-Za-z0-9._:-]{8,128}$/;
 const ACTIONS=['remove','restore','trash','restore_trash','move_follow_up','move_inbox'];
@@ -92,14 +93,16 @@ function validateOperation(v,scope){
 async function parseBody(request,scope){
   const type=request.headers.get('content-type')?.split(';')[0];
   const size=request.headers.get('content-length');
-  if(size!==null&&(!/^[0-9]{1,5}$/.test(size)||Number(size)>24576))
+  const limit=scope===CONTACT_SCOPE?98304:24576;
+  const batchLimit=scope===CONTACT_SCOPE?WORK_CONTACT_SELECTION_LIMIT:50;
+  if(size!==null&&(!/^[0-9]{1,5}$/.test(size)||Number(size)>limit))
     throw Error('invalid_body');
   const text=await request.text();
-  if(text.length>24576)throw Error('invalid_body');
+  if(text.length>limit)throw Error('invalid_body');
   if(type==='application/json'){
     const body=JSON.parse(text);
     if(!body||Object.keys(body).length!==1||!Array.isArray(body.operations)||
-       body.operations.length<1||body.operations.length>50)
+       body.operations.length<1||body.operations.length>batchLimit)
       throw Error('invalid_body');
     const operations=body.operations.map(input=>validateOperation(input,scope));
     if(new Set(operations.map(x=>x.submission_id)).size!==operations.length||
@@ -235,10 +238,15 @@ export async function handleWorkArchiveWrite({request,enabled=false,
     try{
       if(contact){
         const ids=inputs.map(row=>row.submission_id);
-        const rows=await db.prepare('SELECT ticket_id,revision FROM jill_work_contact_tickets WHERE shop=? AND ticket_id IN ('+
-          ids.map(()=>'?').join(',')+')').bind(SHOP,...ids).all();
-        if(rows?.success!==true||!Array.isArray(rows.results))return null;
-        return new Map(rows.results.map(row=>[row.ticket_id,row.revision]));
+        const revisions=new Map();
+        for(let i=0;i<ids.length;i+=50){
+          const chunk=ids.slice(i,i+50);
+          const rows=await db.prepare('SELECT ticket_id,revision FROM jill_work_contact_tickets WHERE shop=? AND ticket_id IN ('+
+            chunk.map(()=>'?').join(',')+')').bind(SHOP,...chunk).all();
+          if(rows?.success!==true||!Array.isArray(rows.results))return null;
+          for(const row of rows.results)revisions.set(row.ticket_id,row.revision);
+        }
+        return revisions;
       }
       const verified=projectWorkMerchantInbox(await readFreshList());
       return new Map(verified.records.map(row=>[row.submission_id,row.revision]));
