@@ -1,5 +1,9 @@
 # JILL-WEB Contributor Boot Contract
 
+## Engineering continuity
+
+Read the [universal contributor contract](https://github.com/JILLOnline/JILL-WEB/blob/jill/work-engineering-continuity-review/AGENTS.md) and [current project state](https://github.com/JILLOnline/JILL-WEB/blob/jill/work-engineering-continuity-review/docs/PROJECT_STATE.md) before starting work. Follow the local domain rules below when they apply.
+
 This file is intentionally short. It tells humans and AI agents what must be read before changing Theme Core or JILL backend functionality.
 
 ## Required read order
