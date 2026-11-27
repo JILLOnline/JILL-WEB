@@ -22,7 +22,10 @@ const assets=await build({
         if(params.get('view')==='activity')return {code:'activity_ready',view:'activity',
           filter:params.get('status')||'all',entries:entries.filter(x=>params.get('status')!=='applied'||x.applied_at)};
         if(params.has('member'))return {code:'ready',member,title:'Fixture member',entries:[...entries],editing:true,
-          applying:true,can_write:true,current_balance:25,latest_revision:entries[0]?.revision??0};
+          applying:true,can_write:true,current_balance:25,
+          profile:params.get('view')==='profile'?{tags:['Early access'],orders:[],moreOrders:false,
+            coupons:[{code:'FIXTURE-5',status:'used',points:10,expiresAt:'2026-11-26T00:00:00.000Z'}]}:undefined,
+          latest_revision:entries[0]?.revision??0};
         const cursor=params.get('after');
         const members=params.get('q')==='Fixture'
           ?Array.from({length:6},(_,index)=>{
@@ -109,6 +112,10 @@ try{
     await page.getByRole('link',{name:'Fixture member'}).click();
     await page.getByRole('heading',{name:'Fixture member'}).waitFor();
     await page.getByText('Current Shopify points balance 25 points').waitFor();
+    await page.getByRole('link',{name:'Customer profile'}).click();
+    await page.getByText('FIXTURE-5').waitFor();
+    await page.getByText('Early access',{exact:true}).waitFor();
+    await page.getByRole('link',{name:'Adjustments',exact:true}).click();
     await page.getByLabel('Action').selectOption('deduct');
     await page.getByLabel('Points',{exact:true}).fill('7');
     await page.getByLabel('Reason').fill('Fixture service correction');

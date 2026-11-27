@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
+import {executeWorkRewardAdjustment,recordWorkRewardAdjustment} from '../services/jill-order-desk/work-reward-adjustment-journal.mjs';
 import {
-  distributeWorkRewardCampaign,readWorkRewardCampaignDistributions,listWorkRewardCampaigns,normalizeWorkRewardCampaign,previewWorkRewardCampaign,saveWorkRewardCampaign,
+  executeWorkRewardCampaignDistribution,previewWorkRewardCampaignTrigger,distributeWorkRewardCampaign,readWorkRewardCampaignDistributions,listWorkRewardCampaigns,normalizeWorkRewardCampaign,previewWorkRewardCampaign,saveWorkRewardCampaign,
 } from '../services/jill-order-desk/work-reward-campaigns.mjs';
 
 const sqlite=new DatabaseSync(':memory:');
@@ -76,4 +77,30 @@ assert.equal(report.code,'ready');
 assert.equal(report.totals[0].queued,1);
 assert.equal(report.totals[0].applied,0);
 assert.equal(report.totals[0].points,7);
+const operationId='jill:work:reward:'+claim.operation_id;
+const execute=options=>executeWorkRewardCampaignDistribution({...owner,enabled:true,operationId,...options});
+assert.equal((await execute({enabled:false})).code,'wallet_not_enabled');
+assert.equal((await execute({authorize:staff.authorize})).code,'access_denied');
+assert.equal((await execute({applyWallet:async()=>({code:'revision_conflict'})})).code,'revision_conflict');
+assert.equal((await readWorkRewardCampaignDistributions(owner)).distributions[0].exception,'revision_conflict');
+const wallet=async()=>({code:'applied',balance_after:7,applied_at:'2026-11-28T00:00:00.000Z'});
+assert.equal((await execute({applyWallet:wallet})).code,'applied');
+assert.equal((await execute({applyWallet:async()=>{throw Error('duplicate wallet execution');}})).code,'already_applied');
+const reversal={member_id:claim.member_id,operation_id:'jill:work:reward:'+crypto.randomUUID(),
+  expected_revision:1,delta:-7,reverses:operationId,reason:'Reversed campaign award'};
+assert.equal((await recordWorkRewardAdjustment({...owner,enabled:true,input:reversal,verifyMember:async()=>true})).code,'recorded');
+assert.equal((await executeWorkRewardAdjustment({...owner,enabled:true,operationId:reversal.operation_id,
+  applyWallet:async()=>({code:'applied',balance_after:0,applied_at:'2026-11-28T01:00:00.000Z'})})).code,'applied');
+const finalReport=await readWorkRewardCampaignDistributions(owner);
+assert.equal(finalReport.totals[0].exceptions,0);
+assert.equal(finalReport.totals[0].reversed,1);
+assert.equal(finalReport.distributions[0].reversed_at,'2026-11-28T01:00:00.000Z');
+const template=normalizeWorkRewardCampaign({...definition,trigger:'purchase_bonus',threshold:2000});
+assert.equal(previewWorkRewardCampaignTrigger(template,{type:'purchase_bonus',eligibleSubtotalCents:1999}),false);
+assert.equal(previewWorkRewardCampaignTrigger(template,{type:'purchase_bonus',eligibleSubtotalCents:2000}),true);
+assert.equal(normalizeWorkRewardCampaign({...definition,trigger:'purchase_bonus',threshold:0}),null);
+const eventCampaign={...active,campaign_id:crypto.randomUUID(),operation_id:crypto.randomUUID(),definition:template};
+assert.equal((await save(eventCampaign)).code,'saved');
+assert.equal((await distribute({...claim,campaign_id:eventCampaign.campaign_id,operation_id:crypto.randomUUID()})).code,
+  'requires_event_source');
 console.log('PASS campaign drafts: identity, immutable revisions, stale writes, lost response, duplication, scheduling, distribution limits, canonical journaling and pause recovery.');

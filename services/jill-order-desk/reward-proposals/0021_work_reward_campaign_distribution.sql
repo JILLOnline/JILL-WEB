@@ -33,3 +33,16 @@ CREATE TRIGGER jill_work_reward_campaign_distributions_no_delete
 BEFORE DELETE ON jill_work_reward_campaign_distributions BEGIN
   SELECT RAISE(ABORT, 'immutable campaign distribution');
 END;
+
+CREATE TABLE jill_work_reward_campaign_execution_status (
+  shop TEXT NOT NULL,
+  operation_id TEXT NOT NULL,
+  outcome TEXT NOT NULL CHECK (outcome IN (
+    'unconfirmed','revision_conflict','history_capacity','member_unverified',
+    'operation_conflict','invalid_reversal','insufficient_points'
+  )),
+  attempted_at_ms INTEGER NOT NULL,
+  PRIMARY KEY (shop, operation_id),
+  FOREIGN KEY (shop, operation_id)
+    REFERENCES jill_work_reward_campaign_distributions (shop, operation_id)
+) STRICT;

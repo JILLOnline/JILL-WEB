@@ -1,3 +1,4 @@
+import {readWorkRewardsCustomerProfile} from "../rewards-customer-profile.server";
 import {loadDirectory} from "../rewards-directory.server";
 import {workRewardCampaignEnabled} from "../../../work-reward-campaigns.mjs";
 import {readBoundedCommand} from "../rewards-command.server";
@@ -9,7 +10,7 @@ import {readWorkMerchantPermission} from "../../../merchant-access.mjs";
 import {WORK_REWARD_MEMBER_LIMIT,executeWorkRewardAdjustment,parseWorkShopifyPointsBalance,previewWorkRewardMembers,readWorkRewardActivity,readWorkRewardAdjustmentHistory,
   recordWorkRewardAdjustment,runWorkRewardAdjustmentBatch,workRewardJournalEnabled}
   from "../../../work-reward-adjustment-journal.mjs";
-import {applyWorkRewardWallet} from "../../../work-reward-wallet-transport.mjs";
+import {workRewardsWallet} from "../rewards-wallet.server";
 import {WorkRewardsBulk} from "../components/WorkRewardsBulk";
 import "../visuals/styles/screens/hq-request-management.css";
 
@@ -21,11 +22,7 @@ type Result={code:string;receipt?:Entry};
 type DirectoryMember={id:string;displayName:string;balance:number|null};
 type Directory={members:DirectoryMember[];next:string|null;query:string;cursor:string|null};
 type Page={code:string;campaignDrafts?:boolean;view?:string;filter?:string;truncated?:boolean;directory?:Directory;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
-  applying?:boolean;latest_revision?:number;can_write?:boolean;current_balance?:number|null};
-type WalletEnv={JILL_WORK_HQ_REWARD_APPLY_ENABLED?:string;JILL_WORK_REWARD_WALLET_ENDPOINT?:string;
-  JILL_WORK_REWARD_ADJUSTMENT_SECRET?:string};
-type StoredReceipt={member_id:string;operation_id:string;revision:number;delta:number;actor_staff_id:string;reverses?:string|null};
-
+  profile?:Awaited<ReturnType<typeof readWorkRewardsCustomerProfile>>;applying?:boolean;latest_revision?:number;can_write?:boolean;current_balance?:number|null};
 const headers={"cache-control":"private, no-store","x-content-type-options":"nosniff"};
 const json=<T extends {code:string}>(data:T)=>Response.json(data,{headers});
 const memberPattern=/^gid:\/\/shopify\/Customer\/[1-9][0-9]{0,19}$/;
@@ -57,7 +54,7 @@ export async function loader({request,context}:LoaderFunctionArgs){
   const params=new URL(request.url).searchParams;
   const write=await readWorkMerchantPermission({db,session,action:"rewards.journal.write"});
   const can_write=write.allowed===true&&"role" in write&&write.role==="owner";
-  const applying=(env as typeof env & WalletEnv).JILL_WORK_HQ_REWARD_APPLY_ENABLED==="true"&&can_write;
+  const applying=workRewardsWallet(env as Parameters<typeof workRewardsWallet>[0]).enabled&&can_write;
   if(params.get("view")==="activity"){
     const filter=params.get("status")??"all";
     const activity=await readWorkRewardActivity({db,session,enabled:true,filter});
@@ -78,7 +75,8 @@ export async function loader({request,context}:LoaderFunctionArgs){
     const before=params.has("before")?Number(params.get("before")):undefined;
     const history=await readWorkRewardAdjustmentHistory({db,session,enabled:true,memberId:member,before});
     if(history.code!=="ready")return json(history);
-    return json({...history,member,title:verified.title,current_balance:verified.balance,
+    const profile=params.get("view")==="profile"?await readWorkRewardsCustomerProfile(admin,member):undefined;
+    return json({...history,member,title:verified.title,current_balance:verified.balance,profile,
       can_write,editing:before===undefined&&can_write,applying});
   }catch{return json({code:"source_unavailable"});}
 }
@@ -93,12 +91,7 @@ export async function action({request,context}:ActionFunctionArgs){
   let input;
   try{input=await readBoundedCommand(request);}catch{return json({code:"invalid_adjustment"});}
   const db=env.JILL_ORDER_DESK_WORK_DB;
-  const wallet=env as typeof env & WalletEnv;
-  const walletEnabled=wallet.JILL_WORK_HQ_REWARD_APPLY_ENABLED==="true";
-  const applyWallet=(receipt:StoredReceipt)=>applyWorkRewardWallet({
-    approvedEndpoint:wallet.JILL_WORK_REWARD_WALLET_ENDPOINT,
-    secret:wallet.JILL_WORK_REWARD_ADJUSTMENT_SECRET,receipt,
-  });
+  const {enabled:walletEnabled,applyWallet}=workRewardsWallet(env as Parameters<typeof workRewardsWallet>[0]);
   if(!input||typeof input!=="object"||Array.isArray(input))return json({code:"invalid_adjustment"});
   if(Object.hasOwn(input,"preview_member_ids")){
     if(Object.keys(input).length!==1)return json({code:"invalid_members"});
@@ -232,7 +225,30 @@ export default function WorkRewards(){
       {data.code!=="ready"&&data.code!=="lookup"&&<p role="status">{messages[data.code]??"The journal is unavailable."}</p>}
       {data.code==="ready"&&data.member&&<>
         <h3>{data.title}</h3>
+        <nav aria-label="Customer views">
+          <Link to={"?"+new URLSearchParams({member:data.member})}>Adjustments</Link>{" · "}
+          <Link to={"?"+new URLSearchParams({member:data.member,view:"profile"})}>Customer profile</Link>
+        </nav>
         <p>Current Shopify points balance {typeof data.current_balance==="number"?data.current_balance+" points":"unavailable"}</p>
+        {data.profile&&<section aria-label="Customer profile">
+          <h4>Tags</h4>
+          <p>{data.profile.tags===null?"Shopify tags are unavailable.":data.profile.tags.join(", ")||"No Shopify tags."}</p>
+          <h4>Recent purchases</h4>
+          {data.profile.orders===null?<p>Shopify purchases are unavailable.</p>:data.profile.orders.length?
+            <ul>{data.profile.orders.map(order=><li key={order.id}>
+              <strong>{order.name}</strong>{" · "}{order.currentTotalPriceSet?.shopMoney?.amount}
+              {" "}{order.currentTotalPriceSet?.shopMoney?.currencyCode}
+              {order.displayFinancialStatus&&" · "+order.displayFinancialStatus.toLowerCase().replaceAll("_"," ")}
+              {" · "}<time dateTime={order.processedAt}>{new Date(order.processedAt).toLocaleDateString()}</time>
+            </li>)}</ul>:<p>No Shopify orders were found.</p>}
+          {data.profile.moreOrders&&<p>Showing the 10 most recent orders.</p>}
+          <h4>Issued Rewards coupons</h4>
+          {data.profile.coupons===null?<p>The Shopify coupon wallet is unavailable.</p>:data.profile.coupons.length?
+            <ul>{data.profile.coupons.map(coupon=><li key={coupon.code}>
+              <strong>{coupon.code}</strong>{" · "}{coupon.status}{" · "}{coupon.points} points
+              {" · Expires "}<time dateTime={coupon.expiresAt}>{new Date(coupon.expiresAt).toLocaleDateString()}</time>
+            </li>)}</ul>:<p>No Rewards coupons have been issued.</p>}
+        </section>}
         {data.editing&&<form className="jill-inbox__selection-bar" onSubmit={event=>{
           event.preventDefault();
           if(busy||pending||!data.member)return;

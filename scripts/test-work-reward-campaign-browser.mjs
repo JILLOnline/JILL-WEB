@@ -16,11 +16,17 @@ const assets=await build({
       loader:({request})=>{
         const audience=campaigns.get(new URL(request.url).searchParams.get('audience'));
         return {code:'ready',campaigns:[...campaigns.values()],now:Date.parse('2026-12-02T00:00:00Z'),
-          distributionEnabled:true,audience,distributions,
+          distributionEnabled:true,walletEnabled:true,audience,distributions,
           directory:audience?{members:[{id:'gid://shopify/Customer/123',displayName:'Fixture member'}]}:undefined};
       },
       action:async({request})=>{
         const command=await request.json();
+        if(command.apply_operation_id){
+          const item=distributions.find(item=>item.operation_id===command.apply_operation_id);
+          if(!item)return {code:'access_denied'};
+          item.applied_at='2026-12-02T01:00:00.000Z';
+          return {code:'applied'};
+        }
         if(command.distribution){
           const row=command.distribution;
           distributions.push({...row,points:campaigns.get(row.campaign_id).definition.points_per_member});
@@ -36,8 +42,9 @@ const assets=await build({
   `},bundle:true,write:false,outdir:'unused',jsx:'automatic',
   plugins:[{name:'isolate-shopify',setup(plugin){
     plugin.onResolve({filter:/^\.\.\/shopify\.server$/},()=>({path:'shopify',namespace:'fixture'}));
-    plugin.onLoad({filter:/.*/,namespace:'fixture'},()=>({
-      contents:'export const workShopify=()=>{throw Error("Synthetic browser only");};',
+    plugin.onResolve({filter:/rewards-wallet\.server$/},()=>({path:'wallet',namespace:'fixture'}));
+    plugin.onLoad({filter:/.*/,namespace:'fixture'},args=>({
+      contents:'export const '+(args.path==='wallet'?'workRewardsWallet':'workShopify')+'=()=>{throw Error("Synthetic browser only");};',
     }));
   }}],
 });
@@ -55,6 +62,9 @@ try{
     await page.evaluate(()=>{let id=0;crypto.randomUUID=()=> '00000000-0000-4000-8000-'+String(++id).padStart(12,'0');});
     await page.addScriptTag({content:assets.outputFiles.find(file=>file.path.endsWith('.js')).text});
     await page.getByRole('button',{name:'New campaign'}).click();
+    await page.getByLabel('Campaign template').selectOption('purchase_bonus');
+    await page.getByLabel('Minimum eligible purchase (cents)').fill('2000');
+    await page.getByLabel('Campaign template').selectOption('manual');
     await page.getByLabel('Campaign name').fill('Holiday points');
     await page.getByLabel('Starts (UTC)').fill('2026-12-01T09:00');
     await page.getByLabel('Ends (UTC)').fill('2026-12-03T09:00');
@@ -83,11 +93,15 @@ try{
     await page.getByRole('button',{name:'Queue points for Fixture member'}).click();
     await page.getByText('Queued in the wallet adjustment journal.').waitFor();
     await page.getByText('Pending wallet application',{exact:false}).waitFor();
+    page.once('dialog',dialog=>dialog.accept());
+    await page.getByRole('button',{name:'Apply award'}).click();
+    await page.getByText('The wallet applied the original award.').waitFor();
+    await page.getByRole('button',{name:'Apply award'}).waitFor({state:'detached'});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.deepEqual(errors,[]);
     await page.close();
   }
-  console.log('PASS campaign UI at 390 and 1440 px: create, schedule, preview, duplicate, edit and queue a selected member.');
+  console.log('PASS campaign UI at 390 and 1440 px: create, schedule, preview, duplicate, edit and apply a queued award using its original operation.');
 }finally{
   await browser.close();
 }
