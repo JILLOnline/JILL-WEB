@@ -116,9 +116,13 @@ features only attributes each state to the explicitly named scope.
 Management source increments pending integration and signed WORK verification:
 [Requests Trash and Restore](https://github.com/JILLOnline/JILL-WEB/commit/42f97c13055dc66f10a5db51c41582b8b49a18c7)
 passed SQLite and mounted Requests checks and adds proposal migration 0012.
+The [reconstructed Trash branch](https://github.com/JILLOnline/JILL-WEB/commit/a2391f37dbf9547007e3e771e9f67c9c29721611)
+also passed typecheck, SQLite, and mounted checks at all three widths.
 [Contact single and bulk status editing](https://github.com/JILLOnline/JILL-WEB/commit/75909ce7ab72fa4396fbfaa8f129d1eb7fc0eda9)
 passed SQLite, typecheck and mounted browser checks at 390 and 1440 px using
 the existing Contact schema and gate.
+The [Contact integration branch](https://github.com/JILLOnline/JILL-WEB/commit/2090062f8aef0ee5348eb4e433ab3328b499b8ce)
+ports it to reconstructed HQ. The existing status gate is absent from WORK.
 [Conversation Archive and Restore](https://github.com/JILLOnline/JILL-WEB/commit/50df91ab07da0722098f7d52dc5e7f4cf295cab1)
 passed SQLite and mounted browser checks at 390 and 1440 px and adds proposal
 migration 0013. Individual-message management remains open.
