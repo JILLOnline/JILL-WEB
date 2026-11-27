@@ -2,9 +2,9 @@ import {createHmac, timingSafeEqual} from 'node:crypto';
 
 const SHOP='jill-work.myshopify.com';
 const ENDPOINT=/^https:\/\/script\.google\.com\/macros\/s\/AKfycb[A-Za-z0-9_-]+\/exec$/;
-const FIELDS=['member_id','operation_id','revision','delta','actor_staff_id','timestamp','nonce'];
+const FIELDS=['member_id','operation_id','revision','delta','actor_staff_id','reverses','timestamp','nonce'];
 const CODES=new Set(['applied','already_applied','insufficient_points','revision_conflict',
-  'operation_conflict','member_unverified','history_capacity','unconfirmed']);
+  'operation_conflict','invalid_reversal','member_unverified','history_capacity','unconfirmed']);
 const digest=(secret,fields)=>createHmac('sha256',secret).update(fields.join('\n'),'utf8').digest('hex');
 
 /** Sign and validate a server-to-server WORK wallet request. */
@@ -15,7 +15,7 @@ export async function applyWorkRewardWallet({
     return {code:'wallet_not_enabled'};
   const fields={member_id:receipt.member_id,operation_id:receipt.operation_id,
     revision:String(receipt.revision),delta:String(receipt.delta),
-    actor_staff_id:receipt.actor_staff_id,timestamp:String(now()),nonce};
+    actor_staff_id:receipt.actor_staff_id,reverses:receipt.reverses??'',timestamp:String(now()),nonce};
   const values=FIELDS.map(key=>fields[key]);
   const signature=digest(secret,['jill_rewards_adjustment_apply_v1',SHOP,...values]);
   const body=new URLSearchParams({jill_rewards_adjustment_apply:'1',shop:SHOP,...fields,signature});

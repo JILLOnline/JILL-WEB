@@ -3902,7 +3902,7 @@ function jillWorkRewardAdjustmentRequest_(e) {
      props.getProperty('JILL_WORK_REWARD_ADJUSTMENTS_ENABLED')!=='true'||secret.length<32||
      !e||!e.postData||e.postData.length>2048)return denied();
   const p=e.parameter||{};
-  const fields=['member_id','operation_id','revision','delta','actor_staff_id','timestamp','nonce'];
+  const fields=['member_id','operation_id','revision','delta','actor_staff_id','reverses','timestamp','nonce'];
   const keys=['jill_rewards_adjustment_apply','shop','signature'].concat(fields);
   if(Object.keys(p).length!==keys.length||keys.some(function(key){
     return !e.parameters||!Array.isArray(e.parameters[key])||e.parameters[key].length!==1;
@@ -3911,6 +3911,7 @@ function jillWorkRewardAdjustmentRequest_(e) {
      !/^jill:work:reward:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(p.operation_id)||
      !/^[1-9][0-9]{0,9}$/.test(p.revision)||! /^-?[1-9][0-9]{0,9}$/.test(p.delta)||
      !/^[1-9][0-9]{0,19}$/.test(p.actor_staff_id)||
+     (p.reverses!==''&&!/^jill:work:reward:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(p.reverses))||
      !/^[0-9]{13}$/.test(p.timestamp)||Math.abs(Date.now()-Number(p.timestamp))>60000||
      !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(p.nonce)||
      !/^[a-f0-9]{64}$/.test(p.signature))return denied();
@@ -3924,7 +3925,8 @@ function jillWorkRewardAdjustmentRequest_(e) {
   let result;
   try{
     result=applyWorkRewardAdjustment_({member_id:p.member_id,operation_id:p.operation_id,
-      revision:Number(p.revision),delta:Number(p.delta),actor_staff_id:p.actor_staff_id});
+      revision:Number(p.revision),delta:Number(p.delta),actor_staff_id:p.actor_staff_id,
+      reverses:p.reverses||null});
   }catch(error){result={ok:false,code:'unconfirmed'};}
   const response={code:result.code};
   if(result.ok){
