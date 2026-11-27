@@ -21,6 +21,7 @@ const {outputFiles}=await build({
    revision:1,updated_at_ms:1792800001000}));
   const organization=ids.map(submission_id=>({submission_id,folder:'inbox',
    is_removed:false,is_trashed:false,management_revision:0}));
+  const folders=[];
   window.submissions=[];
   const router=createMemoryRouter([{
    path:'/app/contacts', Component:Contact,
@@ -37,17 +38,25 @@ const {outputFiles}=await build({
     };
     const page=Number(params.get('page')??0);
     return {state:'verified',code:'ready',status_enabled:true,records:matching.slice(page*50,page*50+50),
-     has_more:matching.length>page*50+50,organization,placement,page,matching_total:matching.length};
+     has_more:matching.length>page*50+50,organization,placement,page,matching_total:matching.length,folders};
    },
    action:async({request})=>{
     const commands=await request.json();
+    if(new URL(request.url).searchParams.get('management')==='folder'){
+     const existing=folders.find(row=>row.folder_id===commands.folder_id);
+     if(existing){existing.name=commands.name;existing.revision++;}
+     else folders.push({folder_id:commands.folder_id,name:commands.name,revision:1});
+     return {ok:true,code:'folder_saved'};
+    }
     if(new URL(request.url).searchParams.get('management')==='organization'){
      window.submissions.push(commands.operations);
      return {results:commands.operations.map(command=>{
       const item=organization.find(row=>row.submission_id===command.submission_id);
       if(command.management_revision!==item.management_revision)return {...command,outcome:'stale'};
       if(command.action==='move_follow_up')item.folder='follow_up';
+      if(command.action==='move_folder')item.folder=command.folder_destination;
       if(command.action==='remove')item.is_removed=true;
+      if(command.action==='restore')item.is_removed=false;
       if(command.action==='trash')item.is_trashed=true;
       if(command.action==='restore_trash')item.is_trashed=false;
       item.management_revision++;
@@ -129,9 +138,28 @@ try{
   assert.equal(await page.getByRole('checkbox').count(),2);
   const organizationCommands=(await page.evaluate(()=>window.submissions)).slice(2);
   assert.deepEqual(organizationCommands.map(batch=>batch[0].management_revision),[0,1,2,3]);
+  await page.getByText('Manage Contact folders',{exact:true}).click();
+  await page.getByLabel('Folder name',{exact:true}).fill('Wholesale');
+  await page.getByRole('button',{name:'Create folder',exact:true}).click();
+  await page.getByRole('navigation',{name:'Custom Contact folders'}).getByRole('button',{name:'Wholesale'}).waitFor();
+  await page.getByLabel('Folder to manage',{exact:true}).selectOption({label:'Wholesale'});
+  await page.getByLabel('Folder name',{exact:true}).fill('Trade contacts');
+  await page.getByRole('button',{name:'Rename folder',exact:true}).click();
+  const customNav=page.getByRole('navigation',{name:'Custom Contact folders'});
+  await customNav.getByRole('button',{name:'Trade contacts'}).waitFor();
+  await page.getByRole('button',{name:'Select all 2 matching tickets',exact:true}).click();
+  await page.getByRole('button',{name:'Restore from Archive',exact:true}).click();
+  await page.getByText('No tickets in this folder.',{exact:true}).waitFor();
+  await page.getByRole('navigation',{name:'Contact folders'}).getByRole('button',{name:'Follow up',exact:true}).click();
+  await page.getByRole('button',{name:'Select all 2 matching tickets',exact:true}).click();
+  await page.getByLabel('Move selected tickets to folder',{exact:true}).selectOption({label:'Trade contacts'});
+  await page.getByText('No tickets in this folder.',{exact:true}).waitFor();
+  await customNav.getByRole('button',{name:'Trade contacts'}).click();
+  await page.getByRole('checkbox').nth(1).waitFor();
+  assert.equal(await page.getByRole('checkbox').count(),2);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   assert.deepEqual(errors,[]);
-  console.log(`PASS ${width}px: bulk status with exact retry, Move, Archive, Trash, Restore, and no horizontal overflow.`);
+  console.log(`PASS ${width}px: bulk status with exact retry, Move, Archive, Trash, Restore, and shared Contact folder creation, rename, and move.`);
   await page.close();
  }
 }finally{

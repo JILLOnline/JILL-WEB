@@ -15,6 +15,7 @@ import "../visuals/styles/shared/request-detail.css";
 import {WorkOrderDetailsContent} from "../components/WorkOriginalRequestDetails";
 import {WorkRequestQuickActions} from "../components/WorkRequestQuickActions";
 import {WorkRequestBulkEdit} from "../components/WorkRequestBulkEdit";
+import {WorkManagementFolders,type WorkManagementFolder as RequestFolder} from "../components/WorkManagementFolders";
 import {contactClaimLabel,contactReasonLabel,contactStatusLabel,contactTicketPath,
   CONTACT_REQUEST_STATUSES,matchesContactSearch,matchesContactWorkFilter,WORK_REQUEST_TYPES,type ContactRow,type ContactSource} from "../work-contact-navigation";
 import {JillChevronDown} from "../components/JillChevronDown";
@@ -36,8 +37,6 @@ type InboxRecord={
 type ManagementAction="remove"|"restore"|"trash"|"restore_trash"|"move_follow_up"|"move_inbox"|"move_folder";
 type ManagementState={submission_id:string;is_removed:boolean;is_trashed:boolean;management_revision:number;
   folder:string};
-type RequestFolder={folder_id:string;name:string;revision:number};
-type FolderCommand={folder_id:string;name:string;expected_revision:number;operation_id:string};
 type ManagementResult={submission_id:string;operation_id:string;outcome:string};
 type ArchiveModel={ok:boolean;code:string;enabled?:boolean;removed_ids?:string[];
   states?:ManagementState[];results?:ManagementResult[];committed_count?:number;
@@ -286,12 +285,6 @@ export default function WorkMerchantInbox() {
   const [sort,setSort]=useState("recent");
   const archiveFetch=useFetcher<ArchiveModel>();
   const managementFetch=useFetcher<ArchiveModel>();
-  const folderFetch=useFetcher<ArchiveModel>({key:"request-folder-management"});
-  const [folderName,setFolderName]=useState("");
-  const [folderTarget,setFolderTarget]=useState("");
-  const [pendingFolder,setPendingFolder]=useState<FolderCommand|null>(null);
-  const [folderNotice,setFolderNotice]=useState("");
-  const lastFolderResult=useRef<ArchiveModel|undefined>(undefined);
   const {search,searching,startSearch,loadMore,clearSearch}=useWorkRequestDetailSearch(data.records.length);
   const [archiveRefresh,setArchiveRefresh]=useState(0);
   const [selectedIds,setSelectedIds]=useState<Set<string>>(()=>new Set());
@@ -313,30 +306,6 @@ export default function WorkMerchantInbox() {
     archiveFetch.data.enabled===true;
   const folders=useMemo(()=>archiveReady?archiveFetch.data?.folders??[]:[],
     [archiveReady,archiveFetch.data]);
-  const folderToRename=folders.find(folder=>folder.folder_id===folderTarget);
-  const sendFolder=(command:FolderCommand)=>{
-    setPendingFolder(command);
-    folderFetch.submit(command,{method:"post",action:"/app/requests/archive?manage=folder",encType:"application/json"});
-  };
-  useEffect(()=>{
-    const result=folderFetch.data;
-    if(folderFetch.state!=="idle"||!result||result===lastFolderResult.current)return;
-    lastFolderResult.current=result;
-    if(result.ok){
-      setPendingFolder(null);
-      setFolderNotice("Folder saved.");
-      setFolderTarget("");
-      setFolderName("");
-      setArchiveRefresh(value=>value+1);
-    }else if(result.code==="folder_unconfirmed")setFolderNotice("Folder change could not be confirmed. Retry original change.");
-    else{
-      setPendingFolder(null);
-      setFolderNotice(result.code==="folder_name_in_use"?"That folder name is already in use.":
-        result.code==="invalid_folder_name"?"Choose a unique folder name of 1–60 characters.":
-        "Folder could not be saved. Check the latest folder names and try again.");
-      setArchiveRefresh(value=>value+1);
-    }
-  },[folderFetch.data,folderFetch.state]);
   const removedIds=useMemo(()=>archiveReady &&
     Array.isArray(archiveFetch.data?.removed_ids)
       ?archiveFetch.data.removed_ids:[],
@@ -486,43 +455,11 @@ export default function WorkMerchantInbox() {
                           folder==="archive"?"Archive":folder==="trash"?"Trash":"All requests"}
                       </button>)}
                   </nav>
-                  {archiveReady&&type!=="contact"&&Array.isArray(archiveFetch.data?.folders)&&<>
-                    {folders.length>0&&<nav className="jill-inbox__views" aria-label="Custom request folders">
-                      {folders.map(folder=><button type="button" key={folder.folder_id}
-                        aria-pressed={view===folder.folder_id}
-                        onClick={()=>{clearFocus();setView(folder.folder_id);setStatus("all");clearSelection();}}>
-                        {folder.name}
-                      </button>)}
-                    </nav>}
-                    <details>
-                      <summary>Manage request folders</summary>
-                      <form className="jill-inbox__selection-bar" onSubmit={event=>{
-                        event.preventDefault();
-                        if(!folderName.trim()||pendingFolder||folderFetch.state!=="idle")return;
-                        sendFolder({folder_id:folderToRename?.folder_id??"folder:"+crypto.randomUUID(),
-                          name:folderName,expected_revision:folderToRename?.revision??0,
-                          operation_id:"jill:work:folder:"+crypto.randomUUID()});
-                      }}>
-                        <label>Folder <select aria-label="Folder to manage" value={folderTarget} disabled={Boolean(pendingFolder)}
-                          onChange={event=>{
-                            const target=event.target.value;
-                            setFolderTarget(target);
-                            setFolderName(folders.find(folder=>folder.folder_id===target)?.name??"");
-                          }}>
-                          <option value="">New folder</option>
-                          {folders.map(folder=><option key={folder.folder_id} value={folder.folder_id}>{folder.name}</option>)}
-                        </select></label>
-                        <label>Folder name <input value={folderName} required maxLength={60} disabled={Boolean(pendingFolder)}
-                          onChange={event=>setFolderName(event.target.value)}/></label>
-                        <button type="submit" disabled={Boolean(pendingFolder)||!folderName.trim()}>
-                          {folderToRename?"Rename folder":"Create folder"}
-                        </button>
-                        {pendingFolder&&folderFetch.state==="idle"&&<button type="button"
-                          onClick={()=>sendFolder(pendingFolder)}>Retry original change</button>}
-                      </form>
-                      {folderNotice&&<p role="status">{folderNotice}</p>}
-                    </details>
-                  </>}
+                  {archiveReady&&type!=="contact"&&Array.isArray(archiveFetch.data?.folders)&&
+                    <WorkManagementFolders folders={folders} selectedFolder={view}
+                      selectFolder={id=>{clearFocus();setView(id);setStatus("all");clearSelection();}}
+                      action="/app/requests/archive?manage=folder" summary="Manage request folders"
+                      navigationLabel="Custom request folders" onSaved={()=>setArchiveRefresh(value=>value+1)}/>}
                   {view==="active"&&focus!=="all"&&<p className="jill-inbox__archive-note">
                     {WORK_REQUEST_FILTERS.find(([id])=>id===focus)?.[1]}{" "}
                     <button type="button" onClick={clearFocus}>Clear dashboard filter</button>

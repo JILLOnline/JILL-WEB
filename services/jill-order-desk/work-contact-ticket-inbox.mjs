@@ -3,6 +3,7 @@
 // Contact names, email, phone, message, Customer GIDs and raw JSON never
 // leave the server; do not join Contact Us with Custom Orders by email.
 import {readWorkMerchantPermission} from './merchant-access.mjs';
+import {WORK_MANAGEMENT_FOLDER_ID} from './work-management-folder-contract.mjs';
 
 const SHOP='jill-work.myshopify.com';
 export const WORK_CONTACT_SELECTION_LIMIT=5000;
@@ -89,13 +90,14 @@ export async function readWorkContactTicketInbox({
   const ownership=includeOwnership?", CASE WHEN "+validOwner+" THEN 1 ELSE 0 END AS has_owner":"";
   const replyFilter=messagesOnly?(messagesEnabled?' AND '+validOwner:' AND 0'):'';
   if(!Number.isSafeInteger(page)||page<0||page>10000)return output(400,'invalid_page');
-  if(placement!==undefined&&!['inbox','follow_up','archive','trash'].includes(placement))
+  if(placement!==undefined&&!['inbox','follow_up','archive','trash'].includes(placement)&&
+    !WORK_MANAGEMENT_FOLDER_ID.test(placement))
    return output(400,'invalid_folder');
   if(selection&&placement===undefined)return output(400,'invalid_folder');
   const organizationJoin=placement===undefined?'':' LEFT JOIN jill_work_contact_archive a '+
    'ON a.shop=t.shop AND a.submission_id=t.ticket_id';
   const organizationFilter=placement===undefined?'':" AND (CASE WHEN a.is_trashed=1 THEN 'trash' "+
-   "WHEN a.is_removed=1 THEN 'archive' ELSE COALESCE(a.folder,'inbox') END)=?";
+   "WHEN a.is_removed=1 THEN 'archive' ELSE COALESCE(a.custom_folder_id,a.folder,'inbox') END)=?";
   const activity=(summary||messagesOnly)&&messagesEnabled?
    "MAX(updated_at_ms, COALESCE((SELECT created_at_ms FROM jill_work_contact_messages m "+
    "WHERE m.shop=t.shop AND m.ticket_id=t.ticket_id ORDER BY sequence DESC LIMIT 1),0), "+

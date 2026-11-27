@@ -2,11 +2,11 @@
 // Feature gate and remote migration remain OFF until separately approved.
 import {readWorkMerchantPermission} from './merchant-access.mjs';
 import {projectWorkMerchantInbox} from './merchant-inbox-read.mjs';
+import {WORK_MANAGEMENT_FOLDER_ID as FOLDER} from './work-management-folder-contract.mjs';
 const SHOP='jill-work.myshopify.com';
 const ID=/^[A-Za-z0-9._:-]{8,128}$/;
 const MESSAGE_ID=/^[A-Za-z0-9._:-]{8,128}:(?:[1-9][0-9]?|100)$/;
 const CONTACT_MESSAGE_ID=/^[A-Za-z0-9._:-]{8,128}:(?:jill|customer):(?:[1-9]|[1-4][0-9]|50)$/;
-const FOLDER=/^folder:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const FOLDER_OPERATION=/^jill:work:folder:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const ACTIONS=['remove','restore','trash','restore_trash','move_follow_up','move_inbox'];
 const OP=/^jill:work:(?:archive|thread-archive|contact-archive|message-archive|contact-message-archive):(?:remove|restore|trash|restore_trash|move_follow_up|move_inbox|move_folder):[0-9a-f]{8}-[0-9a-f-]{27,36}$/;
@@ -48,13 +48,14 @@ export async function readWorkRequestManagementState({db,conversation=false,cont
   if(submissionIds?.length===0)return [];
   const {table}=archiveScope;
   const scope=submissionIds?' AND submission_id IN ('+submissionIds.map(()=>'?').join(',')+')':'';
-  const result=await db.prepare('SELECT submission_id,is_removed,is_trashed,management_revision,folder '+
+  const result=await db.prepare('SELECT submission_id,is_removed,is_trashed,management_revision,'+
+    (contact?'COALESCE(custom_folder_id,folder) AS folder ':'folder ')+
     'FROM '+table+' WHERE shop=?'+scope+' LIMIT 51').bind(SHOP,...(submissionIds??[])).all();
   if(!result?.success||!Array.isArray(result.results)||result.results.length>50||
      result.results.some(row=>!identity.test(row?.submission_id||'')||
        ![0,1].includes(row?.is_removed)||
        ![0,1].includes(row?.is_trashed)||
-       (!['inbox','follow_up'].includes(row?.folder)&&!(table===REQUEST_SCOPE.table&&FOLDER.test(row?.folder)))||
+       (!['inbox','follow_up'].includes(row?.folder)&&!([REQUEST_SCOPE.table,CONTACT_SCOPE.table].includes(table)&&FOLDER.test(row?.folder)))||
        !Number.isSafeInteger(row?.management_revision)||row.management_revision<1))
     throw Error('unverified_archive_rows');
   return result.results.map(row=>Object.freeze({
@@ -86,7 +87,7 @@ export async function handleWorkArchiveRead({request,enabled=false,
       states,folders});
   }catch{return respond(503,'archive_unavailable');}
 }
-async function readWorkRequestFolders(db){
+export async function readWorkRequestFolders(db){
   const result=await db.prepare('SELECT folder_id,name,revision FROM jill_work_request_folders '+
     'WHERE shop=? ORDER BY name COLLATE NOCASE,folder_id LIMIT 101').bind(SHOP).all();
   if(!result?.success||!Array.isArray(result.results)||result.results.length>100)
@@ -159,7 +160,7 @@ export async function handleWorkRequestFolderWrite({request,enabled,authenticate
   }catch{return respond(503,'folder_unconfirmed');}
 }
 function validateOperation(v,scope){
-  const custom=scope===REQUEST_SCOPE&&v?.action==='move_folder';
+  const custom=(scope===REQUEST_SCOPE||scope===CONTACT_SCOPE)&&v?.action==='move_folder';
   if(!v||typeof v!=='object'||Array.isArray(v)||
      Object.keys(v).some(k=>!['submission_id','source_revision','management_revision',
        'operation_id','action',...(custom?['folder_destination']:[])].includes(k))||
@@ -206,14 +207,18 @@ async function parseBody(request,scope){
   return [validateOperation(v,scope)];
 }
 async function receipt(db,id,scope){
-  return db.prepare('SELECT submission_id,COALESCE(organization_action,action) AS action,source_revision,'+
+  const action=scope===CONTACT_SCOPE
+    ?"CASE WHEN folder_destination IS NOT NULL THEN 'move_folder' ELSE COALESCE(organization_action,action) END"
+    :'COALESCE(organization_action,action)';
+  return db.prepare('SELECT submission_id,'+action+' AS action,source_revision,'+
     'expected_management_revision,committed_management_revision,actor_staff_id'+
-    (scope===REQUEST_SCOPE?',folder_destination':'')+' FROM '+
+    (scope===REQUEST_SCOPE||scope===CONTACT_SCOPE?',folder_destination':'')+' FROM '+
     scope.table+'_operations WHERE shop=? AND operation_id=?')
     .bind(SHOP,id).first();
 }
 async function current(db,id,scope){
-  return db.prepare('SELECT is_removed,is_trashed,management_revision,last_operation_id,folder FROM '+
+  return db.prepare('SELECT is_removed,is_trashed,management_revision,last_operation_id,'+
+    (scope===CONTACT_SCOPE?'COALESCE(custom_folder_id,folder) AS folder':'folder')+' FROM '+
     scope.table+' WHERE shop=? AND submission_id=?')
     .bind(SHOP,id).first();
 }
@@ -265,21 +270,27 @@ async function executeOne({db,input,grant,now,readSources,scope}){
     :null;
   const ticketId=scope===CONTACT_MESSAGE_SCOPE?messageParentOf(input.submission_id,scope):input.submission_id;
   const sourceBindings=contactCondition?[SHOP,ticketId,input.source_revision]:[];
+  const contactPlacement=scope===CONTACT_SCOPE;
+  const customContactFolder=contactPlacement&&FOLDER.test(folder)?folder:null;
+  const storedFolder=customContactFolder?'inbox':folder;
+  const contactPlacementBindings=contactPlacement?[customContactFolder]:[];
   const q1=input.management_revision===0
     ?db.prepare('INSERT INTO '+scope.table+' '+
     '(shop,submission_id,is_removed,revision,management_revision,last_operation_id,'+
-    'updated_by_staff_id,updated_at_ms,is_trashed,folder) '+
-    (contactCondition?'SELECT ?,?,?,?,?,?,?,?,?,? WHERE '+contactCondition+' ':'VALUES (?,?,?,?,?,?,?,?,?,?) ')+
+    'updated_by_staff_id,updated_at_ms,is_trashed,folder'+(contactPlacement?',custom_folder_id':'')+') '+
+    (contactCondition?'SELECT ?,?,?,?,?,?,?,?,?,?'+(contactPlacement?',?':'')+' WHERE '+contactCondition+' ':'VALUES (?,?,?,?,?,?,?,?,?,?) ')+
     'ON CONFLICT(shop,submission_id) DO NOTHING').bind(
       SHOP,input.submission_id,desired,input.source_revision,committed,
-      input.operation_id,String(grant.staffId),at,trashed,folder,...sourceBindings)
+      input.operation_id,String(grant.staffId),at,trashed,storedFolder,...contactPlacementBindings,...sourceBindings)
     :db.prepare('UPDATE '+scope.table+' SET is_removed=?,revision=?,'+
-      'management_revision=?,last_operation_id=?,updated_by_staff_id=?,updated_at_ms=?,is_trashed=?,folder=? '+
+      'management_revision=?,last_operation_id=?,updated_by_staff_id=?,updated_at_ms=?,is_trashed=?,folder=?'+
+      (contactPlacement?',custom_folder_id=? ':' ')+
       'WHERE shop=? AND submission_id=? AND management_revision=?'+
       (contactCondition?' AND '+contactCondition:'')).bind(
-      desired,input.source_revision,committed,input.operation_id,String(grant.staffId),at,trashed,folder,
+      desired,input.source_revision,committed,input.operation_id,String(grant.staffId),at,trashed,storedFolder,
+      ...contactPlacementBindings,
       SHOP,input.submission_id,input.management_revision,...sourceBindings);
-  const folderReceipt=scope===REQUEST_SCOPE;
+  const folderReceipt=scope===REQUEST_SCOPE||scope===CONTACT_SCOPE;
   const q2=db.prepare('INSERT INTO '+scope.table+'_operations '+
     '(shop,operation_id,submission_id,action,source_revision,'+
     'expected_management_revision,committed_management_revision,'+
@@ -290,7 +301,7 @@ async function executeOne({db,input,grant,now,readSources,scope}){
       SHOP,input.operation_id,input.submission_id,organizationAction
         ?(desired||trashed?'remove':'restore'):input.action,
       input.source_revision,input.management_revision,committed,
-      String(grant.staffId),at,organizationAction?input.action:null,
+      String(grant.staffId),at,organizationAction&&!(contactPlacement&&input.folder_destination)?input.action:null,
       ...(folderReceipt?[input.folder_destination??null]:[]),
       SHOP,input.submission_id,input.operation_id,committed);
   await db.batch([q1,q2]);

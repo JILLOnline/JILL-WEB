@@ -213,6 +213,23 @@ const contactOperation=(action,revision,n)=>({submission_id:contactIds[n],
   operation_id:'jill:work:contact-archive:'+action+':12345678-aaaa-4bbb-8ccc-12345678904'+n});
 const contactMove=contactIds.map((_,n)=>contactOperation('move_follow_up',0,n));
 const contactInvoke=operations=>invoke({operations},{contact:true});
+const oldContact='jill:contact:12345678-aaaa-4bbb-8ccc-123456789049';
+const oldOperation='jill:work:contact-archive:remove:12345678-aaaa-4bbb-8ccc-123456789099';
+seedContact.run(shop,oldContact,'shopify_contact_bridge',
+  'a'.repeat(64),'b'.repeat(64),'{"reason":"existing"}',1792480000000,1792480000000);
+sqlite.prepare('INSERT INTO jill_work_contact_archive '+
+  '(shop,submission_id,is_removed,revision,management_revision,last_operation_id,updated_by_staff_id,updated_at_ms) '+
+  'VALUES (?,?,?,?,?,?,?,?)').run(shop,oldContact,1,1,1,oldOperation,'123',1792480000000);
+sqlite.prepare('INSERT INTO jill_work_contact_archive_operations '+
+  '(shop,operation_id,submission_id,action,source_revision,expected_management_revision,committed_management_revision,actor_staff_id,committed_at_ms) '+
+  'VALUES (?,?,?,?,?,?,?,?,?)').run(shop,oldOperation,oldContact,'remove',1,0,1,'123',1792480000000);
+migrate('0018_work_contact_custom_folders.sql');
+response=await contactInvoke([{submission_id:oldContact,source_revision:1,management_revision:0,
+  action:'remove',operation_id:oldOperation}]);
+const oldReceipt=(await response.json()).results[0];
+assert.equal(oldReceipt.outcome,'already_committed');
+assert.equal(oldReceipt.current_state.folder,'inbox');
+assert.equal(oldReceipt.current_state.is_removed,1);
 response=await contactInvoke(contactMove);
 assert.equal(response.status,200);
 response=await contactInvoke([contactOperation('remove',1,0)]);
@@ -314,3 +331,22 @@ assert.equal(state(id).folder,folder);
 assert.equal(sqlite.prepare('SELECT name FROM jill_work_request_folders WHERE folder_id=?')
   .get(folder).name,'Wholesale');
 console.log('PASS HQ Requests: custom folder creation, rename, bulk placement, lost ACK, collision and stale revision checks.');
+const contactCustom=await readWorkRequestManagementState({db,contact:true,submissionIds:contactIds});
+const contactCustomCommands=contactCustom.map((row,index)=>({
+  submission_id:row.submission_id,source_revision:1,management_revision:row.management_revision,
+  action:'move_folder',folder_destination:folder,
+  operation_id:'jill:work:contact-archive:move_folder:'+(index===0?uuid1:uuid2),
+}));
+response=await contactInvoke(contactCustomCommands);
+assert.equal(response.status,200);
+assert.equal((await response.json()).committed_count,2);
+const customPage=await loadContactFolder(folder);
+assert.equal(customPage.body.matching_total,2);
+assert.deepEqual(new Set(customPage.body.records.map(row=>row.ticket_id)),new Set(contactIds));
+response=await contactInvoke([{...contactCustomCommands[0],folder_destination:'folder:'+uuid3}]);
+assert.equal((await response.json()).results[0].outcome,'operation_conflict');
+response=await contactInvoke(contactCustomCommands);
+assert.ok((await response.json()).results.every(row=>row.outcome==='already_committed'));
+assert.equal(state(id).folder,folder);
+assert.equal((await loadContactFolder('follow_up')).body.matching_total,51);
+console.log('PASS HQ Contact: shared folder placement, source-scoped filtering, and destination-bound exact replay.');
