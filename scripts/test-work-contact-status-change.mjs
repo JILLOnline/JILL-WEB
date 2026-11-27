@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
 import {handleWorkContactStatusChange}
  from '../services/jill-order-desk/work-contact-status-change.mjs';
 
@@ -14,6 +16,7 @@ const req=(payload=command)=>new Request('https://hq.qa.example.invalid/app/cont
 });
 const record={state:'received',revision:1,status_actor_staff_id:'',
  last_status_operation_id:null,updated_at_ms:clock-1000};
+const history=new Map();
 let reads=0,writes=0,auths=0;
 const db={prepare:sql=>({bind:(...args)=>({
  async run(){
@@ -23,6 +26,8 @@ const db={prepare:sql=>({bind:(...args)=>({
   if(args[4]===shop&&args[5]===ticket&&
      args[6]===record.revision&&args[7]===record.state&&
      record.updated_at_ms<args[8]){
+    history.set(args[3],{revision:record.revision+1,from_state:record.state,
+     to_state:args[0],actor_staff_id:args[2]});
     record.state=args[0];record.updated_at_ms=args[1];
     record.status_actor_staff_id=args[2];
     record.last_status_operation_id=args[3];record.revision++;
@@ -31,6 +36,7 @@ const db={prepare:sql=>({bind:(...args)=>({
   return {success:true,meta:{changes:0}};
  },
  async first(){
+  if(sql.includes('jill_work_contact_status_events'))return history.get(args[2]);
   assert.match(sql,/SELECT state,revision,status_actor_staff_id/);
   reads++;return {...record};
  },
@@ -87,5 +93,34 @@ const foreign=new Request('https://hq.qa.example.invalid/app/contacts/'+ticket,{
  'content-type':'application/json'},body:JSON.stringify(command)});
 assert.equal((await handleWorkContactStatusChange({...opts,enabled:true,
  request:foreign})).status,400);
-assert.equal(writes,4);
+assert.equal(writes,3);
+const sqlite=new DatabaseSync(':memory:');
+sqlite.exec(readFileSync(new URL('../services/jill-order-desk/migrations/0004_work_contact_tickets_source_only.sql',import.meta.url),'utf8'));
+sqlite.prepare(`INSERT INTO jill_work_contact_tickets
+ (shop,ticket_id,source,body_sha256,claim_sha256,contact_json,created_at_ms,updated_at_ms)
+ VALUES (?,?,'shopify_contact_bridge',?,?,'{}',?,?)`)
+ .run(shop,ticket,'0'.repeat(64),'1'.repeat(64),clock-1000,clock-1000);
+const sqlDb={prepare:sql=>({bind:(...args)=>({
+ async first(){return sqlite.prepare(sql).get(...args);},
+ async run(){return {success:true,meta:sqlite.prepare(sql).run(...args)};},
+})})};
+const fixture={...opts,enabled:true,db:sqlDb};
+const missing={...command,ticket_id:'jill:contact:22222222-2222-4333-8444-555555555555',
+ operation_id:'jill:work:contact:status:44444444-2222-4333-8444-555555555555'};
+const batch=await handleWorkContactStatusChange({...fixture,bulk:true,request:req([command,missing])});
+assert.equal(batch.status,207);
+assert.deepEqual((await batch.json()).results.map(row=>row.code),['updated','stale_or_unverified_status']);
+assert.equal((await handleWorkContactStatusChange({...fixture,now:()=>clock+1,request:req(next)})).status,200);
+const recovered=await handleWorkContactStatusChange({...fixture,bulk:true,request:req([command])});
+assert.equal(recovered.status,200);
+const [receipt]=(await recovered.json()).results;
+assert.equal(receipt.code,'already_updated');
+assert.equal(receipt.revision,2);
+const conflict=await handleWorkContactStatusChange({...fixture,bulk:true,
+ request:req([{...command,next_status:'resolved'}])});
+assert.equal(conflict.status,207);
+assert.equal((await conflict.json()).results[0].code,'operation_conflict');
+assert.equal(sqlite.prepare('SELECT revision FROM jill_work_contact_tickets').get().revision,3);
+assert.equal(sqlite.prepare('SELECT count(*) AS count FROM jill_work_contact_status_events').get().count,3);
+assert.equal((await handleWorkContactStatusChange({...fixture,bulk:true,request:req([command,command])})).status,400);
 console.log('PASS HQ Contact status: hard OFF; Shopify Owner permission; bounded command; optimistic revision; stable operation receipts; no fake payment or cross-origin update.');
