@@ -99,6 +99,9 @@ function doGet(e) {
 }
 
 function doPost(e) {
+  if (clean_(e && e.parameter && e.parameter.jill_rewards_adjustment_apply) === '1') {
+    return jillWorkRewardAdjustmentRequest_(e);
+  }
   const lock = LockService.getScriptLock();
   const suppliedRewardSecret = clean_(
     e && e.parameter ? e.parameter.jill_rewards_hook : ''
@@ -652,6 +655,10 @@ function processPendingJillRewardRequests() {
               namespace: "jill_rewards",
               key: "points_earned_lifetime"
             ) {
+            manualAdjustments: metafield(
+              namespace: "jill_rewards",
+              key: "manual_adjustments"
+            ) { value compareDigest }
               value
               compareDigest
             }
@@ -1066,6 +1073,10 @@ function reconcileRewardsOrder_(orderId, allowInitialCredit) {
               namespace: "jill_rewards",
               key: "points_earned_lifetime"
             ) { value compareDigest }
+            manualAdjustments: metafield(
+              namespace: "jill_rewards",
+              key: "manual_adjustments"
+            ) { value compareDigest }
             pointsRedeemed: metafield(
               namespace: "jill_rewards",
               key: "points_redeemed_lifetime"
@@ -1165,13 +1176,14 @@ function reconcileRewardsOrder_(orderId, allowInitialCredit) {
     walletChanged = true;
   }
 
-  const solvency = revokeActiveRewardsForSolvency_(wallet, newEarned, now);
+  const adjustedEarned = rewardAdjustedEarned_(customer,newEarned);
+  const solvency = revokeActiveRewardsForSolvency_(wallet, adjustedEarned, now);
   if (solvency.revoked_points > 0) {
     walletChanged = true;
   }
 
   const newRedeemed = rewardCommittedPoints_(wallet, now);
-  const newBalance = Math.max(0, newEarned - newRedeemed);
+  const newBalance = Math.max(0, adjustedEarned - newRedeemed);
 
   const ledgerChanged =
     deltaCents !== 0 ||
@@ -1361,7 +1373,7 @@ function processRewardRequest_(customerId, expectedNonce) {
 
     const updatedWallet = wallet.concat([coupon]);
     const committed = rewardCommittedPoints_(updatedWallet, createdAt);
-    const earned = rewardInt_(customer.pointsEarned);
+    const earned = rewardAdjustedEarned_(customer);
     const expectedBalance = Math.max(0, earned - committed);
 
     setRewardMetafields_([
@@ -1442,6 +1454,10 @@ function getRewardsCustomer_(customerId) {
           pointsEarned: metafield(
             namespace: "jill_rewards",
             key: "points_earned_lifetime"
+          ) { value compareDigest }
+          manualAdjustments: metafield(
+            namespace: "jill_rewards",
+            key: "manual_adjustments"
           ) { value compareDigest }
           pointsRedeemed: metafield(
             namespace: "jill_rewards",
@@ -2072,6 +2088,10 @@ function processDeletedRewardDiscountQueue_() {
             namespace: "jill_rewards",
             key: "points_earned_lifetime"
           ) { value compareDigest }
+          manualAdjustments: metafield(
+            namespace: "jill_rewards",
+            key: "manual_adjustments"
+          ) { value compareDigest }
           pointsRedeemed: metafield(
             namespace: "jill_rewards",
             key: "points_redeemed_lifetime"
@@ -2143,7 +2163,7 @@ function processDeletedRewardDiscountQueue_() {
         if (!changed || released <= 0) return;
 
         const committed = rewardCommittedPoints_(wallet, now);
-        const earned = rewardInt_(customer.pointsEarned);
+        const earned = rewardAdjustedEarned_(customer);
         const balance = Math.max(0, earned - committed);
 
         setRewardMetafields_([
@@ -2283,7 +2303,7 @@ function normalizeRewardWalletForCustomer_(customer) {
   });
 
   const committed = rewardCommittedPoints_(wallet, now);
-  const earned = rewardInt_(customer.pointsEarned);
+  const earned = rewardAdjustedEarned_(customer);
   const balance = Math.max(0, earned - committed);
   const metafields = [];
 
@@ -2383,6 +2403,136 @@ function rewardMetafieldInput_(ownerId, key, type, value, existing) {
 
   input.compareDigest = existing ? existing.compareDigest : null;
   return input;
+}
+
+// Manual adjustments are wallet inputs, separate from purchase earnings and
+// coupon commitments. Keep reading them when the write gate is off.
+function rewardManualEntries_(customer) {
+  const field=customer && customer.manualAdjustments;
+  if(!field)return [];
+  const entries=JSON.parse(field.value);
+  if(!Array.isArray(entries)||entries.length>1000)
+    throw new Error('Invalid Rewards adjustment history');
+  const seen=new Set();
+  for(const entry of entries){
+    if(!entry||!/^jill:work:reward:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(entry.operation_id)||
+       seen.has(entry.operation_id)||!Number.isSafeInteger(entry.delta)||!entry.delta||
+       Math.abs(entry.delta)>2147483647)
+      throw new Error('Invalid Rewards adjustment entry');
+    seen.add(entry.operation_id);
+  }
+  return entries;
+}
+
+function rewardAdjustedEarned_(customer,purchaseEarned) {
+  const earned=purchaseEarned===undefined?rewardInt_(customer.pointsEarned):purchaseEarned;
+  const total=rewardManualEntries_(customer).reduce(function(value,entry){
+    return value+entry.delta;
+  },earned);
+  if(!Number.isSafeInteger(total))throw new Error('Invalid adjusted Rewards total');
+  return total;
+}
+
+// Authenticated transport into the existing wallet owner. A dedicated key and
+// the WORK runtime flag are required independently of the merchant journal.
+function jillWorkRewardAdjustmentRequest_(e) {
+  const props=PropertiesService.getScriptProperties();
+  const shop='jill-work.myshopify.com';
+  const secret=String(props.getProperty('JILL_WORK_REWARD_ADJUSTMENT_SECRET')||'');
+  const denied=function(){return json_({ok:false,code:'forbidden'});};
+  if(JILL_REWARDS_RUNTIME!=='WORK'||
+     normalizeShopDomain_(clean_(props.getProperty('SHOPIFY_SHOP')))!==shop||
+     props.getProperty('JILL_WORK_REWARD_ADJUSTMENTS_ENABLED')!=='true'||secret.length<32||
+     !e||!e.postData||e.postData.length>2048)return denied();
+  const p=e.parameter||{};
+  const fields=['member_id','operation_id','revision','delta','actor_staff_id','reverses','timestamp','nonce'];
+  const keys=['jill_rewards_adjustment_apply','shop','signature'].concat(fields);
+  if(Object.keys(p).length!==keys.length||keys.some(function(key){
+    return !e.parameters||!Array.isArray(e.parameters[key])||e.parameters[key].length!==1;
+  })||p.shop!==shop||p.jill_rewards_adjustment_apply!=='1'||
+     !/^gid:\/\/shopify\/Customer\/[1-9][0-9]{0,19}$/.test(p.member_id)||
+     !/^jill:work:reward:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(p.operation_id)||
+     !/^[1-9][0-9]{0,9}$/.test(p.revision)||! /^-?[1-9][0-9]{0,9}$/.test(p.delta)||
+     !/^[1-9][0-9]{0,19}$/.test(p.actor_staff_id)||
+     (p.reverses!==''&&!/^jill:work:reward:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(p.reverses))||
+     !/^[0-9]{13}$/.test(p.timestamp)||Math.abs(Date.now()-Number(p.timestamp))>60000||
+     !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(p.nonce)||
+     !/^[a-f0-9]{64}$/.test(p.signature))return denied();
+  const values=fields.map(function(key){return p[key];});
+  const sign=function(parts){
+    return Utilities.computeHmacSha256Signature(parts.join('\n'),secret)
+      .map(function(byte){return ('0'+((byte+256)%256).toString(16)).slice(-2);}).join('');
+  };
+  if(!constantTimeEqual_(p.signature,sign(['jill_rewards_adjustment_apply_v1',shop].concat(values))))
+    return denied();
+  let result;
+  try{
+    result=applyWorkRewardAdjustment_({member_id:p.member_id,operation_id:p.operation_id,
+      revision:Number(p.revision),delta:Number(p.delta),actor_staff_id:p.actor_staff_id,
+      reverses:p.reverses||null});
+  }catch(error){result={ok:false,code:'unconfirmed'};}
+  const response={code:result.code};
+  if(result.ok){
+    response.balance_after=result.receipt.balance_after;
+    response.applied_at=result.receipt.applied_at;
+  }
+  response.signature=sign(['jill_rewards_adjustment_result_v1',shop].concat(values,[
+    response.code,result.ok?String(response.balance_after):'',result.ok?response.applied_at:'',
+  ]));
+  return json_(response);
+}
+
+// Internal wallet command. Call only with a verified HQ journal receipt.
+function applyWorkRewardAdjustment_(receipt) {
+  const props=PropertiesService.getScriptProperties();
+  if(JILL_REWARDS_RUNTIME!=='WORK'||
+     props.getProperty('JILL_WORK_REWARD_ADJUSTMENTS_ENABLED')!=='true')
+    return {ok:false,code:'not_enabled'};
+  if(!receipt||!/^gid:\/\/shopify\/Customer\/[1-9][0-9]{0,19}$/.test(receipt.member_id)||
+     !/^jill:work:reward:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(receipt.operation_id)||
+     !/^[1-9][0-9]{0,19}$/.test(receipt.actor_staff_id)||
+     !Number.isSafeInteger(receipt.revision)||receipt.revision<1||
+     !Number.isSafeInteger(receipt.delta)||!receipt.delta||Math.abs(receipt.delta)>2147483647)
+    return {ok:false,code:'invalid_adjustment'};
+  const lock=LockService.getScriptLock();
+  lock.waitLock(10000);
+  try{
+    const customer=getRewardsCustomer_(receipt.member_id);
+    if(!customer||customer.id!==receipt.member_id)return {ok:false,code:'member_unverified'};
+    const entries=rewardManualEntries_(customer);
+    const reverses=receipt.reverses||null;
+    const existing=entries.find(function(entry){return entry.operation_id===receipt.operation_id;});
+    if(existing){
+      if(existing.revision!==receipt.revision||existing.delta!==receipt.delta||
+         existing.actor_staff_id!==receipt.actor_staff_id||existing.reverses!==reverses)
+        return {ok:false,code:'operation_conflict'};
+      return {ok:true,code:'already_applied',receipt:existing,balance:rewardInt_(customer.pointsBalance)};
+    }
+    if(entries.length>=1000)return {ok:false,code:'history_capacity'};
+    if(receipt.revision!==entries.length+1)return {ok:false,code:'revision_conflict'};
+    if(reverses){
+      const original=entries.find(function(entry){return entry.operation_id===reverses;});
+      if(!original||original.reverses||receipt.delta!==-original.delta||
+        entries.some(function(entry){return entry.reverses===reverses;}))
+        return {ok:false,code:'invalid_reversal'};
+    }
+    const now=new Date();
+    const committed=rewardCommittedPoints_(rewardWallet_(customer.coupons),now);
+    const adjusted=rewardAdjustedEarned_(customer)+receipt.delta;
+    if(!Number.isSafeInteger(adjusted))return {ok:false,code:'invalid_adjustment'};
+    if(receipt.delta<0&&adjusted<committed)return {ok:false,code:'insufficient_points'};
+    const balance=Math.max(0,adjusted-committed);
+    const entry={operation_id:receipt.operation_id,revision:receipt.revision,delta:receipt.delta,
+      actor_staff_id:receipt.actor_staff_id,reverses,balance_after:balance,applied_at:now.toISOString()};
+    setRewardMetafields_([
+      rewardMetafieldInput_(customer.id,'manual_adjustments','json',
+        JSON.stringify(entries.concat([entry])),customer.manualAdjustments),
+      rewardMetafieldInput_(customer.id,'points_balance','number_integer',balance,customer.pointsBalance),
+    ]);
+    return {ok:true,code:'applied',receipt:entry,balance};
+  }finally{
+    lock.releaseLock();
+  }
 }
 
 function rewardInt_(metafield) {
