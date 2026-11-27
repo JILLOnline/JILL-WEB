@@ -8,6 +8,7 @@ import {readWorkContactTicketInbox,WORK_CONTACT_SELECTION_LIMIT}
  from "../../../work-contact-ticket-inbox.mjs";
 import {canChangeWorkContactStatus,handleWorkContactStatusChange} from "../../../work-contact-status-change.mjs";
 import {handleWorkArchiveWrite,readWorkRequestManagementState} from "../../../work-request-archive-store.mjs";
+import {useWorkManagementBatch} from "../components/useWorkManagementBatch";
 import "../visuals/styles/screens/hq-request-management.css";
 
 type ContactRow={
@@ -29,7 +30,7 @@ type Placement=typeof placements[number][0];
 type OrganizationAction="remove"|"restore"|"trash"|"restore_trash"|"move_inbox"|"move_follow_up";
 type OrganizationCommand={submission_id:string;source_revision:number;management_revision:number;
  operation_id:string;action:OrganizationAction};
-type OrganizationResult={results?:{operation_id:string;outcome:string}[]};
+type OrganizationResult={results?:{operation_id:string;submission_id:string;outcome:string}[]};
 type SelectionRow=Pick<ContactRow,"ticket_id"|"revision"|"status">&{management_revision:number};
 type SelectionResult={code:string;placement?:Placement;selection?:SelectionRow[]};
 function organizationEnabled(env:{JILL_WORK_HOST_STAGE?:string;JILL_WORK_CONTACT_INBOX_ENABLED?:string;
@@ -107,8 +108,6 @@ export default function WorkContactRequests(){
  const [selected,setSelected]=useState<string[]>([]);
  const [snapshot,setSnapshot]=useState<SelectionRow[]|null>(null);
  const [selectionNotice,setSelectionNotice]=useState("");
- const [pending,setPending]=useState<StatusCommand[]>([]);
- const [pendingOrganization,setPendingOrganization]=useState<OrganizationCommand[]>([]);
  const [organizationReceipt,setOrganizationReceipt]=useState<OrganizationResult>();
  const [target,setTarget]=useState("reviewing");
  const [receipt,setReceipt]=useState<StatusResult>();
@@ -137,7 +136,32 @@ export default function WorkContactRequests(){
   setSelectionNotice("");
  },[selectionFetcher.state,selectionFetcher.data,placement]);
  const eligible=active.filter(row=>row.revision<100&&canChangeWorkContactStatus(row.status,target));
- const busy=fetcher.state!=="idle"||organizationFetcher.state!=="idle";
+ const statusBatch=useWorkManagementBatch<StatusCommand,NonNullable<StatusResult["results"]>[number]>({
+  state:fetcher.state,data:fetcher.data,
+  send:commands=>fetcher.submit(commands,{method:"POST",encType:"application/json"}),
+  shouldRetry:result=>result.code==="source_unavailable",
+  onFinished:results=>{
+   setReceipt(results.length?{results}:{});
+   const saved=new Set(results.filter(row=>row.ok).map(row=>row.ticket_id));
+   setSelected(previous=>previous.filter(id=>!saved.has(id)));
+  },
+ });
+ const organizationBatch=useWorkManagementBatch<OrganizationCommand,NonNullable<OrganizationResult["results"]>[number]>({
+  state:organizationFetcher.state,data:organizationFetcher.data,
+  send:operations=>organizationFetcher.submit({operations},{method:"POST",encType:"application/json",
+   action:"/app/contacts?management=organization"}),
+  shouldRetry:result=>["unconfirmed","source_unavailable"].includes(result.outcome),
+  onFinished:results=>{
+   setOrganizationReceipt(results.length?{results}:{});
+   const targets=new Set(results.filter(result=>["committed","already_committed"].includes(result.outcome))
+    .map(result=>result.submission_id));
+   setSelected(previous=>previous.filter(id=>!targets.has(id)));
+  },
+ });
+ const pending=statusBatch.recoverable;
+ const pendingOrganization=organizationBatch.recoverable;
+ const busy=statusBatch.running||organizationBatch.running||
+  fetcher.state!=="idle"||organizationFetcher.state!=="idle";
  const blocked=busy||pending.length>0||pendingOrganization.length>0||selectionFetcher.state!=="idle";
  const navigateFolder=(folder:Placement,page=0)=>{
   if(folder!==placement)clearSelection();
@@ -147,11 +171,7 @@ export default function WorkContactRequests(){
   if(page)next.set("page",String(page));else next.delete("page");
   setParams(next);
  };
- const submitOrganization=(operations:OrganizationCommand[])=>{
-  setPendingOrganization(operations);
-  organizationFetcher.submit({operations},{method:"POST",encType:"application/json",
-   action:"/app/contacts?management=organization"});
- };
+ const submitOrganization=organizationBatch.start;
  const organize=(action:OrganizationAction)=>{
   if(blocked||!active.length)return;
   if(action==="trash"&&!window.confirm(`Move ${active.length} selected tickets to Trash? You can restore them later.`))return;
@@ -159,35 +179,7 @@ export default function WorkContactRequests(){
    management_revision:row.management_revision,
    operation_id:`jill:work:contact-archive:${action}:${crypto.randomUUID()}`,action})));
  };
- useEffect(()=>{
-  const result=organizationFetcher.data;
-  if(organizationFetcher.state!=="idle"||!result||result===organizationReceipt)return;
-  setOrganizationReceipt(result);
-  const outcomes=new Map(result.results?.map(row=>[row.operation_id,row.outcome]));
-  const unresolved=pendingOrganization.filter(operation=>{
-   const outcome=outcomes.get(operation.operation_id);
-   return !outcome||["unconfirmed","source_unavailable"].includes(outcome);
-  });
-  const saved=new Set(pendingOrganization.filter(operation=>
-   ["committed","already_committed"].includes(outcomes.get(operation.operation_id)??""))
-   .map(operation=>operation.submission_id));
-  setPendingOrganization(unresolved);
-  setSelected(previous=>previous.filter(id=>!saved.has(id)));
- },[organizationFetcher.data,organizationFetcher.state,organizationReceipt,pendingOrganization]);
- const submit=(commands:StatusCommand[])=>{
-  setPending(commands);
-  fetcher.submit(commands,{method:"POST",encType:"application/json"});
- };
- useEffect(()=>{
-  if(fetcher.state!=="idle"||!fetcher.data||fetcher.data===receipt)return;
-  const result=fetcher.data;
-  setReceipt(result);
-  if(!result.results)return;
-  const retry=new Set(result.results.filter(row=>row.code==="source_unavailable").map(row=>row.operation_id));
-  setPending(previous=>previous.filter(command=>retry.has(command.operation_id)));
-  const saved=new Set(result.results.filter(row=>row.ok).map(row=>row.ticket_id));
-  setSelected(previous=>previous.filter(id=>!saved.has(id)));
- },[fetcher.data,fetcher.state,receipt]);
+ const submit=statusBatch.start;
  return <s-page heading="JILL HQ — WORK / Contact Us" inlineSize="large">
   <s-section>
    <main aria-label="Verified Contact Us tickets">

@@ -47,7 +47,7 @@ async function parseBounded(request,bulk){
  for(const part of chunks){bytes.set(part,i);i+=part.byteLength;}
  const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
  if(!bulk)return [validate(data)];
- if(!Array.isArray(data)||!data.length||data.length>100)throw Error('invalid');
+ if(!Array.isArray(data)||!data.length||data.length>50)throw Error('invalid');
  const commands=data.map(validate);
  for(const key of ['operation_id','ticket_id'])
   if(new Set(commands.map(item=>item[key])).size!==commands.length)throw Error('invalid');

@@ -15,6 +15,8 @@ const {outputFiles}=await build({
   import './app/styles/hq-theme.css';
   const ids=['jill:contact:11111111-2222-4333-8444-555555555555',
    'jill:contact:22222222-2222-4333-8444-555555555555'];
+  if(window.largeContactFixture)for(let index=0;index<101;index++)
+   ids.push('jill:contact:33333333-2222-4333-8444-'+String(index).padStart(12,'0'));
   const records=ids.map(ticket_id=>({ticket_id,reason:'existing',status:'received',
    revision:1,updated_at_ms:1792800001000}));
   const organization=ids.map(submission_id=>({submission_id,folder:'inbox',
@@ -23,13 +25,19 @@ const {outputFiles}=await build({
   const router=createMemoryRouter([{
    path:'/app/contacts', Component:Contact,
    loader:({request})=>{
-    const placement=new URL(request.url).searchParams.get('folder')??'inbox';
+    const params=new URL(request.url).searchParams;
+    const placement=params.get('folder')??'inbox';
     const matching=records.filter(record=>{
      const row=organization.find(item=>item.submission_id===record.ticket_id);
      return (row.is_trashed?'trash':row.is_removed?'archive':row.folder)===placement;
     });
-    return {state:'verified',code:'ready',status_enabled:true,records:matching,
-     organization,placement,page:0,matching_total:matching.length};
+    if(params.get('selection')==='matching')return {
+     code:'selection_ready',placement,selection:matching.map(row=>({...row,
+      management_revision:organization.find(item=>item.submission_id===row.ticket_id).management_revision})),
+    };
+    const page=Number(params.get('page')??0);
+    return {state:'verified',code:'ready',status_enabled:true,records:matching.slice(page*50,page*50+50),
+     has_more:matching.length>page*50+50,organization,placement,page,matching_total:matching.length};
    },
    action:async({request})=>{
     const commands=await request.json();
@@ -67,16 +75,31 @@ const {outputFiles}=await build({
 });
 const browser=await chromium.launch({executablePath:process.env.JILL_CHROMIUM_EXECUTABLE});
 try{
- for(const width of [1440,390]){
+ for(const width of [1440,390,768]){
   const page=await browser.newPage({viewport:{width,height:850},hasTouch:width<600});
   page.setDefaultTimeout(5000);
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.route('**/*',route=>route.abort());
   await page.setContent('<meta name="viewport" content="width=device-width, initial-scale=1"><div id="root" class="jill-workspace"></div>');
-  await page.evaluate(()=>{let sequence=0;crypto.randomUUID=()=>`11111111-2222-4333-8444-${String(++sequence).padStart(12,'0')}`;});
+  await page.evaluate(large=>{window.largeContactFixture=large;
+   let sequence=0;crypto.randomUUID=()=>`11111111-2222-4333-8444-${String(++sequence).padStart(12,'0')}`;
+  },width===768);
   await page.addStyleTag({content:outputFiles.find(file=>file.path.endsWith('.css')).text});
   await page.addScriptTag({content:outputFiles.find(file=>file.path.endsWith('.js')).text});
+  if(width===768){
+   await page.getByRole('button',{name:'Select all 103 matching tickets'}).click();
+   await page.getByText('103 selected across matching pages').waitFor();
+   await page.getByRole('button',{name:'Move to Follow up',exact:true}).click();
+   await page.getByText('103 of 103 tickets updated.').waitFor();
+   const submissions=await page.evaluate(()=>window.submissions);
+   assert.deepEqual(submissions.map(batch=>batch.length),[50,50,3]);
+   assert.equal(new Set(submissions.flat().map(row=>row.operation_id)).size,103);
+   assert.deepEqual(errors,[]);
+   console.log('PASS 768px: one action moves 103 matching tickets in three automatic batches.');
+   await page.close();
+   continue;
+  }
   const first=page.getByRole('checkbox').first();
   await first.focus();
   await page.keyboard.press('Space');

@@ -271,11 +271,15 @@ const operations=snapshot.selection.map((row,index)=>({
   management_revision:row.management_revision,action:'move_follow_up',
   operation_id:'jill:work:contact-archive:move_follow_up:12345678-aaaa-4bbb-8ccc-'+String(index+200).padStart(12,'0'),
 }));
-response=await contactInvoke(operations);
-assert.equal(response.status,200);
-assert.equal((await response.json()).committed_count,51);
-response=await contactInvoke(operations);
-assert.ok((await response.json()).results.every(row=>row.outcome==='already_committed'));
+let moved=0;
+for(const batch of [operations.slice(0,50),operations.slice(50)]){
+  response=await contactInvoke(batch);
+  assert.equal(response.status,200);
+  moved+=(await response.json()).committed_count;
+  response=await contactInvoke(batch);
+  assert.ok((await response.json()).results.every(row=>row.outcome==='already_committed'));
+}
+assert.equal(moved,51);
 assert.equal((await loadContactFolder('inbox')).body.matching_total,0);
 assert.equal((await loadContactFolder('follow_up')).body.matching_total,53);
-console.log('PASS HQ Contact: selection and execution across 51 tickets in one command, with exact replay.');
+console.log('PASS HQ Contact: selection across 51 tickets, bounded execution and exact replay.');

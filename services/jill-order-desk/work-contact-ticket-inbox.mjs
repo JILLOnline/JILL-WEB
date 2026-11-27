@@ -5,7 +5,7 @@
 import {readWorkMerchantPermission} from './merchant-access.mjs';
 
 const SHOP='jill-work.myshopify.com';
-export const WORK_CONTACT_SELECTION_LIMIT=100;
+export const WORK_CONTACT_SELECTION_LIMIT=5000;
 const ID=/^jill:contact:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const REASON=new Set(['existing','shipping','product','custom',
  'pickup','business','website','other']);

@@ -2,7 +2,6 @@
 // Feature gate and remote migration remain OFF until separately approved.
 import {readWorkMerchantPermission} from './merchant-access.mjs';
 import {projectWorkMerchantInbox} from './merchant-inbox-read.mjs';
-import {WORK_CONTACT_SELECTION_LIMIT} from './work-contact-ticket-inbox.mjs';
 const SHOP='jill-work.myshopify.com';
 const ID=/^[A-Za-z0-9._:-]{8,128}$/;
 const ACTIONS=['remove','restore','trash','restore_trash','move_follow_up','move_inbox'];
@@ -94,7 +93,7 @@ async function parseBody(request,scope){
   const type=request.headers.get('content-type')?.split(';')[0];
   const size=request.headers.get('content-length');
   const limit=scope===CONTACT_SCOPE?98304:24576;
-  const batchLimit=scope===CONTACT_SCOPE?WORK_CONTACT_SELECTION_LIMIT:50;
+  const batchLimit=50;
   if(size!==null&&(!/^[0-9]{1,5}$/.test(size)||Number(size)>limit))
     throw Error('invalid_body');
   const text=await request.text();
