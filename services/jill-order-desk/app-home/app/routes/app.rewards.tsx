@@ -3,19 +3,21 @@ import {Form,Link,useFetcher,useLoaderData,type ActionFunctionArgs,type LoaderFu
 import {workShopify} from "../shopify.server";
 import {authenticateWorkAdminOnce} from "../../../work-admin-auth-once.mjs";
 import {readWorkMerchantPermission} from "../../../merchant-access.mjs";
-import {executeWorkRewardAdjustment,parseWorkShopifyPointsBalance,previewWorkRewardMembers,readWorkRewardAdjustmentHistory,
+import {WORK_REWARD_MEMBER_LIMIT,executeWorkRewardAdjustment,parseWorkShopifyPointsBalance,previewWorkRewardMembers,readWorkRewardAdjustmentHistory,
   recordWorkRewardAdjustment,runWorkRewardAdjustmentBatch,workRewardJournalEnabled}
   from "../../../work-reward-adjustment-journal.mjs";
 import {applyWorkRewardWallet} from "../../../work-reward-wallet-transport.mjs";
 import {WorkRewardsBulk} from "../components/WorkRewardsBulk";
 import "../visuals/styles/screens/hq-request-management.css";
 
-type WorkAdmin={session:unknown;admin:{graphql:(query:string,options:{variables:{ids:string[]}})=>Promise<Response>}};
+type WorkAdmin={session:unknown;admin:{graphql:(query:string,options:{variables:Record<string,unknown>})=>Promise<Response>}};
 type Entry={operation_id:string;revision:number;delta:number;reason:string;created_at_ms:number;
   balance_after?:number|null;applied_at?:string|null;reverses?:string|null;has_reversal?:number};
 type Command={member_id:string;operation_id:string;expected_revision:number;delta:number;reason:string;reverses?:string};
 type Result={code:string;receipt?:Entry};
-type Page={code:string;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
+type DirectoryMember={id:string;displayName:string;balance:number|null};
+type Directory={members:DirectoryMember[];next:string|null;query:string;cursor:string|null};
+type Page={code:string;directory?:Directory;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
   applying?:boolean;latest_revision?:number;can_write?:boolean;current_balance?:number|null};
 type WalletEnv={JILL_WORK_HQ_REWARD_APPLY_ENABLED?:string;JILL_WORK_REWARD_WALLET_ENDPOINT?:string;
   JILL_WORK_REWARD_ADJUSTMENT_SECRET?:string};
@@ -41,6 +43,33 @@ async function loadShopifyMembers(admin:WorkAdmin["admin"],ids:string[]){
       balance:parseWorkShopifyPointsBalance(node.pointsBalance)}] as const]:[];
   }));
 }
+async function loadDirectory(admin:WorkAdmin["admin"],params:URLSearchParams):Promise<Directory>{
+  const query=(params.get("q")??"").trim();
+  const cursor=params.get("after");
+  if(query.length>120||!/^[\p{L}\p{M}\p{N} @._'+-]*$/u.test(query)||cursor&&cursor.length>1024)
+    throw Error("invalid_search");
+  const search=query?query.split(/\s+/).map(term=>'"'+term+'"').join(" AND "):null;
+  const response=await admin.graphql(
+    `query WorkRewardDirectory($query: String, $after: String) {
+      customers(first: 25, after: $after, query: $query) {
+        nodes { id displayName pointsBalance: metafield(namespace: "jill_rewards", key: "points_balance") { type value } }
+        pageInfo { hasNextPage endCursor }
+      }
+    }`,{variables:{query:search,after:cursor}},
+  );
+  if(!response.ok)throw Error("member_source_unavailable");
+  const payload=await response.json() as {errors?:unknown[];data?:{customers?:{
+    nodes:{id:string;displayName:string;pointsBalance?:{type:string;value:string}}[];
+    pageInfo:{hasNextPage:boolean;endCursor:string|null};
+  }}};
+  const page=payload.data?.customers;
+  if(payload.errors?.length||!Array.isArray(page?.nodes)||!page.pageInfo)
+    throw Error("member_response_unverified");
+  const members=page.nodes.filter(node=>memberPattern.test(node.id)).map(node=>({
+    id:node.id,displayName:node.displayName,balance:parseWorkShopifyPointsBalance(node.pointsBalance),
+  }));
+  return {members,next:page.pageInfo.hasNextPage?page.pageInfo.endCursor:null,query,cursor};
+}
 export async function loader({request,context}:LoaderFunctionArgs){
   const env=context.cloudflare.env;
   if(!workRewardJournalEnabled(env))return json({code:"not_enabled"});
@@ -54,7 +83,11 @@ export async function loader({request,context}:LoaderFunctionArgs){
   const can_write=write.allowed===true&&"role" in write&&write.role==="owner";
   const applying=(env as typeof env & WalletEnv).JILL_WORK_HQ_REWARD_APPLY_ENABLED==="true"&&can_write;
   const id=params.get("member");
-  if(!id)return json({code:"lookup",can_write,applying} as Page);
+  if(!id){
+    try{return json({code:"lookup",can_write,applying,directory:await loadDirectory(admin,params)});}
+    catch(error){return json({code:error instanceof Error&&error.message==="invalid_search"?
+      "invalid_search":"source_unavailable"});}
+  }
   const member=/^[1-9][0-9]{0,19}$/.test(id)?"gid://shopify/Customer/"+id:id;
   if(!memberPattern.test(member))return json({code:"invalid_member"});
   try{
@@ -137,6 +170,7 @@ export async function action({request,context}:ActionFunctionArgs){
 const messages:Record<string,string>={
   not_enabled:"The adjustment journal is disabled in this WORK release.",
   access_denied:"An authorized WORK Owner with customer access is required.",
+  invalid_search:"Use a name, email address, or customer number.",
   invalid_member:"Enter a Shopify customer ID.",
   member_unverified:"This customer could not be verified in the WORK shop.",
   source_unavailable:"The member or adjustment history is temporarily unavailable.",
@@ -158,6 +192,7 @@ export default function WorkRewards(){
   const data=useLoaderData<typeof loader>() as Page;
   const fetcher=useFetcher<Result>();
   const walletFetcher=useFetcher<Result>();
+  const [directorySelection,setDirectorySelection]=useState<string[]>([]);
   const [pending,setPending]=useState<Command|null>(null);
   const [reversal,setReversal]=useState<Entry|null>(null);
   const seen=useRef<Result|undefined>(undefined);
@@ -176,12 +211,30 @@ export default function WorkRewards(){
     <main className="jill-workspace__main">
       <h2>Member adjustment journal</h2>
       <p>Record a point grant or deduction, then apply it to the verified member wallet.</p>
-      {!(["not_enabled","access_denied"].includes(data.code))&&<Form method="get" action="/app/rewards"
-        className="jill-inbox__selection-bar">
-        <label>Shopify customer ID <input name="member" required maxLength={43}
-          defaultValue={data.member?.split("/").at(-1)} disabled={busy||pending!==null}/></label>
-        <button type="submit" disabled={busy||pending!==null}>Open member</button>
-      </Form>}
+      {data.member&&<Link to="/app/rewards">Member directory</Link>}
+      {!data.member&&!(["not_enabled","access_denied"].includes(data.code))&&
+        <Form method="get" action="/app/rewards" className="jill-inbox__selection-bar">
+          <label>Search members <input name="q" type="search" maxLength={120}
+            key={data.directory?.query} defaultValue={data.directory?.query}/></label>
+          <button type="submit">Search</button>
+        </Form>}
+      {data.directory&&<section aria-label="Member directory">
+        {data.can_write&&<p role="status">{directorySelection.length} selected across pages</p>}
+        {data.directory.members.length?<ul>{data.directory.members.map(member=>{
+          const checked=directorySelection.includes(member.id);
+          return <li key={member.id}>
+            {data.can_write&&<input type="checkbox" aria-label={"Select "+member.displayName} checked={checked}
+              disabled={!checked&&directorySelection.length>=WORK_REWARD_MEMBER_LIMIT}
+              onChange={event=>setDirectorySelection(current=>event.target.checked?
+                [...current,member.id]:current.filter(id=>id!==member.id))}/>}
+            <Link to={"?"+new URLSearchParams({member:member.id})}>{member.displayName}</Link>
+            {" · "}{member.balance===null?"Balance unavailable":member.balance+" points"}
+          </li>;
+        })}</ul>:<p>No matching members.</p>}
+        {data.directory.cursor&&<Link to={"?"+new URLSearchParams({q:data.directory.query})}>First page</Link>}
+        {data.directory.next&&<Link to={"?"+new URLSearchParams({q:data.directory.query,after:data.directory.next})}>Next page</Link>}
+        {directorySelection.length>0&&<button type="button" onClick={()=>setDirectorySelection([])}>Clear selection</button>}
+      </section>}
       {data.code!=="ready"&&data.code!=="lookup"&&<p role="status">{messages[data.code]??"The journal is unavailable."}</p>}
       {data.code==="ready"&&data.member&&<>
         <h3>{data.title}</h3>
@@ -241,7 +294,7 @@ export default function WorkRewards(){
           Older entries</Link>}
         {!pending&&!data.editing&&<Link to={"?"+new URLSearchParams({member:data.member})}>Latest entries</Link>}
       </>}
-      {data.can_write&&<WorkRewardsBulk applying={data.applying===true} disabled={busy||pending!==null}/>}
+      {data.can_write&&<WorkRewardsBulk directorySelection={directorySelection} applying={data.applying===true} disabled={busy||pending!==null}/>}
     </main>
   </s-section></s-page>;
 }
