@@ -1,3 +1,5 @@
+import {type MessageOrganizationState} from "./components/WorkMessageOrganization";
+
 export type ContactRow={
   kind:"contact";ticket_id:string;reason:string;status:string;
   revision:number;created_at_ms:number;updated_at_ms:number;
@@ -14,6 +16,7 @@ export type ContactDetail={
 export type ContactTicket={
   ok:boolean;code:string;detail?:ContactDetail;can_change_status?:boolean;
   can_post_message?:boolean;messages?:ContactMessage[];customerReplies?:ContactMessage[];
+  messageOrganization?:{state:"ready";states:MessageOrganizationState[]}|{state:"unavailable"};
 };
 
 export function matchesContactWorkFilter(row:ContactRow,filter:string){

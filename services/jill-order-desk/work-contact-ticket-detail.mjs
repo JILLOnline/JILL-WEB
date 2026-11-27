@@ -98,6 +98,25 @@ export function projectVerifiedOwnerContactReplies({
  }));
 }
 
+export function projectWorkContactMessageOrganizationSource(ticket){
+ const detail=ticket?.detail;
+ if(ticket?.ok!==true||ticket.can_post_message!==true||!ID.test(detail?.ticket_id||'')||
+  !Number.isInteger(detail.revision)||
+  !Array.isArray(ticket.messages)||!Array.isArray(ticket.customerReplies))
+  throw Error('unverified_contact_message_source');
+ const records=new Map();
+ for(const [author,messages] of [['jill',ticket.messages],['customer',ticket.customerReplies]]){
+  for(const message of messages){
+   if(message.author!==author||!Number.isInteger(message.sequence)||message.sequence<1||message.sequence>50)
+    throw Error('unverified_contact_message_source');
+   const id=`${detail.ticket_id}:${author}:${message.sequence}`;
+   if(records.has(id))throw Error('unverified_contact_message_source');
+   records.set(id,detail.revision);
+  }
+ }
+ return records;
+}
+
 /** @param {{
  * request?:Request,ticketId?:string,enabled?:boolean,
  * authenticate?:{admin:(request:Request)=>Promise<any>},

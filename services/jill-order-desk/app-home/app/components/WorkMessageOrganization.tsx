@@ -22,9 +22,9 @@ const actions:Record<Folder,Action[]>={
 const folderFor=(state?:MessageOrganizationState):Folder=>state?.is_trashed?"trash":
   state?.is_removed?"archive":state?.folder??"inbox";
 
-export function WorkMessageOrganization({items,name,submissionId,threadRevision,states,onChanged}:{
+export function WorkMessageOrganization({items,name,submissionId,threadRevision,states,onChanged,kind="request"}:{
   items:WorkMessageItem[];name?:string|null;submissionId:string;threadRevision:number;
-  states:MessageOrganizationState[];onChanged:()=>void;
+  states:MessageOrganizationState[];onChanged:()=>void;kind?:"request"|"contact";
 }){
   const fetcher=useFetcher<Outcome>();
   const handled=useRef<Outcome|undefined>(undefined);
@@ -52,8 +52,9 @@ export function WorkMessageOrganization({items,name,submissionId,threadRevision,
   const send=(operations:Operation[])=>{
     setPending(operations);
     setNotice("");
-    fetcher.submit({operations},{method:"post",encType:"application/json",
-      action:"/app/requests/thread?"+new URLSearchParams({submission_id:submissionId})});
+    const action=kind==="contact"?"/app/messages/contact/"+encodeURIComponent(submissionId):
+      "/app/requests/thread?"+new URLSearchParams({submission_id:submissionId});
+    fetcher.submit({operations},{method:"post",encType:"application/json",action});
   };
   const organize=(action:Action,targets:WorkMessageItem[])=>{
     if(busy||targets.length===0)return;
@@ -61,7 +62,7 @@ export function WorkMessageOrganization({items,name,submissionId,threadRevision,
       const key=keyFor(item);
       return {submission_id:key,action,source_revision:threadRevision,
         management_revision:stateById.get(key)?.management_revision??0,
-        operation_id:`jill:work:message-archive:${action}:${crypto.randomUUID()}`};
+        operation_id:`jill:work:${kind==="contact"?"contact-message-archive":"message-archive"}:${action}:${crypto.randomUUID()}`};
     }));
   };
   useEffect(()=>{
