@@ -5,10 +5,32 @@ const MEMBER=/^gid:\/\/shopify\/Customer\/[1-9][0-9]{0,19}$/;
 const OPERATION=/^jill:work:reward:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const MAX_REVISION=2147483647;
 const MAX_HISTORY=50;
+export const WORK_REWARD_BATCH_SIZE=10;
+export const WORK_REWARD_MEMBER_LIMIT=100;
 
 const columns='operation_id,member_id,revision,delta,reason,actor_staff_id,created_at_ms,reverses';
 const normalizeReason=reason=>typeof reason==='string'?reason.trim():'';
 const output=(code,extra={})=>({code,...extra});
+
+/** Project the canonical Shopify integer balance. Missing or malformed means unknown. */
+export function parseWorkShopifyPointsBalance(field){
+  if(field?.type!=='number_integer'||typeof field.value!=='string'||! /^(?:0|[1-9][0-9]*)$/.test(field.value))
+    return null;
+  const value=Number(field.value);
+  return Number.isSafeInteger(value)?value:null;
+}
+
+/** Parse and normalize exactly the customer identifiers the Owner entered. */
+export function normalizeWorkRewardMemberIds(ids){
+  if(!Array.isArray(ids)||!ids.length||ids.length>WORK_REWARD_MEMBER_LIMIT)return null;
+  const members=ids.map(value=>{
+    if(typeof value!=='string')return null;
+    const id=value.trim();
+    const member=/^[1-9][0-9]{0,19}$/.test(id)?'gid://shopify/Customer/'+id:id;
+    return MEMBER.test(member)?member:null;
+  });
+  return members.includes(null)||new Set(members).size!==members.length?null:members;
+}
 
 /** @param {{JILL_WORK_HOST_STAGE?:string,JILL_WORK_HQ_REWARD_JOURNAL_ENABLED?:string}} env */
 export function workRewardJournalEnabled(env){
@@ -25,6 +47,41 @@ async function owner({db,session,enabled,authorize},action){
 function receipt(db,operationId){
   return db.prepare('SELECT '+columns+' FROM jill_work_reward_adjustments WHERE shop=? AND operation_id=?')
     .bind(SHOP,operationId).first();
+}
+
+/** Verified member and revision snapshot. Shopify remains the member/read authority. */
+export async function previewWorkRewardMembers({
+  db,session,enabled=false,authorize=readWorkMerchantPermission,memberIds,loadMembers,
+}){
+  const ids=normalizeWorkRewardMemberIds(memberIds);
+  if(enabled!==true)return output('not_enabled');
+  if(!ids||typeof loadMembers!=='function')return output('invalid_members');
+  try{
+    const context={db,session,enabled,authorize};
+    const actor=await owner(context,'rewards.journal.write');
+    if(!actor)return output('access_denied');
+    const members=[];
+    for(let i=0;i<ids.length;i+=WORK_REWARD_BATCH_SIZE){
+      const chunk=ids.slice(i,i+WORK_REWARD_BATCH_SIZE);
+      const loaded=await loadMembers(chunk);
+      if(!(loaded instanceof Map))return output('source_unavailable');
+      if(await owner(context,'rewards.journal.write')!==actor)return output('access_denied');
+      const heads=await db.prepare('SELECT member_id,MAX(revision) AS revision '+
+        'FROM jill_work_reward_adjustments WHERE shop=? AND member_id IN ('+
+        chunk.map(()=>'?').join(',')+') GROUP BY member_id').bind(SHOP,...chunk).all();
+      if(heads?.success!==true||!Array.isArray(heads.results))return output('source_unavailable');
+      const revisions=new Map(heads.results.map(row=>[row.member_id,row.revision]));
+      for(const member of chunk){
+        const verified=loaded.get(member);
+        const revision=revisions.get(member)??0;
+        if(!Number.isSafeInteger(revision)||revision<0||revision>=MAX_REVISION)
+          return output('source_unavailable');
+        members.push(verified?{member_id:member,title:verified.title,balance:verified.balance,
+          expected_revision:revision,verified:true}:{member_id:member,verified:false});
+      }
+    }
+    return output('members_ready',{members});
+  }catch{return output('source_unavailable');}
 }
 
 /** The canonical wallet is not written by this command. */
@@ -140,5 +197,34 @@ export async function executeWorkRewardAdjustment({
     if(saved?.balance_after!==result.balance_after||saved.applied_at!==result.applied_at)
       return output('unconfirmed');
     return output(result.code,{application:saved});
+  }catch{return output('unconfirmed');}
+}
+
+/** Perform bounded per-member work with the same independent operation receipts. */
+export async function runWorkRewardAdjustmentBatch({
+  db,session,enabled=false,authorize=readWorkMerchantPermission,commands,operationIds,verifyMember,applyWallet,
+}){
+  const recording=Array.isArray(commands)&&operationIds===undefined;
+  const application=Array.isArray(operationIds)&&commands===undefined;
+  const list=recording?commands:application?operationIds:[];
+  if(enabled!==true)return output('not_enabled');
+  if(!list.length||list.length>WORK_REWARD_BATCH_SIZE)return output('invalid_adjustment');
+  const operations=recording?commands.map(command=>command?.operation_id):operationIds;
+  if(operations.some(id=>typeof id!=='string'||!OPERATION.test(id))||
+     new Set(operations).size!==operations.length||
+     (recording&&(new Set(commands.map(command=>command?.member_id)).size!==commands.length||
+       commands.some(command=>command?.reverses!=null))))
+    return output('invalid_adjustment');
+  const options={db,session,enabled,authorize};
+  try{
+    if(!await owner(options,'rewards.journal.write'))return output('access_denied');
+    const results=[];
+    for(let i=0;i<list.length;i++){
+      const result=recording
+        ?await recordWorkRewardAdjustment({...options,input:commands[i],verifyMember})
+        :await executeWorkRewardAdjustment({...options,operationId:operations[i],applyWallet});
+      results.push({operation_id:operations[i],code:result.code});
+    }
+    return output('batch_complete',{results});
   }catch{return output('unconfirmed');}
 }

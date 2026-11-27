@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {
-  executeWorkRewardAdjustment,readWorkRewardAdjustmentHistory,recordWorkRewardAdjustment,
+  executeWorkRewardAdjustment,parseWorkShopifyPointsBalance,previewWorkRewardMembers,
+  readWorkRewardAdjustmentHistory,recordWorkRewardAdjustment,runWorkRewardAdjustmentBatch,
 } from '../services/jill-order-desk/work-reward-adjustment-journal.mjs';
 
 const sqlite=new DatabaseSync(':memory:');
@@ -80,4 +81,40 @@ assert.equal((await write({...command(55,53,-20),reverses:reversal.reverses})).c
 const original=await readWorkRewardAdjustmentHistory({...actor,memberId:member,before:2});
 assert.equal(original.entries[0].has_reversal,1);
 assert.equal(original.latest_revision,53);
+assert.equal(parseWorkShopifyPointsBalance({type:'number_integer',value:'0'}),0);
+assert.equal(parseWorkShopifyPointsBalance({type:'number_integer',value:'42'}),42);
+for(const field of [null,{}, {type:'single_line_text_field',value:'12'},
+  {type:'number_integer',value:'-1'}, {type:'number_integer',value:'1e3'},
+  {type:'number_integer',value:'9007199254740992'}]){
+  assert.equal(parseWorkShopifyPointsBalance(field),null);
+}
+const memberIds=['123',...Array.from({length:11},(_,i)=>String(i+200))];
+const chunks=[];
+const preview=await previewWorkRewardMembers({...actor,memberIds,loadMembers:async ids=>{
+  chunks.push(ids.length);
+  return new Map(ids.filter(id=>!id.endsWith('/201')).map(id=>[id,{title:id,balance:12}]));
+}});
+assert.deepEqual(chunks,[10,2]);
+assert.equal(preview.members[0].expected_revision,53);
+assert.equal(preview.members[2].verified,false);
+assert.equal((await previewWorkRewardMembers({...actor,memberIds:['123',member]})).code,'invalid_members');
+const grantBatch=[
+  {...command(101,0,5),member_id:'gid://shopify/Customer/200'},
+  {...command(102,0,5),member_id:'gid://shopify/Customer/201'},
+  {...command(103,0,5),member_id:'gid://shopify/Customer/202'},
+];
+const recordBatch=options=>runWorkRewardAdjustmentBatch({...actor,commands:grantBatch,
+  verifyMember:async id=>!id.endsWith('/201'),...options});
+assert.equal((await runWorkRewardAdjustmentBatch({...actor,commands:[grantBatch[0],grantBatch[0]]})).code,'invalid_adjustment');
+loseAck=true;
+const bulkFirst=await recordBatch();
+assert.deepEqual(bulkFirst.results.map(row=>row.code),['unconfirmed','member_unverified','recorded']);
+const bulkReplay=await recordBatch({verifyMember:async()=>false});
+assert.deepEqual(bulkReplay.results.map(row=>row.code),['already_recorded','member_unverified','already_recorded']);
+const walletBatch=await runWorkRewardAdjustmentBatch({...actor,operationIds:grantBatch.map(row=>row.operation_id),
+  applyWallet:async entry=>({code:'applied',balance_after:entry.delta,applied_at:'2026-11-27T15:00:00.000Z'})});
+assert.deepEqual(walletBatch.results.map(row=>row.code),['applied','access_denied','applied']);
+const walletReplay=await runWorkRewardAdjustmentBatch({...actor,operationIds:[grantBatch[0].operation_id],
+  applyWallet:async()=>{throw Error('wallet should not be called twice');}});
+assert.equal(walletReplay.results[0].code,'already_applied');
 console.log('PASS WORK Rewards adjustment journal: owner gate, member proof, CAS, replay after lost acknowledgment, immutability and cursor history.');
