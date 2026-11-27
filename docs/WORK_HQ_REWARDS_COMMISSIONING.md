@@ -2,10 +2,26 @@
 
 Targets are WORK shop `jill-work.myshopify.com`, Worker
 `jill-order-desk-canary-work`, and D1 `3f17c186-c794-4e00-8f20-017191373a19`.
-The directory source is `2b9a2c108b978c499b3b89ff528eaa41b76650f2`.
-Commissioning requires an integrated HQ artifact and a pinned WORK Apps
-Script deployment. Keep both HQ execution gates and wallet writes off
-while preparing those artifacts.
+Version 70 `21abf474-95bf-4b0c-8d9f-b75ca2bc9924` remains at 100%.
+This package prepares commissioning with all three execution gates off.
+
+| Candidate | Pin |
+| --- | --- |
+| HQ Worker source | `fd3787d0d3d079a9a4efc8fe1587fd57aef69925` (runtime files built from identical runtime source at `6f850185`) |
+| HQ Worker artifact | SHA-256 `b60c46b20c7e992f8c0477a9229e0bd412f1078399e1705296b0a636cc20680b` of the sorted built `dist` SHA-256 manifest |
+| Apps Script wallet source | `6a5b50a54e6c8b9dfd7d6bf724c2da40adbfe31d` |
+| Apps Script wallet bundle | `44e9fb03c73ebef9d5d5a932f3437be05b3a55bf9b27b00df25a99d4b54e6350` |
+| Apps Script promotions bundle | `a75a723d5956cf1759dce1752bc6f781007c2ef2d8bead31ca79c281f462a322` |
+| Apps Script manifest | `22a99d6bb8106193e37f8bea29e161fbe4e19a6e009c9b655bfe1b10f62eaa7c` |
+
+The HQ canary build and Wrangler dry run passed. Provider comparison verified
+all version-70 plaintext variables, D1 identity and compatibility settings.
+Verify secret names and handlers by provider readback after inactive upload.
+The existing Apps Script `/exec` watchdog reported v13 and source
+`39a8085b767455db8858e8618ed7c7af89cc7f7e`. The wallet candidate builds
+from that source, changing only the engine bundle and preserving the existing
+promotions bundle. Google project access is required to verify the numeric
+rollback version and upload the candidate.
 
 ## Database
 
@@ -15,7 +31,8 @@ Use an isolated Wrangler release config whose migrations directory contains
 only that file and whose D1 binding, database ID and migration ledger match
 WORK. Confirm 0010–0016 are recorded, 0017 is absent, and neither
 `jill_work_reward_adjustments` nor `jill_work_reward_adjustment_applications`
-exists. Capture a pre-migration D1 bookmark. List pending migrations before
+exists. Read-only preflight on 2026-11-27 confirmed these conditions.
+Capture a fresh pre-migration D1 bookmark. List pending migrations before
 running the approved apply.
 
 ```sh
@@ -30,16 +47,27 @@ runtime rollback.
 
 ## Wallet and gate sequence
 
-1. Pin a WORK-only Apps Script deployment with signed adjustment support.
-   Confirm its SHOP_DOMAIN and wallet namespace resolve to the existing WORK
-   v13 wallet. Record its previous deployment for rollback.
-2. Provision a new high-entropy shared secret via the Worker secret binding
-   and the WORK Apps Script property `JILL_WORK_REWARD_ADJUSTMENT_SECRET`.
-   Use interactive/private secret input. Pin the Apps Script `/exec` URL as
-   `JILL_WORK_REWARD_WALLET_ENDPOINT`.
-3. Upload an inactive HQ artifact with `JILL_WORK_HQ_REWARD_JOURNAL_ENABLED`
-   and `JILL_WORK_HQ_REWARD_APPLY_ENABLED` off. Read back configuration,
-   compare with version 70 and obtain traffic approval.
+1. In the Owner's authenticated Google Apps Script project, read the current
+   deployment and numeric version for
+   `AKfycbz1_pPlDOTXWeCCKbc14NlSQ4WeerAMF6xP8FZIl9c0sOcegndVj_Ncl4rbz1h3OyQ`.
+   Match the existing `/exec` watchdog to v13 and source `39a8085b`.
+   Verify WORK Shopify identity and the existing wallet namespace privately.
+   Build with `npm run rewards:work:backend:bundle` from the wallet pin and
+   verify the three file hashes. In the already-linked WORK project, update
+   only the two generated scripts and manifest, create a numbered version,
+   and repoint the existing deployment to it. Verify watchdog source
+   `6a5b50a5` before enabling any gate. Keep the old version number for rollback.
+2. Provision a new high-entropy shared secret under
+   `JILL_WORK_REWARD_ADJUSTMENT_SECRET` in the WORK Apps Script properties and
+   inactive Worker version. Use a private, access-restricted JSON secret file
+   for Wrangler and remove it after upload. Leave
+   `JILL_WORK_REWARD_ADJUSTMENTS_ENABLED` false. No secrets belong in Git,
+   release evidence, or chat.
+3. Upload the pinned HQ artifact from app-home with
+   `wrangler versions upload --config dist/server/wrangler.json --secrets-file "$REWARDS_SECRET_FILE"`.
+   Verify both Rewards gates are false, the pinned endpoint is present, all
+   existing version-70 bindings and handlers are preserved, and version 70
+   still serves 100%. Obtain separate approval before any traffic switch.
 4. Enable the journal for an approved Owner session. Verify member lookup
    and recording without a wallet balance change. Obtain execution approval
    before enabling `JILL_WORK_HQ_REWARD_APPLY_ENABLED` and the WORK Apps
@@ -51,5 +79,7 @@ runtime rollback.
 
 To stop writes, turn off the Apps Script adjustment property and restore
 approved HQ traffic to version 70 or its current approved successor. Keep
-canonical wallet metadata and D1 receipts. Use signed compensating adjustments
+canonical wallet metadata and D1 receipts. If the Apps Script code must be
+rolled back, repoint the same deployment to the recorded numeric version
+and verify its watchdog SHA. Use signed compensating adjustments
 for an incorrect applied entry. Flexible redemption remains gated.

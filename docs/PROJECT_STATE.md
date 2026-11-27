@@ -148,7 +148,11 @@ and redemption calculations. Focused wallet and v13 regression tests passed.
 The [Shopify member directory](https://github.com/JILLOnline/JILL-WEB/commit/2b9a2c108b978c499b3b89ff528eaa41b76650f2)
 adds search, cursor paging, wallet balances and cross-page selection for the
 existing bulk journal workflow. [WORK Rewards commissioning](WORK_HQ_REWARDS_COMMISSIONING.md)
-pins proposal 0017 and the separate wallet and gate sequence.
+pins the integrated HQ activity and member candidate, proposal 0017 and
+a wallet-only Apps Script bundle based on the running v13 watchdog source.
+Focused SQLite, signed transport fixtures and mounted Chromium at 390/1440
+passed. WORK still serves version 70. Commissioning needs scoped approval
+and Owner Google project access for the current numeric rollback version.
 The [signed wallet integration and reversal source](https://github.com/JILLOnline/JILL-WEB/commit/9d13f652a085cf433c4cdcfe85123368f3b685fb)
 adds applied receipts and balance-at-apply history. [Bulk execution and
 canonical balance read](https://github.com/JILLOnline/JILL-WEB/commit/bfe2754fee06e0b5ecbc6b1a937f5919a5ac1cd9)
