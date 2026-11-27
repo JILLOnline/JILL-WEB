@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {createHmac} from 'node:crypto';
+import {applyWorkRewardWallet} from '../services/jill-order-desk/work-reward-wallet-transport.mjs';
 
 const source=readFileSync(new URL('../backend/google-apps-script/JILL_Custom_Order_Automation_REWARDS.gs',import.meta.url),'utf8');
 const start=source.indexOf('function rewardMetafieldInput_(');
@@ -10,9 +12,17 @@ const member='gid://shopify/Customer/123';
 const customer={id:member,pointsEarned:{value:'30',compareDigest:'earned'},
   pointsBalance:{value:'20',compareDigest:'balance'},coupons:{value:'[]',compareDigest:'coupons'}};
 let gate=false,locked=false,writes=0,loseAcknowledgment=false;
+const key='fixture-signing-key'.repeat(3);
+let configuredShop='jill-work.myshopify.com';
 const context=vm.createContext({
   JILL_REWARDS_RUNTIME:'WORK',JILL_CUSTOM_ORDER_SANDBOX:false,
-  PropertiesService:{getScriptProperties:()=>({getProperty:()=>gate?'true':'false'})},
+  PropertiesService:{getScriptProperties:()=>({getProperty:name=>({
+    JILL_WORK_REWARD_ADJUSTMENTS_ENABLED:gate?'true':'false',
+    JILL_WORK_REWARD_ADJUSTMENT_SECRET:key,SHOPIFY_SHOP:configuredShop,
+  })[name]})},
+  Utilities:{computeHmacSha256Signature:(message,secret)=>[...createHmac('sha256',secret).update(message).digest()]},
+  clean_:value=>String(value??'').trim(), normalizeShopDomain_:value=>value,
+  constantTimeEqual_:(a,b)=>a===b,json_:value=>value,
   LockService:{getScriptLock:()=>({waitLock(){assert.equal(locked,false);locked=true;},
     releaseLock(){assert.equal(locked,true);locked=false;}})},
   getRewardsCustomer_:()=>structuredClone(customer),
@@ -56,4 +66,29 @@ assert.equal(customer.coupons.value,'[]');
 assert.equal(locked,false);
 assert.throws(()=>context.rewardAdjustedEarned_({pointsEarned:customer.pointsEarned,
   manualAdjustments:{value:'{}'}}),/Invalid Rewards adjustment history/);
+const transport=command(4,9,10);
+const config={approvedEndpoint:'https://script.google.com/macros/s/AKfycbFixture/exec',
+  secret:key,receipt:transport};
+const backend=(modifyRequest,modifyResponse)=>async(_url,{body})=>{
+  const form=new URLSearchParams(body);
+  if(modifyRequest)modifyRequest(form);
+  const parameter=Object.fromEntries(form);
+  const parameters=Object.fromEntries([...new Set(form.keys())].map(key=>[key,form.getAll(key)]));
+  const result=context.jillWorkRewardAdjustmentRequest_({parameter,parameters,postData:{length:form.toString().length}});
+  if(modifyResponse)modifyResponse(result);
+  return Response.json(result);
+};
+const signed=(request,response)=>applyWorkRewardWallet({...config,backendFetch:backend(request,response)});
+assert.equal((await signed(form=>form.set('delta','10'))).code,'unconfirmed');
+assert.equal((await signed(form=>form.append('delta','9'))).code,'unconfirmed');
+configuredShop='wrong-shop.myshopify.com';
+assert.equal((await signed()).code,'unconfirmed');
+configuredShop='jill-work.myshopify.com';
+assert.equal(writes,3);
+assert.equal((await signed(undefined,result=>{result.balance_after++;})).code,'unconfirmed');
+const recovered=await signed();
+assert.equal(recovered.code,'already_applied');
+assert.equal(recovered.balance_after,41);
+assert.equal(writes,4);
+assert.equal((await applyWorkRewardWallet({...config,approvedEndpoint:'https://example.com/api'})).code,'wallet_not_enabled');
 console.log('PASS wallet adjustment source: atomic balance and history, lost ACK, deductions, reversals, and adjusted reconciliation inputs.');
