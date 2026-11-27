@@ -32,7 +32,8 @@ type InboxRecord={
   item_count:number;
   request_type?:"event";
 };
-type ManagementState={submission_id:string;is_removed:boolean;management_revision:number};
+type ManagementAction="remove"|"restore"|"trash"|"restore_trash";
+type ManagementState={submission_id:string;is_removed:boolean;is_trashed:boolean;management_revision:number};
 type ManagementResult={submission_id:string;operation_id:string;outcome:string};
 type ArchiveModel={ok:boolean;code:string;enabled?:boolean;removed_ids?:string[];
   states?:ManagementState[];results?:ManagementResult[];committed_count?:number;
@@ -99,12 +100,14 @@ function ContactRequestCard({item}:{item:ContactRow}){
     </div>
   </article>;
 }
-function ArchiveControl({item,removed,enabled,pending,onManage}:{
-  item:InboxRecord;removed:boolean;enabled:boolean;pending:boolean;
-  onManage:(action:"remove"|"restore",items:InboxRecord[])=>void;
+function ArchiveControl({item,removed,trashed,enabled,pending,onManage}:{
+  item:InboxRecord;removed:boolean;trashed:boolean;enabled:boolean;pending:boolean;
+  onManage:(action:ManagementAction,items:InboxRecord[])=>void;
 }) {
   if(!enabled)return null;
   return <div className="jill-inbox__archive-control">
+    {trashed?<button type="button" disabled={pending}
+      onClick={()=>onManage("restore_trash",[item])}>Restore from Trash</button>:<>
     <button type="button" disabled={pending}
       onClick={()=>{
         const action=removed?"restore":"remove";
@@ -114,14 +117,18 @@ function ArchiveControl({item,removed,enabled,pending,onManage}:{
       }}>
       {pending?"Updating…":removed?"Restore request":"Move to Archive"}
     </button>
+    <button type="button" disabled={pending} onClick={()=>{
+      if(window.confirm("Move this request to Trash? You can restore it later. Existing bookings remain active."))
+        onManage("trash",[item]);
+    }}>Move to Trash</button></>}
   </div>;
 }
-function RequestCard({item,controlsEnabled,archiveEnabled,removed,selected,
+function RequestCard({item,controlsEnabled,archiveEnabled,removed,trashed,selected,
   managementPending,onSelected,onManage}:{
   item:InboxRecord;controlsEnabled:boolean;archiveEnabled:boolean;
-  removed:boolean;selected:boolean;managementPending:boolean;
+  removed:boolean;trashed:boolean;selected:boolean;managementPending:boolean;
   onSelected:(selected:boolean)=>void;
-  onManage:(action:"remove"|"restore",items:InboxRecord[])=>void;
+  onManage:(action:ManagementAction,items:InboxRecord[])=>void;
 }) {
   const statusTone=STATUS_TONE[item.customer_status]??"muted";
   type OrderModel=NonNullable<Parameters<typeof WorkOrderDetailsContent>[0]["model"]>;
@@ -205,9 +212,9 @@ function RequestCard({item,controlsEnabled,archiveEnabled,removed,selected,
         needed={item.date_needed} submitted={item.submitted_at}/>
       </button>
       <div className="jill-inbox__cell jill-inbox__cell--actions" data-label="Actions">
-        <WorkRequestQuickActions record={item} enabled={controlsEnabled}
-          direct editorHost={editorHost}/>
-        <ArchiveControl item={item} removed={removed}
+        {!trashed&&<WorkRequestQuickActions record={item} enabled={controlsEnabled}
+          direct editorHost={editorHost}/>}
+        <ArchiveControl item={item} removed={removed} trashed={trashed}
           enabled={archiveEnabled} pending={managementPending} onManage={onManage}/>
       </div>
       <button type="button" className="jill-inbox__row-end"
@@ -258,7 +265,7 @@ export default function WorkMerchantInbox() {
     },{replace:true});
   };
   const [query,setQuery]=useState("");
-  const [view,setView]=useState<"active"|"archive"|"all">("active");
+  const [view,setView]=useState<"active"|"archive"|"all"|"trash">("active");
   const [status,setStatus]=useState("all");
   const [sort,setSort]=useState("recent");
   const archiveFetch=useFetcher<ArchiveModel>();
@@ -268,13 +275,18 @@ export default function WorkMerchantInbox() {
   const [selectedIds,setSelectedIds]=useState<Set<string>>(()=>new Set());
   const [managementMessage,setManagementMessage]=useState("");
   const [pendingOperations,setPendingOperations]=useState<Array<{
-    submission_id:string;action:"remove"|"restore";source_revision:number;
+    submission_id:string;action:ManagementAction;source_revision:number;
     management_revision:number;operation_id:string}>>([]);
   const lastManagementResult=useRef<ArchiveModel|undefined>(undefined);
   // Soft-removal overlay is a separate, gated Owner+D1 read. If the feature
   // is off, status-based archives still work; no removed orders are guessed.
-  useEffect(()=>{archiveFetch.load("/app/requests/archive");},
-    [archiveRefresh]);
+  const managementScope=useMemo(()=>{
+    const params=new URLSearchParams({scope:"page"});
+    for(const record of data.records)params.append("id",record.submission_id);
+    return "/app/requests/archive?"+params;
+  },[data.records]);
+  useEffect(()=>{archiveFetch.load(managementScope);},
+    [archiveRefresh,managementScope]);
   const archiveReady=archiveFetch.data?.ok===true &&
     archiveFetch.data.enabled===true;
   const removedIds=useMemo(()=>archiveReady &&
@@ -286,14 +298,19 @@ export default function WorkMerchantInbox() {
     (archiveReady&&Array.isArray(archiveFetch.data?.states)
       ?archiveFetch.data.states:[]).map(row=>[row.submission_id,row])),
     [archiveReady,archiveFetch.data]);
-  const grouped=useMemo(()=>partitionWorkRequests(data.records,{removedIds}),
-    [data.records,removedIds]);
+  const inboxRecords=useMemo(()=>data.records.filter(row=>!managementById.get(row.submission_id)?.is_trashed),
+    [data.records,managementById]);
+  const trashRecords=useMemo(()=>data.records.filter(row=>managementById.get(row.submission_id)?.is_trashed),
+    [data.records,managementById]);
+  const grouped=useMemo(()=>partitionWorkRequests(inboxRecords,{removedIds}),
+    [inboxRecords,removedIds]);
   const selected=useMemo(()=>{
     if(view==="active")return (grouped.active as readonly InboxRecord[])
       .filter(row=>matchesWorkRequestFilter(row,focus,today));
     if(view==="archive")return grouped.archive;
-    return data.records;
-  },[view,grouped,data.records,focus,today]);
+    if(view==="trash")return trashRecords;
+    return inboxRecords;
+  },[view,grouped,inboxRecords,trashRecords,focus,today]);
   const visible=useMemo(()=>{
     const pool=view==="archive"
       ?filterArchivedRequests(selected,status,removedIds):selected;
@@ -310,7 +327,8 @@ export default function WorkMerchantInbox() {
   },[selected,view,status,sort,query,search,removedIds,today]);
   const contacts=contact?.records??[];
   const selectedContacts=contacts.filter(row=>
-    (view==="all"||(view==="archive")===(row.status==="resolved"))&&
+    (view==="all"||(view==="archive"&&row.status==="resolved")||
+      (view==="active"&&row.status!=="resolved"))&&
     (view!=="active"||matchesContactWorkFilter(row,focus)));
   const typeOrders=(item:InboxRecord)=>type==="all"||type===(item.request_type??"custom_order");
   const visibleOrders=visible.filter(typeOrders);
@@ -332,8 +350,9 @@ export default function WorkMerchantInbox() {
     const next=new Set(current);if(checked)next.add(id);else next.delete(id);return next;
   });
   const clearSelection=()=>setSelectedIds(new Set());
-  const submitManagement=(action:"remove"|"restore",items:InboxRecord[])=>{
-    if(!items.length||pendingOperations.length||managementFetch.state!=="idle")return;
+  const submitManagement=(action:ManagementAction,items:InboxRecord[])=>{
+    if(!items.length||pendingOperations.length||managementFetch.state!=="idle"||
+      archiveFetch.state!=="idle")return;
     const operations=items.map(item=>({submission_id:item.submission_id,action,
       source_revision:item.revision,
       management_revision:managementById.get(item.submission_id)?.management_revision??0,
@@ -402,12 +421,12 @@ export default function WorkMerchantInbox() {
         </s-banner>}
         {(data.state==="ready"||contact?.state==="verified")&&<>
                   <nav className="jill-inbox__views" aria-label="Request folders">
-                    {(["active","archive","all"] as const).map(folder=>
+                    {(["active","archive","all","trash"] as const)
+                      .filter(folder=>folder!=="trash"||(archiveReady&&type!=="contact")).map(folder=>
                       <button type="button" key={folder}
                         aria-pressed={view===folder}
                         onClick={()=>{clearFocus();setView(folder);setStatus("all");clearSelection();}}>
-                        {folder==="active"?"Active":folder==="archive"?"Archive":"All requests"}
-
+                        {folder==="active"?"Active":folder==="archive"?"Archive":folder==="trash"?"Trash":"All requests"}
                       </button>)}
                   </nav>
                   {view==="active"&&focus!=="all"&&<p className="jill-inbox__archive-note">
@@ -427,6 +446,7 @@ export default function WorkMerchantInbox() {
                         <select value={type??"all"} onChange={event=>{
                           const value=event.target.value;
                           setStatus("all");clearSearch();clearSelection();
+                          if(value==="contact"&&view==="trash")setView("active");
                           setParams(previous=>{
                             const next=new URLSearchParams(previous);
                             if(value==="all")next.delete("type");else next.set("type",value);
@@ -514,6 +534,7 @@ export default function WorkMerchantInbox() {
                       {selectedRecords.length} request{selectedRecords.length===1?"":"s"} selected
                     </strong>
                     {selectedRecords.length?<>
+                      {view!=="trash"&&<>
                       <button type="button" disabled={managementFetch.state!=="idle"||pendingOperations.length>0||
                           archivableSelection.length===0}
                         onClick={()=>{
@@ -531,6 +552,13 @@ export default function WorkMerchantInbox() {
                         Restore selected{restorableSelection.length!==selectedRecords.length
                           ?` (${restorableSelection.length})`:""}
                       </button>
+                      </>}
+                      <button type="button" disabled={managementFetch.state!=="idle"||pendingOperations.length>0}
+                        onClick={()=>{
+                          if(view==="trash")submitManagement("restore_trash",selectedRecords);
+                          else if(window.confirm(`Move ${selectedRecords.length} selected requests to Trash? You can restore them later. Existing bookings remain active.`))
+                            submitManagement("trash",selectedRecords);
+                        }}>{view==="trash"?"Restore selected from Trash":"Move selected to Trash"}</button>
                       <button type="button" className="jill-inbox__selection-clear"
                         onClick={clearSelection}>Clear selection</button>
                     </>:null}
@@ -558,6 +586,7 @@ export default function WorkMerchantInbox() {
                               controlsEnabled={data.controlsEnabled===true}
                               archiveEnabled={archiveReady}
                               removed={removedSet.has(item.submission_id)}
+                              trashed={view==="trash"}
                               selected={selectedIds.has(item.submission_id)}
                               managementPending={managementFetch.state!=="idle"||pendingOperations.length>0}
                               onSelected={checked=>setChecked(item.submission_id,checked)}

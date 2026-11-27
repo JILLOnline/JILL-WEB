@@ -4,7 +4,8 @@ import {readWorkMerchantPermission} from './merchant-access.mjs';
 import {projectWorkMerchantInbox} from './merchant-inbox-read.mjs';
 const SHOP='jill-work.myshopify.com';
 const ID=/^[A-Za-z0-9._:-]{8,128}$/;
-const OP=/^jill:work:archive:(?:remove|restore):[0-9a-f]{8}-[0-9a-f-]{27,36}$/;
+const ACTIONS=['remove','restore','trash','restore_trash'];
+const OP=/^jill:work:archive:(?:remove|restore|trash|restore_trash):[0-9a-f]{8}-[0-9a-f-]{27,36}$/;
 const HEADER={'cache-control':'private, no-store, max-age=0','x-content-type-options':'nosniff'};
 const respond=(status,code,extra={})=>Response.json({ok:status===200,code,...extra},
   {status,headers:HEADER});
@@ -25,26 +26,34 @@ export async function readWorkRemovedRequestIds({db}={}){
     throw Error('unverified_archive_rows');
   return result.results.map(row=>row.submission_id);
 }
-/** @param {{db?:any}} [options] */
-export async function readWorkRequestManagementState({db}={}){
+/** @param {{db?:any,submissionIds?:string[]}} [options] */
+export async function readWorkRequestManagementState({db,submissionIds}={}){
   if(typeof db?.prepare!=='function')throw Error('archive_database_unavailable');
-  const result=await db.prepare('SELECT submission_id,is_removed,management_revision '+
-    'FROM jill_work_request_archive WHERE shop=? LIMIT 51').bind(SHOP).all();
+  if(submissionIds?.length===0)return [];
+  if(submissionIds&&(submissionIds.length>50||submissionIds.some(id=>!ID.test(id))))
+    throw Error('invalid_archive_scope');
+  const scope=submissionIds
+    ?' AND submission_id IN ('+submissionIds.map(()=>'?').join(',')+')':'';
+  const result=await db.prepare('SELECT submission_id,is_removed,is_trashed,management_revision '+
+    'FROM jill_work_request_archive WHERE shop=?'+scope+' LIMIT 51')
+    .bind(SHOP,...(submissionIds??[])).all();
   if(!result?.success||!Array.isArray(result.results)||result.results.length>50||
      result.results.some(row=>!ID.test(row?.submission_id||'')||
        ![0,1].includes(row?.is_removed)||
+       ![0,1].includes(row?.is_trashed)||
        !Number.isSafeInteger(row?.management_revision)||row.management_revision<1))
     throw Error('unverified_archive_rows');
   return result.results.map(row=>Object.freeze({
     submission_id:row.submission_id,is_removed:row.is_removed===1,
+    is_trashed:row.is_trashed===1,
     management_revision:row.management_revision,
   }));
 }
 /** @param {{request?:Request,enabled?:boolean,
  * authenticate?:{admin:(request:Request)=>Promise<{session:any}>},
- * db?:any}} [options] */
+ * db?:any,submissionIds?:string[]}} [options] */
 export async function handleWorkArchiveRead({request,enabled=false,
-  authenticate,db}={}){
+  authenticate,db,submissionIds}={}){
   if(request?.method!=='GET')return respond(405,'method_not_allowed');
   if(enabled!==true)return respond(200,'archive_not_enabled',
     {enabled:false,removed_ids:[]});
@@ -52,7 +61,10 @@ export async function handleWorkArchiveRead({request,enabled=false,
     return respond(503,'archive_unavailable');
   try{
     await authorize({request,authenticate,db,action:'requests.read'});
-    const states=await readWorkRequestManagementState({db});
+    const url=new URL(request.url);
+    const ids=submissionIds??(url.searchParams.get('scope')==='page'
+      ?url.searchParams.getAll('id'):undefined);
+    const states=await readWorkRequestManagementState({db,submissionIds:ids});
     return respond(200,'archive_ready',{enabled:true,
       removed_ids:states.filter(row=>row.is_removed).map(row=>row.submission_id),
       states});
@@ -67,7 +79,7 @@ function validateOperation(v){
      Number(v.source_revision)>100||
      !Number.isSafeInteger(Number(v.management_revision))||
      Number(v.management_revision)<0||Number(v.management_revision)>1000000||
-     !['remove','restore'].includes(v.action)||!OP.test(v.operation_id||'')||
+     !ACTIONS.includes(v.action)||!OP.test(v.operation_id||'')||
      !v.operation_id.startsWith('jill:work:archive:'+v.action+':'))
     throw Error('invalid_body');
   return {...v,source_revision:Number(v.source_revision),
@@ -101,13 +113,13 @@ async function parseBody(request){
   return [validateOperation(v)];
 }
 async function receipt(db,id){
-  return db.prepare('SELECT submission_id,action,source_revision,'+
+  return db.prepare('SELECT submission_id,COALESCE(organization_action,action) AS action,source_revision,'+
     'expected_management_revision,committed_management_revision,actor_staff_id FROM '+
     'jill_work_request_archive_operations WHERE shop=? AND operation_id=?')
     .bind(SHOP,id).first();
 }
 async function current(db,id){
-  return db.prepare('SELECT is_removed,management_revision,last_operation_id FROM '+
+  return db.prepare('SELECT is_removed,is_trashed,management_revision,last_operation_id FROM '+
     'jill_work_request_archive WHERE shop=? AND submission_id=?')
     .bind(SHOP,id).first();
 }
@@ -117,7 +129,6 @@ function same(rec,input) {
     rec?.expected_management_revision===input.management_revision;
 }
 async function executeOne({db,input,grant,now,readSources}){
-  const desired=input.action==='remove'?1:0;
   const prior=await receipt(db,input.operation_id);
   if(prior){
     const state=await current(db,input.submission_id);
@@ -132,6 +143,14 @@ async function executeOne({db,input,grant,now,readSources}){
     return {submission_id:input.submission_id,operation_id:input.operation_id,
       outcome:sources?'source_changed':'source_unavailable'};
   await grant.recheck();
+  const previous=await current(db,input.submission_id);
+  const outcome=(previous?.management_revision??0)!==input.management_revision?'stale':
+    (previous?.is_trashed===1)!==(input.action==='restore_trash')?'ineligible':null;
+  if(outcome)return {submission_id:input.submission_id,operation_id:input.operation_id,
+    outcome,current_state:previous};
+  const trashAction=input.action==='trash'||input.action==='restore_trash';
+  const desired=trashAction?(previous?.is_removed??0):Number(input.action==='remove');
+  const trashed=Number(input.action==='trash');
   const at=now();
   if(!Number.isSafeInteger(at)||at<1600000000000)
     return {submission_id:input.submission_id,operation_id:input.operation_id,
@@ -140,25 +159,27 @@ async function executeOne({db,input,grant,now,readSources}){
   const q1=input.management_revision===0
     ?db.prepare('INSERT INTO jill_work_request_archive '+
     '(shop,submission_id,is_removed,revision,management_revision,last_operation_id,'+
-    'updated_by_staff_id,updated_at_ms) VALUES (?,?,?,?,?,?,?,?) '+
+    'updated_by_staff_id,updated_at_ms,is_trashed) VALUES (?,?,?,?,?,?,?,?,?) '+
     'ON CONFLICT(shop,submission_id) DO NOTHING').bind(
       SHOP,input.submission_id,desired,input.source_revision,committed,
-      input.operation_id,String(grant.staffId),at)
+      input.operation_id,String(grant.staffId),at,trashed)
     :db.prepare('UPDATE jill_work_request_archive SET is_removed=?,revision=?,'+
-      'management_revision=?,last_operation_id=?,updated_by_staff_id=?,updated_at_ms=? '+
+      'management_revision=?,last_operation_id=?,updated_by_staff_id=?,updated_at_ms=?,is_trashed=? '+
       'WHERE shop=? AND submission_id=? AND management_revision=?').bind(
-      desired,input.source_revision,committed,input.operation_id,String(grant.staffId),at,
+      desired,input.source_revision,committed,input.operation_id,String(grant.staffId),at,trashed,
       SHOP,input.submission_id,input.management_revision);
   const q2=db.prepare('INSERT INTO jill_work_request_archive_operations '+
     '(shop,operation_id,submission_id,action,source_revision,'+
     'expected_management_revision,committed_management_revision,'+
-    'actor_staff_id,committed_at_ms) '+
-    'SELECT ?,?,?,?,?,?,?,?,? FROM jill_work_request_archive '+
+    'actor_staff_id,committed_at_ms,organization_action) '+
+    'SELECT ?,?,?,?,?,?,?,?,?,? FROM jill_work_request_archive '+
     'WHERE shop=? AND submission_id=? AND last_operation_id=? '+
     'AND management_revision=?').bind(
-      SHOP,input.operation_id,input.submission_id,input.action,
+      SHOP,input.operation_id,input.submission_id,trashAction
+        ?(input.action==='trash'?'remove':'restore'):input.action,
       input.source_revision,input.management_revision,committed,
-      String(grant.staffId),at,SHOP,input.submission_id,input.operation_id,committed);
+      String(grant.staffId),at,trashAction?input.action:null,
+      SHOP,input.submission_id,input.operation_id,committed);
   await db.batch([q1,q2]);
   const [saved,state]=await Promise.all([
     receipt(db,input.operation_id),current(db,input.submission_id)]);

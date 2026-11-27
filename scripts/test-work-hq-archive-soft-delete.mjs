@@ -23,6 +23,7 @@ sqlite.prepare('INSERT INTO jill_work_request_archive VALUES (?,?,?,?,?,?,?)')
 sqlite.prepare('INSERT INTO jill_work_request_archive_operations VALUES (?,?,?,?,?,?,?)')
   .run(shop,legacyOperation,legacy,'remove',5,'123',1792480000000);
 migrate('0011_work_request_management_revision.sql');
+migrate('0012_work_request_trash.sql');
 assert.equal(sqlite.prepare('SELECT management_revision FROM jill_work_request_archive WHERE submission_id=?').get(legacy).management_revision,1);
 assert.equal(sqlite.prepare('SELECT committed_management_revision FROM jill_work_request_archive_operations WHERE operation_id=?').get(legacyOperation).committed_management_revision,1);
 let loseResponse=false;
@@ -66,7 +67,7 @@ assert.equal(response.status,200);
 let body=await response.json();assert.equal(body.results[0].outcome,'committed');
 assert.equal(body.results[0].receipt.expected_management_revision,0);
 assert.equal(body.results[0].receipt.committed_management_revision,1);
-assert.deepEqual((await readWorkRequestManagementState({db})).filter(row=>row.submission_id===id),[{submission_id:id,is_removed:true,management_revision:1}]);
+assert.deepEqual((await readWorkRequestManagementState({db})).filter(row=>row.submission_id===id),[{submission_id:id,is_removed:true,is_trashed:false,management_revision:1}]);
 
 response=await invoke({operations:[input(id,'restore',operation('restore',uuid2),1)]});
 assert.equal(response.status,200);body=await response.json();
@@ -74,7 +75,7 @@ assert.equal(body.results[0].outcome,'committed');assert.equal(state(id).managem
 assert.equal(body.results[0].receipt.expected_management_revision,1);
 assert.equal(body.results[0].receipt.committed_management_revision,2);
 assert.deepEqual((await readWorkRequestManagementState({db})).find(row=>row.submission_id===id),
-  {submission_id:id,is_removed:false,management_revision:2});
+  {submission_id:id,is_removed:false,is_trashed:false,management_revision:2});
 
 // The first operation remains exactly recoverable after the later restore.
 response=await invoke({operations:[input(id,'remove',operation('remove',uuid1))]});
@@ -116,5 +117,34 @@ assert.equal((await response.json()).results[0].outcome,'unconfirmed');
 assert.equal(state(id).management_revision,3);
 assert.equal(state(id).is_removed,1);
 assert.equal(sqlite.prepare('SELECT count(*) AS count FROM jill_work_request_archive_operations WHERE operation_id=?').get(failed.operation_id).count,0);
+sqlite.exec('DROP TRIGGER fail_receipt');
+const trash=input(id,'trash',operation('trash','12345678-aaaa-4bbb-8ccc-123456789018'),3);
+const trash2=input(id2,'trash',operation('trash','12345678-aaaa-4bbb-8ccc-123456789019'),1);
+response=await invoke({operations:[trash,trash2]});
+assert.equal(response.status,200);
+assert.equal(state(id).is_trashed,1);
+assert.equal(state(id2).is_trashed,1);
+assert.equal((await response.json()).results[0].receipt.action,'trash');
+response=await invoke({operations:[input(id,'restore',
+  operation('restore','12345678-aaaa-4bbb-8ccc-123456789021'),4)]});
+assert.equal((await response.json()).results[0].outcome,'ineligible');
+assert.equal(state(id).is_trashed,1);
+response=await invoke({operations:[input(id,'restore_trash',
+  operation('restore_trash','12345678-aaaa-4bbb-8ccc-123456789020'),4),
+  input(id2,'restore_trash',operation('restore_trash','12345678-aaaa-4bbb-8ccc-123456789022'),2)]});
+assert.equal(response.status,200);
+assert.equal(state(id).is_trashed,0);
+assert.equal(state(id2).is_trashed,0);
+assert.equal(state(id).is_removed,1);
+assert.equal(state(id).management_revision,5);
+response=await invoke({operations:[trash]});
+assert.equal((await response.json()).results[0].outcome,'already_committed');
+console.log('SQLite: bulk Trash, Restore to prior Archive, and original Trash receipt replay passed.');
+const seed=sqlite.prepare('INSERT INTO jill_work_request_archive '+
+  '(shop,submission_id,is_removed,revision,last_operation_id,updated_by_staff_id,updated_at_ms) '+
+  'VALUES (?,?,?,?,?,?,?)');
+for(let n=0;n<55;n++)seed.run(shop,'jill:fixture:scoped:'+n,0,5,legacyOperation,'123',1792480000000);
+const scoped=await readWorkRequestManagementState({db,submissionIds:[id,id2]});
+assert.deepEqual(new Set(scoped.map(row=>row.submission_id)),new Set([id,id2]));
 console.log('SQLite: Archive → Restore → Archive revisions 1 → 2 → 3; stale rejection, receipt rollback, lost acknowledgment recovery, and populated legacy migration passed.');
 console.log('PASS HQ WORK: independent management CAS, durable per-item receipts, exact recovery, and honest bulk partial results.');

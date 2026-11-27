@@ -93,13 +93,15 @@ try{
     assert.equal(await messageField.inputValue(),'Unsaved fixture draft');
     assert.equal(await page.locator('.jill-inbox__order-details:not([hidden])').count(),0);
     await page.evaluate(()=>{window.confirm=()=>true;});
-    await page.getByRole('button',{name:'Archive selected',exact:true}).click();
+    const trash=width===390;
+    await page.getByRole('button',{name:trash?'Move selected to Trash':'Archive selected',exact:true}).click();
     const submitted=await page.evaluate(()=>window.__submissions.at(-1));
     assert.equal(submitted.options.action,'/app/requests/archive');
     assert.equal(submitted.body.operations.length,1);
     assert.equal(submitted.body.operations[0].management_revision,0);
-    assert.match(submitted.body.operations[0].operation_id,
-      /^jill:work:archive:remove:/);
+    const action=trash?'trash':'remove';
+    assert.equal(submitted.body.operations[0].action,action);
+    assert.ok(submitted.body.operations[0].operation_id.startsWith('jill:work:archive:'+action+':'));
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-
       document.documentElement.clientWidth);
     assert.ok(overflow<=1,'Expected no horizontal page overflow');

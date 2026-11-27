@@ -44,7 +44,9 @@ export async function loader(args:LoaderFunctionArgs) {
           loadVerifiedMerchantInbox(args),loadUnifiedContactSource(args,false,true),
         ]);
         const model=await result.json() as {state:string;records:RequestRow[]};
-        const removedIds=model.state==="ready"?await readArchiveOverlay(args):null;
+        const removedIds=model.state==="ready"
+          ?await readArchiveOverlay(args,model.records.map(row=>row.submission_id),{includeTrash:true})
+          :null;
         if(model.state!=="ready"||removedIds===null)
           return {state:model.state==="ready"?"archive_unavailable":model.state,
             ...(contactSource?{contactSource,today:workPlanningDay()}:{})};

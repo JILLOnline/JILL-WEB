@@ -65,7 +65,9 @@ export async function loader(args:LoaderFunctionArgs){
   const model=await response.json() as Data;
   const conversationEnabled=model.state==="ready"&&
     args.context.cloudflare.env.JILL_WORK_CONVERSATION_ENABLED==="true";
-  const removedIds=model.state==="ready"?await readArchiveOverlay(args):null;
+  const removedIds=model.state==="ready"
+    ?await readArchiveOverlay(args,model.records.map(row=>row.submission_id))
+    :null;
   const detailSearchEnabled=model.state==="ready"&&workRequestDetailSearchEnabled(args.context.cloudflare.env);
   const now=Date.now();
   return Response.json({...model,contactSource,contactTicket,conversationEnabled,detailSearchEnabled,removedIds,now,today:workPlanningDay(new Date(now))},{
