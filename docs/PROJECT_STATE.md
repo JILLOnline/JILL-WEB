@@ -113,6 +113,11 @@ features only attributes each state to the explicitly named scope.
 
 ## Environment and release registry
 
+The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
+records the source-recovery search, migration checksums and rollback sequence.
+The version-67 deployment checkout or a reproducible upload manifest is
+still required to certify the combined artifact.
+
 | Target | Artifact or version | Evidence | Rollback and remaining gate |
 | --- | --- | --- | --- |
 | WORK Shopify Account app | `JILL HQ — WORK` on `jill-work.myshopify.com`, app ID `433779736577`. Reported installed `jill-hq-work-9`, version `1201397760001`. | [Historical October receipt](evidence/work-app-scope-release-2026-10-19.json) independently verified active `1172776681473` at that time. Current app/version pairing and source identity are unverified. | Link the existing app locally, verify active version and WORK installation, and capture current rollback artifact before preview. Historical artifact IDs are retained evidence. |
