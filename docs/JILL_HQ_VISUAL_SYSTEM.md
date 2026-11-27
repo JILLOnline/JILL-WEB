@@ -234,3 +234,25 @@ DEPLOYED yet; `d301efb4-b015-40d4-87ad-159a9fff82eb` remains ordinary traffic.
 All old release receipts remain spent. Flags, secrets, app URLs, canonical data,
 wallet and LIVE stay unchanged. Incident/WORK acceptance remains open pending
 actual authenticated navigation/new-tab proof after a reviewed repair release.
+
+## 2026-11-27 Requests editor interaction review
+
+Isolated Chromium mounted the actual Requests route and its CSS with local
+fixture loaders at 1440px and 390px. Both message and status editors were
+checked. The committed HQ baseline retained the full-width row portal
+and `aria-controls`; the preserved local route edit put both editors
+inside the action cell and omitted `aria-controls`. Neither input moved
+keyboard focus into the editor or dismissed it on Escape.
+
+The review branch retains the committed route's portal binding. The existing
+quick-action component focuses the first enabled editor field, with the
+panel as the fallback, and Escape closes the editor and returns focus to
+the action that opened it. The browser test passed all four cases,
+including the independent order-details disclosure staying closed.
+The inbox UI and PR #205 row disclosure contracts, App Home type check and
+local build passed. All browser data and I/O were synthetic. Authenticated
+Shopify Admin appearance and operation acceptance remain separate WORK gates.
+
+Run `node scripts/test-work-hq-requests-editor-browser.mjs` with App Home
+dependencies and Playwright Chromium available. Existing installations can
+be supplied through `JILL_PLAYWRIGHT_MODULE` and `JILL_CHROMIUM_EXECUTABLE`.

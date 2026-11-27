@@ -29,6 +29,9 @@ export function WorkRequestQuickActions({
   const lastRefresh=useRef<string|null>(null);
   const notifiedMessage=useRef<string|null>(null);
   const quickMenu=useRef<HTMLDetailsElement|null>(null);
+  const messageTrigger=useRef<HTMLButtonElement|null>(null);
+  const statusTrigger=useRef<HTMLButtonElement|null>(null);
+  const editorPanel=useRef<HTMLElement|null>(null);
   const [status,setStatus]=useState(record.customer_status);
   const [stage,setStage]=useState(record.internal_status);
   const [publicNote,setPublicNote]=useState("");
@@ -107,6 +110,12 @@ export function WorkRequestQuickActions({
     if(quickMenu.current)quickMenu.current.open=false;
   };
   const editorVisible=panel!==null||fetcher.data!==undefined||awaitingRefresh;
+  useEffect(()=>{
+    const editor=editorPanel.current;
+    if(!panel||!editor)return;
+    const field=editor.querySelector<HTMLElement>("select:not(:disabled), textarea:not(:disabled)");
+    (field??editor).focus();
+  },[panel,editorHost]);
   const editor=<>
     {!enabled&&<p className="jill-actions__hint">
       Status updates and customer messages are prepared, but the verified
@@ -198,12 +207,12 @@ export function WorkRequestQuickActions({
       ? null
       : direct
       ? <div className="jill-actions__direct-buttons" aria-label="Direct request actions">
-          <button type="button" className="jill-actions__direct-message"
+          <button ref={messageTrigger} type="button" className="jill-actions__direct-message"
             onClick={()=>openPanel("message")} aria-expanded={panel==="message"}
             aria-controls={editorHost?.id}>
             Message customer
           </button>
-          <button type="button" className="jill-actions__direct-status"
+          <button ref={statusTrigger} type="button" className="jill-actions__direct-status"
             onClick={()=>openPanel("status")} aria-expanded={panel==="status"}
             aria-controls={editorHost?.id}>
             Update status
@@ -248,7 +257,15 @@ export function WorkRequestQuickActions({
     {direct&&editorHost?null:editor}
   </section>
   {direct&&editorHost&&editorVisible?createPortal(
-    <section className="jill-actions jill-inbox__editor-panel" aria-label="Request action editor">
+    <section ref={editorPanel} tabIndex={-1}
+      className="jill-actions jill-inbox__editor-panel" aria-label="Request action editor"
+      onKeyDown={event=>{
+        if(event.key!=="Escape"||event.nativeEvent.isComposing||!panel)return;
+        event.preventDefault();
+        event.stopPropagation();
+        setPanel(null);
+        (panel==="message"?messageTrigger.current:statusTrigger.current)?.focus();
+      }}>
       {editor}
     </section>,editorHost):null}
   </>;

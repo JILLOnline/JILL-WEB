@@ -1,0 +1,85 @@
+// Mount the real Requests route and CSS in isolated Chromium with fixture loaders.
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const root=fileURLToPath(new URL('../',import.meta.url));
+const app=resolve(root,'services/jill-order-desk/app-home');
+const require=createRequire(resolve(app,'package.json'));
+const {build}=require('esbuild');
+const {chromium}=createRequire(import.meta.url)(process.env.JILL_PLAYWRIGHT_MODULE||'playwright');
+const router=`
+import React from 'react';
+const id='jill:fixture:requests-editor';
+const model={state:'ready',requestsConnected:true,readOnly:false,controlsEnabled:true,
+  verifiedRole:'owner',records:[{submission_id:id,revision:1,customer_status:'received',
+  internal_status:'new',submitted_at:'2026-11-18T14:53:00Z',updated_at:'2026-11-18T14:53:00Z',
+  date_needed:'2026-12-03',fulfillment:'pickup',item_count:1}]};
+const fetcher={state:'idle',data:undefined,load(){},submit(){throw Error('Writes forbidden in fixture');}};
+export const Link=({to,children,...props})=>React.createElement('a',{href:to,...props},children);
+export const useRouteLoaderData=()=>model;
+export const useFetcher=()=>fetcher;
+export const useRevalidator=()=>({state:'idle',revalidate(){throw Error('Unexpected refresh');}});
+`;
+const {outputFiles}=await build({
+  stdin:{contents:`import React from 'react';
+    import {createRoot} from 'react-dom/client';
+    import './app/styles/hq-theme.css';
+    import Requests from './app/routes/app.requests.tsx';
+    createRoot(document.querySelector('#root')).render(React.createElement(Requests));`,
+    resolveDir:app,loader:'tsx'},
+  bundle:true,write:false,outfile:'requests.js',jsx:'automatic',logLevel:'silent',
+  plugins:[{name:'fixture-router',setup(plugin){
+    plugin.onResolve({filter:/^react-router$/},()=>({path:'router',namespace:'fixture'}));
+    plugin.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:router,resolveDir:app}));
+  }}],
+});
+const browser=await chromium.launch({executablePath:process.env.JILL_CHROMIUM_EXECUTABLE});
+try{
+  for(const width of [1440,390]){
+    const page=await browser.newPage({viewport:{width,height:900},hasTouch:width<600});
+    page.setDefaultTimeout(5000);
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    await page.route('**/*',request=>request.abort());
+    await page.setContent('<meta name="viewport" content="width=device-width, initial-scale=1"><div id="root" class="jill-workspace"></div>');
+    await page.addStyleTag({content:outputFiles.find(file=>file.path.endsWith('.css')).text});
+    await page.addScriptTag({content:outputFiles.find(file=>file.path.endsWith('.js')).text});
+    for(const [action,field] of [['Message customer','Message to customer'],['Update status',null]]){
+      const trigger=page.getByRole('button',{name:action,exact:true});
+      const editorField=field?page.getByLabel(field,{exact:true}):
+        page.locator('.jill-actions__body--status select').first();
+      await trigger.focus();
+      await page.keyboard.press('Enter');
+      await editorField.waitFor({state:'visible'});
+      const placement=await editorField.evaluate(element=>{
+        const slot=element.closest('.jill-inbox__editor-slot');
+        if(!slot)return {id:null,aligned:false};
+        const rowElement=slot.parentElement;
+        const row=rowElement.getBoundingClientRect();
+        const padding=getComputedStyle(rowElement);
+        const controls=rowElement.querySelector('.jill-actions__direct-buttons').getBoundingClientRect();
+        const editor=slot.getBoundingClientRect();
+        return {id:slot.id,aligned:
+          Math.abs(row.left+parseFloat(padding.paddingLeft)-editor.left)<2&&
+          Math.abs(row.right-parseFloat(padding.paddingRight)-editor.right)<2&&
+          editor.top>=controls.bottom};
+      });
+      const controlled=await trigger.getAttribute('aria-controls');
+      const initialFocus=await editorField.evaluate(element=>element===document.activeElement);
+      await page.keyboard.press('Escape');
+      const dismissed=await editorField.count()===0;
+      const returned=await trigger.evaluate(element=>element===document.activeElement);
+      const expanded=await trigger.getAttribute('aria-expanded');
+      console.log(JSON.stringify({width,action,placement,controlled,initialFocus,dismissed,returned,expanded}));
+      assert.ok(placement.aligned&&controlled===placement.id,'Expected the full-width controlled row portal');
+      assert.ok(initialFocus&&dismissed&&returned&&expanded==='false','Expected keyboard entry, Escape dismissal and focus restoration');
+      assert.equal(await page.locator('.jill-inbox__order-details:not([hidden])').count(),0);
+    }
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+}finally{
+  await browser.close();
+}
