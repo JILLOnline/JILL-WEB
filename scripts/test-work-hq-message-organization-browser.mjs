@@ -33,7 +33,7 @@ const {outputFiles}=await build({
   plugins:[{name:'fixture-router',setup(plugin){
     plugin.onResolve({filter:/^react-router$/},()=>({path:'router',namespace:'fixture'}));
     plugin.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:router,resolveDir:app}));
-    plugin.onResolve({filter:/shopify\.server|requests-source\.server|work-request-archive-store|work-google-merchant-read|work-contact-source\.server|app\.requests\.(archive|search)/},
+    plugin.onResolve({filter:/shopify\.server|requests-source\.server|work-request-archive-store|work-request-archive\.server|work-google-merchant-read|work-contact-source\.server|app\.requests\.search/},
       ()=>({path:'server',namespace:'server-fixture'}));
     plugin.onLoad({filter:/.*/,namespace:'server-fixture'},()=>({
       contents:`export const workShopify=()=>{};

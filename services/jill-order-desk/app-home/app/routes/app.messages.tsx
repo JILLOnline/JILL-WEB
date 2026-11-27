@@ -9,7 +9,7 @@ import {handleWorkArchiveWrite,readWorkRequestManagementState}
   from "../../../work-request-archive-store.mjs";
 import {readWorkGoogleQaMerchantList} from "../../../work-google-merchant-read.mjs";
 import {loadVerifiedMerchantInbox} from "./app.requests-source.server";
-import {readArchiveOverlay} from "./app.requests.archive";
+import {readArchiveOverlay} from "../work-request-archive.server";
 import {workRequestDetailSearchEnabled} from "./app.requests.search";
 import {
   INBOX_FILTERS,customerStatusLabel,dateLabel,internalStatusLabel,relativeRequestActivity,
