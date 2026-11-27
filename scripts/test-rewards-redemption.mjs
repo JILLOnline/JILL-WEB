@@ -782,7 +782,11 @@ console.log('JILL WORK canonical backend packaging and isolation passed.');
     JILL_REWARD_SPEND_CENTS_PER_POINT:1000,
     JILL_REWARDS_ENGINE_VERSION:'13',
   };
-  const reconcile=vm.runInNewContext(fn+'\nreconcileRewardsOrder_',context);
+  const adjustmentStart=source.indexOf('function rewardManualEntries_(');
+  const adjustmentEnd=source.indexOf('function applyWorkRewardAdjustment_(',adjustmentStart);
+  assert.ok(adjustmentStart>=0&&adjustmentEnd>adjustmentStart);
+  const reconcile=vm.runInNewContext(fn+source.slice(adjustmentStart,adjustmentEnd)+
+    '\nreconcileRewardsOrder_',context);
   const result=reconcile(order.id,false);
   assert.equal(result.eligible_cents,2500);
   assert.equal(result.delta_cents,-1250);
@@ -792,4 +796,12 @@ console.log('JILL WORK canonical backend packaging and isolation passed.');
   assert.equal(recorded[3],2);
   assert.equal(recorded[5],2);
   assert.equal(recorded[6],2500);
+  order.customer.manualAdjustments={value:JSON.stringify([{
+    operation_id:'jill:work:reward:11111111-2222-4333-8444-555555555555',delta:8,
+  }])};
+  const adjusted=reconcile(order.id,false);
+  assert.equal(adjusted.points_earned,2);
+  assert.equal(adjusted.points_balance,10);
+  assert.equal(recorded[3],2);
+  assert.equal(recorded[5],10);
 }
