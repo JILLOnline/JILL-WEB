@@ -37,15 +37,19 @@ wallet endpoint, the adjustment secret binding, and both Rewards gates
 set to false. Version 70 remains at 100% in deployment
 `1ba2e94e-5562-41e5-9843-bfdc9a5d9d63`.
 
-Owner clasp sign-in succeeded. Google authenticated readback pins the
-existing WORK Apps Script deployment to numeric version 6. Version 6
-contains the WORK runtime, WORK storefront URL, `jill_rewards` namespace
-and watchdog source `39a8085b`. The editor HEAD matched version 6. The
-candidate promotions file and manifest matched version 6. The remaining
-private Google step is to confirm the configured WORK shop, set the
-adjustment gate false, and pair the shared secret in Script Properties.
-Keep the version-6 rollback and finish the existing deployment update
-after that confirmation.
+Owner clasp sign-in succeeded and the Owner confirmed the WORK Script
+Properties with adjustment execution disabled. The existing deployment
+now serves numeric version 7 from `6a5b50a5`. Authenticated readback
+confirmed version 6 remains available for rollback. The v7 engine matched
+the pinned artifact and the promotions file and manifest matched v6.
+The public watchdog returned v13 and `6a5b50a5`, with infrastructure,
+sweep and promotions healthy.
+
+Next approval is an inactive journal-enabled successor to version 72,
+changing only `JILL_WORK_HQ_REWARD_JOURNAL_ENABLED` to `true`. Keep
+`JILL_WORK_HQ_REWARD_APPLY_ENABLED` and Apps Script execution disabled.
+Retain version 70 at 100% and verify the new version's exact binding and
+runtime diff before requesting traffic activation.
 
 ## Database procedure used
 

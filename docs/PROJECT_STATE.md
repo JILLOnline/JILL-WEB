@@ -155,8 +155,10 @@ passed. WORK still serves version 70. Approved D1 proposal 0017 is ledger
 entry 13. Verified inactive version 72 `5b677b3a-0e6e-407c-b2df-0df3f3478d01`
 preserves the 30 version-70 bindings, adds the wallet secret binding and
 endpoint, and keeps both Rewards gates off. Owner Google sign-in succeeded.
-Existing WORK Apps Script deployment and editor source match numeric v6.
-Private Script Properties pairing and the candidate deployment update remain.
+Existing WORK Apps Script deployment now serves numeric v7 from
+`6a5b50a5`, with v6 retained for rollback and execution disabled. Watchdog
+verified v13 and healthy infrastructure, sweep and promotions. Next gate
+is approval for an inactive journal-enabled HQ successor.
 
 [Campaign and Customer 360 development](https://github.com/JILLOnline/JILL-WEB/commit/7a191fad8ac7c16b97f21ec80427132e56e971d1)
 adds four configurable event templates, canonical wallet apply/retry,
