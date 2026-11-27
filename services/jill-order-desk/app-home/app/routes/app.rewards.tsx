@@ -1,3 +1,4 @@
+import {loadDirectory} from "../rewards-directory.server";
 import {workRewardCampaignEnabled} from "../../../work-reward-campaigns.mjs";
 import {readBoundedCommand} from "../rewards-command.server";
 import {useEffect,useRef,useState} from "react";
@@ -44,33 +45,6 @@ async function loadShopifyMembers(admin:WorkAdmin["admin"],ids:string[]){
     return node?.id===id?[[id,{title:typeof node.displayName==="string"?node.displayName:id,
       balance:parseWorkShopifyPointsBalance(node.pointsBalance)}] as const]:[];
   }));
-}
-async function loadDirectory(admin:WorkAdmin["admin"],params:URLSearchParams):Promise<Directory>{
-  const query=(params.get("q")??"").trim();
-  const cursor=params.get("after");
-  if(query.length>120||!/^[\p{L}\p{M}\p{N} @._'+-]*$/u.test(query)||cursor&&cursor.length>1024)
-    throw Error("invalid_search");
-  const search=query?query.split(/\s+/).map(term=>'"'+term+'"').join(" AND "):null;
-  const response=await admin.graphql(
-    `query WorkRewardDirectory($query: String, $after: String) {
-      customers(first: 25, after: $after, query: $query) {
-        nodes { id displayName pointsBalance: metafield(namespace: "jill_rewards", key: "points_balance") { type value } }
-        pageInfo { hasNextPage endCursor }
-      }
-    }`,{variables:{query:search,after:cursor}},
-  );
-  if(!response.ok)throw Error("member_source_unavailable");
-  const payload=await response.json() as {errors?:unknown[];data?:{customers?:{
-    nodes:{id:string;displayName:string;pointsBalance?:{type:string;value:string}}[];
-    pageInfo:{hasNextPage:boolean;endCursor:string|null};
-  }}};
-  const page=payload.data?.customers;
-  if(payload.errors?.length||!Array.isArray(page?.nodes)||!page.pageInfo)
-    throw Error("member_response_unverified");
-  const members=page.nodes.filter(node=>memberPattern.test(node.id)).map(node=>({
-    id:node.id,displayName:node.displayName,balance:parseWorkShopifyPointsBalance(node.pointsBalance),
-  }));
-  return {members,next:page.pageInfo.hasNextPage?page.pageInfo.endCursor:null,query,cursor};
 }
 export async function loader({request,context}:LoaderFunctionArgs){
   const env=context.cloudflare.env;

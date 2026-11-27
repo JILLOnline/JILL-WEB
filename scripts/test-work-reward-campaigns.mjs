@@ -2,11 +2,14 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {
-  listWorkRewardCampaigns,normalizeWorkRewardCampaign,previewWorkRewardCampaign,saveWorkRewardCampaign,
+  distributeWorkRewardCampaign,readWorkRewardCampaignDistributions,listWorkRewardCampaigns,normalizeWorkRewardCampaign,previewWorkRewardCampaign,saveWorkRewardCampaign,
 } from '../services/jill-order-desk/work-reward-campaigns.mjs';
 
 const sqlite=new DatabaseSync(':memory:');
-sqlite.exec(readFileSync(new URL('../services/jill-order-desk/reward-proposals/0020_work_reward_campaign_drafts.sql',import.meta.url),'utf8'));
+for(const file of ['0017_work_reward_adjustment_journal.sql','0020_work_reward_campaign_drafts.sql',
+  '0021_work_reward_campaign_distribution.sql']){
+  sqlite.exec(readFileSync(new URL('../services/jill-order-desk/reward-proposals/'+file,import.meta.url),'utf8'));
+}
 let loseAck=false;
 const db={prepare(sql){
   return {bind(...args){
@@ -20,7 +23,7 @@ const db={prepare(sql){
 const owner={db,authorize:async()=>({allowed:true,role:'owner',staffId:'42'}),now:()=>1795798800000};
 const staff={...owner,authorize:async()=>({allowed:true,role:'staff',staffId:'21'})};
 const definition={name:'November bonus',starts_at:'2026-11-27T00:00:00.000Z',ends_at:'2026-11-29T00:00:00.000Z',
-  points_per_member:7,points_budget:50,member_limit:12,required_tag:'Early Access'};
+  points_per_member:7,points_budget:50,member_limit:12,required_tag:'Early Access',state:'scheduled'};
 assert.deepEqual(normalizeWorkRewardCampaign(definition),definition);
 assert.equal(normalizeWorkRewardCampaign({...definition,starts_at:'2026-11-31T00:00:00.000Z'}),null);
 assert.equal(normalizeWorkRewardCampaign({...definition,points_budget:6}),null);
@@ -48,4 +51,29 @@ assert.equal(listed.code,'ready');
 assert.deepEqual(new Map(listed.campaigns.map(row=>[row.revision,row.definition.name])),
   new Map([[2,'Updated campaign'],[1,'Campaign copy']]));
 assert.throws(()=>sqlite.exec('DELETE FROM jill_work_reward_campaign_revisions'),/immutable/);
-console.log('PASS campaign drafts: identity, immutable revisions, stale writes, lost response, duplication, scheduling and budget preview.');
+const active={...command,campaign_id:crypto.randomUUID(),operation_id:crypto.randomUUID(),
+  definition:{...definition,points_budget:8,member_limit:5}};
+assert.equal((await save(active)).code,'saved');
+const claim={campaign_id:active.campaign_id,member_id:'gid://shopify/Customer/123',operation_id:crypto.randomUUID(),
+  expected_revision:1};
+const distribute=(input,options={})=>distributeWorkRewardCampaign({...owner,input,
+  loadMemberTags:async()=>['Early Access'],...options});
+assert.equal((await distribute(claim,{loadMemberTags:async()=>['other']})).code,'member_ineligible');
+loseAck=true;
+assert.equal((await distribute(claim)).code,'unconfirmed');
+assert.equal((await distribute({...claim,operation_id:crypto.randomUUID()})).code,'already_participating');
+assert.equal((await distribute({...claim,operation_id:crypto.randomUUID(),
+  member_id:'gid://shopify/Customer/124'})).code,'campaign_changed_or_limit_reached');
+assert.deepEqual(sqlite.prepare('SELECT member_id,revision,delta FROM jill_work_reward_adjustments').all().map(row=>({...row})),
+  [{member_id:claim.member_id,revision:1,delta:7}]);
+const pause={...active,operation_id:crypto.randomUUID(),expected_revision:1,
+  definition:{...active.definition,state:'paused'}};
+assert.equal((await save(pause)).code,'saved');
+assert.equal((await distribute(claim,{loadMemberTags:async()=>{throw Error('source offline');}})).code,'already_queued');
+assert.equal((await distribute({...claim,expected_revision:2,operation_id:crypto.randomUUID()})).code,'campaign_unavailable');
+const report=await readWorkRewardCampaignDistributions(owner);
+assert.equal(report.code,'ready');
+assert.equal(report.totals[0].queued,1);
+assert.equal(report.totals[0].applied,0);
+assert.equal(report.totals[0].points,7);
+console.log('PASS campaign drafts: identity, immutable revisions, stale writes, lost response, duplication, scheduling, distribution limits, canonical journaling and pause recovery.');
