@@ -1,6 +1,44 @@
-# JILL-WEB Contributor Boot Contract
+# JILL-WEB universal contributor contract
 
-This file is intentionally short. It tells humans and AI agents what must be read before changing Theme Core or JILL backend functionality.
+This is the entry point for people and engineering agents working on JILL-WEB.
+
+## Start every assignment here
+
+1. Inspect the repository, origin, branch, HEAD, status, and worktrees with
+   `git remote -v`, `git status --short --branch`, `git rev-parse HEAD`, and
+   `git worktree list`. Identify dirty, untracked, and unpublished work before
+   changing refs or files. Preserve it and use an isolated checkout when needed.
+2. Fetch the relevant remote refs without switching the active checkout. Read
+   the [current project state](docs/PROJECT_STATE.md) on the
+   [canonical GitHub continuity branch](https://github.com/JILLOnline/JILL-WEB/blob/jill/work-engineering-continuity-review/docs/PROJECT_STATE.md).
+   Use the branch version when a feature checkout lacks the file or has an older
+   copy. During review, update the existing continuity branch.
+3. Read the active milestone, its next executable task, and its evidence.
+   Follow explicit assignment changes from the Owner. Historical plans, issue
+   snapshots, and prior agent reports are context. Verify current source refs
+   and runtime receipts independently.
+4. Read the applicable ownership, feature and release rules before editing.
+   Inspect the existing implementation and test entry points. Reuse proven work
+   and run the tests relevant to the change and its integration risk.
+
+## Checkpoint and handoff
+
+1. Run applicable repository, domain, contract, failure, platform, and visual or
+   accessibility checks. Record the commands actually run and their results.
+   Review the scoped diff and keep unrelated files out of the commit.
+2. Make a clean commit on a named development or review branch. Before an
+   authorized non-force push, check the exact candidate's workflow triggers,
+   branch filters and downstream deployment paths. Verify the advertised remote
+   SHA after pushing. A source push carries no merge or runtime authorization.
+3. Update [project state](docs/PROJECT_STATE.md) on its canonical branch in a
+   durable commit. Record affected files, source branch and local/remote SHAs,
+   evidence, failures, release status and gates, and the exact next action.
+   Keep immutable details in existing test reports or receipts and link them.
+4. If a push is blocked, record the branch and SHA as local-only, why it is
+   blocked, and the approved recoverable location. Use a persistent workspace
+   or an approved durable Git bundle/artifact. Verify recovery before leaving
+   a disposable checkout. Never assume another agent has this machine, session,
+   credentials or files. Exclude credentials and customer data from handoffs.
 
 ## Required read order
 
@@ -74,6 +112,6 @@ If ownership is unclear, define/update `DOMAIN_OWNERSHIP.md` before implementati
 
 A task is not complete until:
 
-`implementation → housekeeping → repository/domain guards → applicable platform validation → contract/failure tests → visual/accessibility/Theme Editor certification when relevant → clean commit`
+`implementation → housekeeping → repository/domain guards → applicable platform validation → contract/failure tests → visual/accessibility/Theme Editor certification when relevant → clean commit → verified checkpoint and durable handoff`
 
 Do not work ahead into unrelated domains.

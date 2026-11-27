@@ -12,7 +12,7 @@ The current live Dawn-derived JILL storefront is a production/reference implemen
 
 ## Start here
 
-Before changing Theme Core or backend functionality, read `AGENTS.md`.
+Read the [universal contributor contract](AGENTS.md) and [current project state](docs/PROJECT_STATE.md) before starting engineering work.
 
 The canonical product-system documents live in `docs/`:
 
