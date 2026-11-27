@@ -94,14 +94,29 @@ try{
     assert.equal(await page.locator('.jill-inbox__order-details:not([hidden])').count(),0);
     await page.evaluate(()=>{window.confirm=()=>true;});
     const trash=width===390;
-    const move=width===768;
+    if(width===768){
+      const editor=page.getByRole('group',{name:'Bulk edit requests'});
+      await editor.getByLabel('Internal stage').selectOption('needs_quote');
+      await editor.getByRole('button',{name:'Update 1 selected'}).click();
+      const submitted=await page.evaluate(()=>window.__submissions.at(-1));
+      assert.equal(submitted.options.action,'/app/requests/command');
+      const [edit]=submitted.body;
+      assert.equal(edit.internal_status,'needs_quote');
+      assert.equal(edit.customer_status,edit.current_status);
+      assert.equal(edit.expected_revision,'2');
+      assert.equal(await messageField.inputValue(),'Unsaved fixture draft');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+      assert.deepEqual(errors,[]);
+      await page.close();
+      continue;
+    }
     await page.getByRole('button',{name:trash?'Move selected to Trash':
-      move?'Move 1 to Follow up':'Archive selected',exact:true}).click();
+      'Archive selected',exact:true}).click();
     const submitted=await page.evaluate(()=>window.__submissions.at(-1));
     assert.equal(submitted.options.action,'/app/requests/archive');
     assert.equal(submitted.body.operations.length,1);
     assert.equal(submitted.body.operations[0].management_revision,0);
-    const action=trash?'trash':move?'move_follow_up':'remove';
+    const action=trash?'trash':'remove';
     assert.equal(submitted.body.operations[0].action,action);
     assert.ok(submitted.body.operations[0].operation_id.startsWith('jill:work:archive:'+action+':'));
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-

@@ -14,6 +14,7 @@ import "../visuals/styles/shared/inbox.css";
 import "../visuals/styles/shared/request-detail.css";
 import {WorkOrderDetailsContent} from "../components/WorkOriginalRequestDetails";
 import {WorkRequestQuickActions} from "../components/WorkRequestQuickActions";
+import {WorkRequestBulkEdit} from "../components/WorkRequestBulkEdit";
 import {contactClaimLabel,contactReasonLabel,contactStatusLabel,contactTicketPath,
   CONTACT_REQUEST_STATUSES,matchesContactSearch,matchesContactWorkFilter,WORK_REQUEST_TYPES,type ContactRow,type ContactSource} from "../work-contact-navigation";
 import {JillChevronDown} from "../components/JillChevronDown";
@@ -582,6 +583,10 @@ export default function WorkMerchantInbox() {
                         onClick={clearSelection}>Clear selection</button>
                     </>:null}
                   </div>:null}
+                  {data.controlsEnabled===true&&archiveReady&&<WorkRequestBulkEdit
+                    rows={view==="trash"?[]:selectedRecords}
+                    disabled={managementFetch.state!=="idle"||pendingOperations.length>0}
+                    onSaved={ids=>setSelectedIds(previous=>new Set([...previous].filter(id=>!ids.includes(id))))}/>}
                   {managementMessage?<p className="jill-inbox__management-result"
                     role={managementFetch.data?.ok?"status":"alert"} aria-live="polite">
                     {managementMessage}

@@ -122,6 +122,29 @@ out=await invoke({request:new Request(request.url,{
   body:new URLSearchParams([...Object.entries(command),['kind','status']]),
 })});assert.equal(out.status,400);
 
+const firstStatus={...command,kind:'status',operation_id:'jill:hq:status:11111111-aaaa-4bbb-8ccc-123456789012',
+  customer_status:'reviewing',public_note:''};
+const secondStatus={...firstStatus,submission_id:'jill:fixture:bulk-second',
+  operation_id:'jill:hq:status:22222222-aaaa-4bbb-8ccc-123456789012'};
+const bulkRequest=entries=>new Request(request.url,{method:'POST',
+  headers:{origin:'https://work.example','content-type':'application/json'},
+  body:JSON.stringify(entries)});
+let dispatches=0;
+out=await invoke({request:bulkRequest([firstStatus,secondStatus]),backendFetch:async()=>{
+  dispatches++;
+  return Response.json(dispatches===1?{...response,submission_id:firstStatus.submission_id,
+    operation_id:firstStatus.operation_id,customer_status:firstStatus.customer_status,email_status:'not_requested'}:
+    {version:1,operation:'custom_order.merchant.command.result',ok:false,error:{code:'stale_revision'}});
+}});
+assert.equal(out.status,207);
+const bulkResult=await out.json();
+assert.equal(dispatches,2);
+assert.deepEqual(bulkResult.results.map(row=>[row.operation_id,row.ok,row.code]),
+  [[firstStatus.operation_id,true,'saved'],[secondStatus.operation_id,false,'stale_revision']]);
+out=await invoke({request:bulkRequest([firstStatus,command]),backendFetch:async()=>{dispatches++;}});
+assert.equal(out.status,400);
+assert.equal(dispatches,2);
+
 // Execute actual QA verifier (not a mirrored parser) against signed mock.
 const gs=readFileSync(
   'backend/google-apps-script/JILL_Custom_Order_Automation_REWARDS.gs','utf8');

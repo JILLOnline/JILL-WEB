@@ -76,11 +76,9 @@ export function signWorkMerchantCommand({command,shop=SHOP,staffId,
   ];
   return createHmac('sha256',secret).update(fields.join('\n'),'utf8').digest('hex');
 }
-async function readBody(request) {
-  if(request.headers.get('content-type')?.split(';')[0]?.toLowerCase()!==
-     'application/x-www-form-urlencoded')throw Error('invalid_content_type');
+async function readBoundedText(request,limit) {
   const declared=request.headers.get('content-length');
-  if(declared && (!/^[0-9]{1,5}$/.test(declared)||Number(declared)>4096))
+  if(declared && (!/^[0-9]{1,5}$/.test(declared)||Number(declared)>limit))
     throw Error('oversized');
   if(!request.body)throw Error('invalid_command');
   let size=0;const chunks=[];
@@ -90,19 +88,34 @@ async function readBody(request) {
       const {done,value}=await reader.read();
       if(done)break;
       size+=value.byteLength;
-      if(size>4096)throw Error('oversized');
+      if(size>limit)throw Error('oversized');
       chunks.push(value);
     }
   } finally {await reader.cancel().catch(()=>{});}
   const bytes=new Uint8Array(size);let n=0;
   for(const part of chunks){bytes.set(part,n);n+=part.byteLength;}
-  const fields=new URLSearchParams(new TextDecoder().decode(bytes));
+  return new TextDecoder().decode(bytes);
+}
+async function readBody(request) {
+  if(request.headers.get('content-type')?.split(';')[0]?.toLowerCase()!==
+     'application/x-www-form-urlencoded')throw Error('invalid_content_type');
+  const fields=new URLSearchParams(await readBoundedText(request,4096));
   const data={};
   for(const [key,value] of fields) {
     if(Object.hasOwn(data,key))throw Error('duplicate_field');
     data[key]=value;
   }
   return validateWorkMerchantCommand(data);
+}
+async function readStatusBatch(request){
+  const entries=JSON.parse(await readBoundedText(request,20000));
+  if(!Array.isArray(entries)||!entries.length||entries.length>5)throw Error('invalid_batch');
+  const commands=entries.map(validateWorkMerchantCommand);
+  if(commands.some(command=>command.kind!=='status')||
+     new Set(commands.map(command=>command.submission_id)).size!==commands.length||
+     new Set(commands.map(command=>command.operation_id)).size!==commands.length)
+    throw Error('invalid_batch');
+  return commands;
 }
 
 export async function submitWorkMerchantCommand({command,staffId,secret,
@@ -168,12 +181,31 @@ export async function handleWorkMerchantCommand({request,authenticate,db,
     return writeResult(503,'writes_not_connected');
   if(request.headers.get('origin')!==new URL(request.url).origin)
     return writeResult(403,'invalid_origin');
-  let command;
-  try{command=await readBody(request);}
+  const bulk=request.headers.get('content-type')?.split(';')[0]?.toLowerCase()==='application/json';
+  let commands;
+  try{commands=bulk?await readStatusBatch(request):[await readBody(request)];}
   catch{return writeResult(400,'invalid_command');}
+  if(!bulk)return executeMerchantCommand({command:commands[0],staffId:access.staffId,
+    db,secret,backendFetch,now,fastIndexEnabled});
+  const results=[];
+  for(const command of commands){
+    const identity={submission_id:command.submission_id,operation_id:command.operation_id};
+    let currentAccess;
+    try{currentAccess=await readWorkMerchantPermission({db,session,action:'requests.write'});}
+    catch{results.push({...identity,ok:false,code:'commit_unconfirmed'});continue;}
+    if(currentAccess.allowed!==true||currentAccess.role!=='owner'||currentAccess.staffId!==access.staffId){
+      results.push({...identity,ok:false,code:'access_denied'});continue;
+    }
+    const result=await executeMerchantCommand({command,staffId:access.staffId,
+      db,secret,backendFetch,now,fastIndexEnabled});
+    results.push({...await result.json(),...identity});
+  }
+  return writeResult(results.every(result=>result.ok)?200:207,'bulk_status_results',{results});
+}
+async function executeMerchantCommand({command,staffId,db,secret,backendFetch,now,fastIndexEnabled}){
   try {
     const result=await submitWorkMerchantCommand({
-      command,staffId:access.staffId,secret,backendFetch,now,
+      command,staffId,secret,backendFetch,now,
     });
     if(!result.ok)return writeResult(result.code==='stale_revision'?409:422,result.code);
     invalidateWorkMerchantSourceCache();
