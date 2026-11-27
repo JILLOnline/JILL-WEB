@@ -152,18 +152,19 @@ pins the integrated HQ activity and member candidate, proposal 0017 and
 a wallet-only Apps Script bundle based on the running v13 watchdog source.
 Focused SQLite, signed transport fixtures and mounted Chromium at 390/1440
 passed. WORK still serves version 70. Approved D1 proposal 0017 is ledger
-entry 13. Inactive version 71 `d6f2298a-b114-465b-9fcc-4503e56881cb`
-preserves the 30 version-70 bindings and adds the endpoint and disabled
-Rewards gates. Shared-secret provisioning and Apps Script update await
-authenticated Owner Google access and readback of the rollback version.
+entry 13. Verified inactive version 72 `5b677b3a-0e6e-407c-b2df-0df3f3478d01`
+preserves the 30 version-70 bindings, adds the wallet secret binding and
+endpoint, and keeps both Rewards gates off. Owner Google sign-in succeeded.
+Existing WORK Apps Script deployment and editor source match numeric v6.
+Private Script Properties pairing and the candidate deployment update remain.
 
-[Campaign development candidate](https://github.com/JILLOnline/JILL-WEB/commit/da13f0a206f1abac8bc97409ad71ae92ce4dc0b2)
-adds scheduled/paused campaign revisions, Shopify audience lookup, manual
-journal queueing with atomic budget and participation limits, and applied
-receipt reporting. My JILL Rewards summarizes owned coupons and synchronized
-storewide offers. SQLite, focused account guards, Chromium at 390/1440, and
-the HQ build passed. Campaign distribution uses separate proposals 0020–0021
-and remains gated. Version 70 and inactive Rewards version 71 are unchanged.
+[Campaign and Customer 360 development](https://github.com/JILLOnline/JILL-WEB/commit/7a191fad8ac7c16b97f21ec80427132e56e971d1)
+adds four configurable event templates, canonical wallet apply/retry,
+queued/applied/failed/reversed reporting, and a customer profile with
+purchases, tags, issued coupons and Rewards context. SQLite, focused
+Chromium at 390/1440, typecheck and canary build passed. The event
+templates have preview rules. Trusted automatic event dispatch is still
+open. Campaign proposals 0020–0021 remain separate from WORK commissioning.
 
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.

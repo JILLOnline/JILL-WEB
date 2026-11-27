@@ -30,12 +30,22 @@ all four immutability triggers are present. Foreign-key check returned no
 violations, and both tables are empty. Pre-migration bookmark
 `00000175-00000000-00005130-2ef3d8a6789458a88f2d51187e7b5b7f`.
 
-Cloudflare version 71 `d6f2298a-b114-465b-9fcc-4503e56881cb` is inactive.
-Provider readback matched all 30 version-70 bindings, the runtime and
-handlers. Its three added bindings are the pinned wallet endpoint and
-both Rewards gates set to false. Version 70 remains at 100% in deployment
-`1ba2e94e-5562-41e5-9843-bfdc9a5d9d63`. Shared-secret provisioning and
-the Apps Script update await authenticated Owner project access.
+Cloudflare version 72 `5b677b3a-0e6e-407c-b2df-0df3f3478d01` is the
+verified inactive successor to version 71. Provider readback matched all 30
+version-70 bindings, runtime and handlers. Version 72 adds the pinned
+wallet endpoint, the adjustment secret binding, and both Rewards gates
+set to false. Version 70 remains at 100% in deployment
+`1ba2e94e-5562-41e5-9843-bfdc9a5d9d63`.
+
+Owner clasp sign-in succeeded. Google authenticated readback pins the
+existing WORK Apps Script deployment to numeric version 6. Version 6
+contains the WORK runtime, WORK storefront URL, `jill_rewards` namespace
+and watchdog source `39a8085b`. The editor HEAD matched version 6. The
+candidate promotions file and manifest matched version 6. The remaining
+private Google step is to confirm the configured WORK shop, set the
+adjustment gate false, and pair the shared secret in Script Properties.
+Keep the version-6 rollback and finish the existing deployment update
+after that confirmation.
 
 ## Database procedure used
 
