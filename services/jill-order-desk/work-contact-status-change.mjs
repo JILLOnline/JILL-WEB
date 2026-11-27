@@ -15,16 +15,21 @@ const NEXT=Object.freeze({
  waiting_customer:new Set(['reviewing','resolved']),
  resolved:new Set(['reviewing']),
 });
+/** @param {string} from @param {string} to */
+export function canChangeWorkContactStatus(from,to){
+ return STATUS.has(from)&&STATUS.has(to)&&NEXT[from].has(to);
+}
 const HEADERS={'cache-control':'private, no-store, max-age=0',
  'x-content-type-options':'nosniff'};
 const response=(status,code,extra={})=>Response.json({
  ok:status===200,code,kind:'contact',...extra,
 },{status,headers:HEADERS});
-async function parseBounded(request){
+async function parseBounded(request,bulk){
+ const limit=bulk?20000:768;
  const type=request.headers.get('content-type')||'';
  if(!/^application\/json(?:;|$)/i.test(type))throw Error('invalid');
  const size=request.headers.get('content-length');
- if(size!==null&&(!/^(0|[1-9][0-9]*)$/.test(size)||Number(size)>768))
+ if(size!==null&&(!/^(0|[1-9][0-9]*)$/.test(size)||Number(size)>limit))
   throw Error('invalid');
  const reader=request.body?.getReader();
  if(!reader)throw Error('invalid');
@@ -34,13 +39,21 @@ async function parseBounded(request){
    const {value,done}=await reader.read();
    if(done)break;
    count+=value.byteLength;
-   if(count>768)throw Error('invalid');
+   if(count>limit)throw Error('invalid');
    chunks.push(value);
   }
  }finally{reader.releaseLock();}
  const bytes=new Uint8Array(count);let i=0;
  for(const part of chunks){bytes.set(part,i);i+=part.byteLength;}
  const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+ if(!bulk)return [validate(data)];
+ if(!Array.isArray(data)||!data.length||data.length>50)throw Error('invalid');
+ const commands=data.map(validate);
+ for(const key of ['operation_id','ticket_id'])
+  if(new Set(commands.map(item=>item[key])).size!==commands.length)throw Error('invalid');
+ return commands;
+}
+function validate(data){
  if(!data||typeof data!=='object'||Array.isArray(data)||
    Object.keys(data).length!==5||!Object.hasOwn(data,'ticket_id')||
    !Object.hasOwn(data,'operation_id')||
@@ -50,19 +63,18 @@ async function parseBounded(request){
    !ID.test(data.ticket_id||'')||!OP.test(data.operation_id||'')||
    !Number.isSafeInteger(data.expected_revision)||
    data.expected_revision<1||data.expected_revision>=100||
-   !STATUS.has(data.expected_status)||!STATUS.has(data.next_status)||
-   !NEXT[data.expected_status].has(data.next_status))
+   !canChangeWorkContactStatus(data.expected_status,data.next_status))
   throw Error('invalid');
  return data;
 }
 /** @param {{
  * request?:Request,enabled?:boolean,authenticate?:{admin:(request:Request)=>Promise<any>},
- * authorize?:typeof readWorkMerchantPermission,db?:any,now?:()=>number
+ * authorize?:typeof readWorkMerchantPermission,db?:any,now?:()=>number,bulk?:boolean
  * }} [options]
  */
 export async function handleWorkContactStatusChange({
  request,enabled=false,authenticate,authorize=readWorkMerchantPermission,
- db,now=Date.now,
+ db,now=Date.now,bulk=false,
 }={}){
  // Explicit WORK flag: no session, body, DB, or clock access while OFF.
  if(enabled!==true)return response(503,'not_connected');
@@ -82,13 +94,36 @@ export async function handleWorkContactStatusChange({
  }catch{return response(403,'access_denied');}
  if(access?.allowed!==true||access.role!=='owner'||
     !STAFF.test(access.staffId||''))return response(403,'access_denied');
- let body;
- try{body=await parseBounded(request);}
+ let commands;
+ try{commands=await parseBounded(request,bulk);}
  catch{return response(400,'invalid_request');}
+ if(!bulk)return changeStatus({db,access,body:commands[0],now});
+ const results=[];
+ for(const body of commands){
+  const result=await changeStatus({db,access,body,now});
+  results.push({...await result.json(),operation_id:body.operation_id,ticket_id:body.ticket_id});
+ }
+ return response(results.every(result=>result.ok)?200:207,'bulk_status_results',{results});
+}
+
+async function changeStatus({db,access,body,now}){
  const time=now();
  if(!Number.isSafeInteger(time)||time<1600000000000)
   return response(503,'source_unavailable');
  try{
+  const existing=await db.prepare(
+   'SELECT revision,from_state,to_state,actor_staff_id FROM jill_work_contact_status_events '+
+   'WHERE shop=? AND ticket_id=? AND operation_id=? LIMIT 1'
+  ).bind(SHOP,body.ticket_id,body.operation_id).first();
+  if(existing){
+   if(existing.revision!==body.expected_revision+1||
+      existing.from_state!==body.expected_status||existing.to_state!==body.next_status||
+      existing.actor_staff_id!==access.staffId)
+    return response(409,'operation_conflict');
+   return response(200,'already_updated',{
+    ticket_id:body.ticket_id,revision:existing.revision,status:existing.to_state,
+   });
+  }
   // Compare-and-swap ensures no stale merchant tab overwrites a newer
   // contact decision; a database trigger writes the SAME revision to audit.
   const result=await db.prepare(
