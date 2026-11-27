@@ -114,6 +114,10 @@ features only attributes each state to the explicitly named scope.
 ## Environment and release registry
 
 Management source increments pending integration and signed WORK verification:
+the [consolidated HQ development candidate](https://github.com/JILLOnline/JILL-WEB/commit/6fd265b45052a0f77eebf8e6ef0859e585a84810)
+combines Requests Trash, Contact status edits and conversation Archive/Restore
+on the reconstructed baseline. Typecheck, scoped SQLite and mounted Messages
+checks passed. This source branch has separate migration and feature gates.
 [Requests Trash and Restore](https://github.com/JILLOnline/JILL-WEB/commit/42f97c13055dc66f10a5db51c41582b8b49a18c7)
 passed SQLite and mounted Requests checks and adds proposal migration 0012.
 The [reconstructed Trash branch](https://github.com/JILLOnline/JILL-WEB/commit/a2391f37dbf9547007e3e771e9f67c9c29721611)
@@ -134,9 +138,13 @@ passes the canary build, Wrangler dry run, SQLite and mounted Requests checks.
 It reproduces all ten recovered CSS paths and 25 of 55 referenced asset
 filenames. The server bundle differs. The local artifact manifest SHA-256 is
 `c4f8ecbc182c8b238a4ee8db336c36e8fbed92a6a7d2eb37efb034b181968e00`.
-Stage only with approval, verify all 25 original bindings and signed behavior,
-and preserve version 67 as rollback. Migration 0010 then 0011 and activation
-remain separately gated.
+Owner-approved inactive upload is verified as Cloudflare version 68
+`01502bf7-d92c-4fd5-964e-3a3f87f4b831`. Provider readback matched all 25
+binding entries (including four secret bindings), handlers and runtime
+settings. Archive gate absent. Deployment
+`aa6aacb9-1799-4909-b7eb-e46237b6069a` remains version 67 at 100% and
+version 66 at 0%. Migration 0010 then 0011 and activation remain separately
+gated. Signed Shopify verification remains pending.
 
 | Target | Artifact or version | Evidence | Rollback and remaining gate |
 | --- | --- | --- | --- |
