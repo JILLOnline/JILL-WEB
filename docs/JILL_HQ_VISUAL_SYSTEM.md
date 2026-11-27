@@ -1,6 +1,60 @@
 # JILL HQ shared visual theme
 
-Latest source edition: **compact visuals**, not deployed. Home's large banner is
+## Owner experience direction — 2026-11-27 UTC checkpoint
+
+**The app should feel like Shopify thought of it, but better.** This is the
+Owner's experience requirement for the ongoing HQ and My JILL work. It sets
+the acceptance bar for Requests and Messages management and the upcoming
+Rewards workspace. It is a design direction, not a claim that a new layout
+or capability has shipped.
+
+Use familiar Shopify structure and interactions so merchants can understand
+the screen on first use. Improve the connected JILL work: keep request,
+conversation, quote, customer and event context available; reduce repeated
+navigation; make selection scope and save results clear. Preserve the
+Owner-reviewed full-width Requests editor and the existing accepted My JILL
+Messaging behavior.
+
+| Experience | Acceptance direction |
+| --- | --- |
+| Native structure | Use the existing embedded Shopify app navigation, page headings and action hierarchy. Retain the six HQ areas. Do not create a second admin sidebar or top bar inside the app body. |
+| Lists and bulk work | Familiar resource lists, search/filter/sort, independent row checkboxes, an exact selected count and contextual actions. Single and bulk actions use the same names and rules. |
+| Connected detail | Keep relevant conversation, request, quote and booking links close to the task; returning to the list preserves location, filters and scroll. |
+| Editing | Clear labels, mixed values, validation and Save/Cancel behavior. Protect unsaved work. Keep the reviewed full-width editor, focus entry and Escape return rather than squeezing fields into action cells. |
+| Results and recovery | Show committed changes clearly, preserve uncertain operations for readback, and present actionable partial results. Receipt-backed Undo/Restore makes reversible work easy. |
+| Visual character | Calm hierarchy, readable density and consistent spacing. Use JILL's established accents deliberately while keeping content and actions legible within native Shopify chrome. |
+| Mobile and access | All core work remains usable at 390, 768 and 1440 px, with keyboard and screen-reader support, visible focus, touch targets and no clipped bulk-action menus. |
+| Product language | Say what the merchant can do and what happened. Explain a missing connection or unavailable action with a next step. Keep source hashes, feature flags and infrastructure diagnostics out of ordinary work screens. |
+| My JILL | Use the customer-account surface's supported components and preserve its established navigation/layout. Keep request/message/Rewards terminology and authoritative results consistent with HQ while showing only the customer's own information. |
+| Future Rewards | Reuse reviewed selection, editing, action preview and result patterns for members, offers and campaigns. Points operations still use their own permissions and ledger receipts. |
+
+The [request and message management contract](HQ_REQUEST_MESSAGE_MANAGEMENT_CONTRACT.md)
+defines the concrete selection and action behavior. “Better” should be
+demonstrated in task review: the Owner can identify the next action, complete
+routine work with fewer repeated steps, understand the exact selected scope,
+and recover from a conflict or uncertain save without guessing. Record the
+observed task path and outcome; an attractive screenshot alone is insufficient.
+
+Shopify's current [design guidelines](https://shopify.dev/docs/apps/design)
+recommend matching the host surface and using Polaris. Its
+[app structure guidance](https://shopify.dev/docs/apps/design/app-structure)
+assigns navigation and page actions to the embedded app structure, and its
+[page patterns](https://shopify.dev/docs/api/app-home/latest/patterns)
+include index, detail and settings compositions. These are design references,
+not evidence that the repository uses the newest library release. Inspect
+the installed component version and existing page owners before selecting
+components; any dependency migration remains a scoped source change.
+
+Current source/runtime identities are maintained in the
+[canonical project state](https://github.com/JILLOnline/JILL-WEB/blob/jill/work-engineering-continuity-review/docs/PROJECT_STATE.md).
+The source-only review at
+[20b67826](https://github.com/JILLOnline/JILL-WEB/commit/20b678269e6a77e000d5876f12cd6bf95bd362ed)
+is the Requests editor preservation baseline. This document's older release
+receipts below remain historical and do not establish today's installed version.
+
+## Historical compact-visual checkpoint
+
+At that checkpoint, the source edition was **compact visuals**, not deployed. Home's large banner is
 removed; common controls/spacing are tighter across every HQ surface. See
 `WORK_HQ_COMPACT_VISUAL_RELEASE_2026-10-19.md` for 48 local browser cases and the
 NEW isolated visual package that excludes unreleased functional work. All older
