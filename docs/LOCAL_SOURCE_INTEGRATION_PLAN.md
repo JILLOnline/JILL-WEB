@@ -226,3 +226,16 @@ One integrated LOCAL M6 pass: actual signed GS intake and seven-day claim bounda
 Guest expiry is no longer an open Owner decision. M6 is locally SOURCE INTEGRATED through this checkpoint, not all-lifecycle completion or authenticated WORK acceptance. Next established source dependency remains booking reschedule/cancel/resource-release audit, with separately scoped native event-service pricing. Route/schema/provider/financial commissioning and authenticated WORK acceptance stay HOLD; booking/provider/autopay/financial execution and Contact OFF. 0003 unchanged/HOLD. Calendar remains confirmed-only; Rewards v13 protected and Levels deferred. No merging, pushing, deploying, publishing or LIVE/KEEP work occurred.
 
 Seven-day/integrated M6 source pin: `a41585cb30905641009f517a5aa07b3a5d33bd03`, tree `d930d74fe03f84f8166dc3134a0d35464ab4a88f`, exact parent `04f55c30ad519fbc8a4a1c24fe8ea84f977d7c94`. Exact files, integration output, holds and remaining dependencies: evidence/m6-seven-day-integration-20261116/changed-files.json and checkpoint.json. Following documentation-only pin leaves the once-validated source unchanged.
+
+## M7 Catalog access on the combined WORK candidate
+
+The single Catalog read owner and its focused regression from `fd4b88fd`
+are integrated on top of the Quote Studio, commerce and booking checkpoint
+`66a479dfbd85de11c854ece2de28ccb6050f2c9d`. The existing Owner and scope
+checks are repeated after the Shopify result resolves. The provider query,
+paging, UI, release flags and permission matrix retain their existing owners.
+
+The Catalog access, catalog/inventory, Catalog paging/search, quote catalog
+preflight, and confirmed Calendar gate fixtures passed on this combined
+tree. Tests use local mocks or SQLite fixtures. Authenticated WORK Catalog
+readback and any staff capability expansion remain separately gated.

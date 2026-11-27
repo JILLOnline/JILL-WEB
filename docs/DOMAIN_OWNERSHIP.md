@@ -213,3 +213,6 @@ Explicit event document signing and separate one-charge consent/revocation exten
 
 
 Event guest claims now use the Owner-approved seven-day policy in the existing signed Google intake owner. Server-recorded issuance and original expiry are immutable on submission/claim retries; no new claim can bind ownership at or after cutoff. Completed exact-operation receipt recovery is not a new claim or deadline renewal. Node serializes the same approved policy; Contact/shared legacy claim authority remains unchanged.
+
+
+M7 Catalog access remains owned by the existing merchant policy and work-catalog-read.mjs. Owner plus per-feed online scopes is the current approved contract; no staff capability is implicitly enabled. The read owner rechecks current authority/session/scopes and exact staff identity after upstream resolution before releasing data. Cursor/title search stay Shopify-native, with existing evidence reused.

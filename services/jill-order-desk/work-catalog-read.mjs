@@ -148,6 +148,11 @@ export async function handleWorkCatalogRead({request,authenticate,db,enabled=fal
       return {id:gid(p.id,'Location'),title:label(p.name),active:p.isActive,
         admin_url:adminUrl('settings/locations',p.id)};
     }));
+    // An outstanding Shopify read must not outlive revoked/expired access or
+    // return one staff identity's records after the principal changes.
+    const current=await readWorkMerchantPermission({db,session,action:spec.action});
+    if(!current.allowed||current.role!=='owner'||current.staffId!==permission.staffId)
+      return response(403,{state:'access_denied',view});
     return response(200,{state:'ready',view,search:search||'',as_of:new Date(now()).toISOString(),records,
       currency:value.data.shop.currencyCode,
       next_cursor:page.pageInfo.hasNextPage?page.pageInfo.endCursor:null,
