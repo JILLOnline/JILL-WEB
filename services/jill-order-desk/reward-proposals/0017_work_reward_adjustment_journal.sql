@@ -12,8 +12,11 @@ CREATE TABLE jill_work_reward_adjustments (
   actor_staff_id TEXT NOT NULL CHECK (length(actor_staff_id) BETWEEN 1 AND 20
     AND actor_staff_id NOT GLOB '*[^0-9]*'),
   created_at_ms INTEGER NOT NULL CHECK (created_at_ms > 0),
+  reverses TEXT CHECK (reverses IS NULL OR reverses <> operation_id),
   PRIMARY KEY (shop, operation_id),
-  UNIQUE (shop, member_id, revision)
+  UNIQUE (shop, member_id, revision),
+  UNIQUE (shop, reverses),
+  FOREIGN KEY (shop,reverses) REFERENCES jill_work_reward_adjustments (shop,operation_id)
 ) STRICT;
 
 CREATE TRIGGER jill_work_reward_adjustments_no_update

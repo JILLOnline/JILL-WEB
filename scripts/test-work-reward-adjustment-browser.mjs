@@ -15,7 +15,8 @@ const assets=await build({
     const router=createMemoryRouter([{
       path:'/app/rewards',
       loader:({request})=>new URL(request.url).searchParams.has('member')
-        ?{code:'ready',member,title:'Fixture member',entries:[...entries],editing:true,applying:true}
+        ?{code:'ready',member,title:'Fixture member',entries:[...entries],editing:true,applying:true,
+          can_write:true,latest_revision:entries[0]?.revision??0}
         :{code:'lookup'},
       action:async({request})=>{
         const command=await request.json();
@@ -24,6 +25,14 @@ const assets=await build({
           entries[0].applied_at='2026-11-27T15:00:00.000Z';
           entries[0].balance_after=25;
           return {code:'applied'};
+        }
+        if(command.reverses){
+          if(command.reverses!==entries[0]?.operation_id||command.delta!==7||command.expected_revision!==1)
+            throw Error('wrong compensating adjustment');
+          entries[0].has_reversal=1;
+          const receipt={...command,revision:2,created_at_ms:1800000000000};
+          entries.unshift(receipt);
+          return {code:'recorded',receipt};
         }
         attempts.push(command);
         if(attempts.length===1)return {code:'unconfirmed'};
@@ -57,8 +66,11 @@ try{
     }));
     await page.goto('http://work-qa.local/');
     await page.addStyleTag({content:assets.outputFiles.find(file=>file.path.endsWith('.css')).text});
-    // A fixed operation ID lets the same fixture run outside a secure domain.
-    await page.evaluate(()=>{crypto.randomUUID=()=> '11111111-2222-4333-8444-000000000001';});
+    // Deterministic operation IDs let the fixture run outside a secure domain.
+    await page.evaluate(()=>{
+      let next=0;
+      crypto.randomUUID=()=> '11111111-2222-4333-8444-'+String(++next).padStart(12,'0');
+    });
     await page.addScriptTag({content:assets.outputFiles.find(file=>file.path.endsWith('.js')).text});
     assert.deepEqual(errors,[]);
     await page.getByLabel('Shopify customer ID').fill('123');
@@ -72,6 +84,11 @@ try{
     await page.getByText('-7 points proposed').waitFor();
     await page.getByRole('button',{name:'Apply to wallet'}).click();
     await page.getByText('Balance after adjustment 25 points').waitFor();
+    await page.getByRole('button',{name:'Reverse adjustment #1'}).click();
+    await page.getByLabel('Reversal reason').fill('Fixture compensating decision');
+    await page.getByRole('button',{name:'Record reversal'}).click();
+    await page.getByText('+7 points proposed').waitFor();
+    await page.getByText('Reversal recorded').waitFor();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.deepEqual(errors,[]);
     await page.close();

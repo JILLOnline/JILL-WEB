@@ -10,14 +10,14 @@ import "../visuals/styles/screens/hq-request-management.css";
 
 type WorkAdmin={session:unknown;admin:{graphql:(query:string,options:{variables:{id:string}})=>Promise<Response>}};
 type Entry={operation_id:string;revision:number;delta:number;reason:string;created_at_ms:number;
-  balance_after?:number|null;applied_at?:string|null};
-type Command={member_id:string;operation_id:string;expected_revision:number;delta:number;reason:string};
+  balance_after?:number|null;applied_at?:string|null;reverses?:string|null;has_reversal?:number};
+type Command={member_id:string;operation_id:string;expected_revision:number;delta:number;reason:string;reverses?:string};
 type Result={code:string;receipt?:Entry};
 type Page={code:string;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
-  applying?:boolean};
+  applying?:boolean;latest_revision?:number;can_write?:boolean};
 type WalletEnv={JILL_WORK_HQ_REWARD_APPLY_ENABLED?:string;JILL_WORK_REWARD_WALLET_ENDPOINT?:string;
   JILL_WORK_REWARD_ADJUSTMENT_SECRET?:string};
-type StoredReceipt={member_id:string;operation_id:string;revision:number;delta:number;actor_staff_id:string};
+type StoredReceipt={member_id:string;operation_id:string;revision:number;delta:number;actor_staff_id:string;reverses?:string|null};
 
 const headers={"cache-control":"private, no-store","x-content-type-options":"nosniff"};
 const json=(data:Page|Result)=>Response.json(data,{headers});
@@ -51,10 +51,10 @@ export async function loader({request,context}:LoaderFunctionArgs){
     const history=await readWorkRewardAdjustmentHistory({db,session,enabled:true,memberId:member,before});
     if(history.code!=="ready")return json(history);
     const write=await readWorkMerchantPermission({db,session,action:"rewards.journal.write"});
+    const can_write=write.allowed===true&&"role" in write&&write.role==="owner";
     return json({...history,member,title:typeof verified.displayName==="string"?verified.displayName:member,
-      editing:before===undefined&&write.allowed===true&&"role" in write&&write.role==="owner",
-      applying:(env as typeof env & WalletEnv).JILL_WORK_HQ_REWARD_APPLY_ENABLED==="true"&&
-        write.allowed===true&&"role" in write&&write.role==="owner"});
+      can_write,editing:before===undefined&&can_write,
+      applying:(env as typeof env & WalletEnv).JILL_WORK_HQ_REWARD_APPLY_ENABLED==="true"&&can_write});
   }catch{return json({code:"source_unavailable"});}
 }
 
@@ -117,14 +117,17 @@ const messages:Record<string,string>={
   insufficient_points:"The member does not have enough available points for this deduction.",
   revision_conflict:"Apply earlier journal entries before this adjustment.",
   history_capacity:"The wallet’s adjustment history is full.",
+  invalid_reversal:"Only an applied adjustment without an existing reversal can be reversed.",
 };
 export default function WorkRewards(){
   const data=useLoaderData<typeof loader>() as Page;
   const fetcher=useFetcher<Result>();
   const walletFetcher=useFetcher<Result>();
   const [pending,setPending]=useState<Command|null>(null);
+  const [reversal,setReversal]=useState<Entry|null>(null);
   const seen=useRef<Result|undefined>(undefined);
   const busy=fetcher.state!=="idle"||walletFetcher.state!=="idle";
+  useEffect(()=>{setReversal(null);},[data.member]);
   useEffect(()=>{
     if(busy||!fetcher.data||seen.current===fetcher.data)return;
     seen.current=fetcher.data;
@@ -154,7 +157,7 @@ export default function WorkRewards(){
           const points=Number(fields.get("points"));
           const kind=fields.get("type");
           submit({member_id:data.member,operation_id:"jill:work:reward:"+crypto.randomUUID(),
-            expected_revision:data.entries?.[0]?.revision??0,delta:kind==="deduct"?-points:points,
+            expected_revision:data.latest_revision??data.entries?.[0]?.revision??0,delta:kind==="deduct"?-points:points,
             reason:String(fields.get("reason")??"")});
         }}>
           <label>Action <select name="type" disabled={busy||pending!==null}>
@@ -170,11 +173,29 @@ export default function WorkRewards(){
         {walletFetcher.data&&<p role="status">{messages[walletFetcher.data.code]??"The wallet operation could not be confirmed."}</p>}
         {pending&&!busy&&<button type="button" onClick={()=>submit(pending)}>Retry original submission</button>}
         <h3>Adjustment history</h3>
+        {reversal&&<form className="jill-inbox__selection-bar" onSubmit={event=>{
+          event.preventDefault();
+          if(busy||pending||!data.member||data.latest_revision===undefined)return;
+          const reason=String(new FormData(event.currentTarget).get("reason")??"");
+          submit({member_id:data.member,operation_id:"jill:work:reward:"+crypto.randomUUID(),
+            expected_revision:data.latest_revision,delta:-reversal.delta,reason,reverses:reversal.operation_id});
+          setReversal(null);
+        }}>
+          <p>Reverse adjustment #{reversal.revision} with a new entry of {-reversal.delta} points.</p>
+          <label>Reversal reason <input name="reason" maxLength={240} required disabled={busy||pending!==null}/></label>
+          <button type="submit" disabled={busy||pending!==null}>Record reversal</button>
+          <button type="button" disabled={busy} onClick={()=>setReversal(null)}>Cancel</button>
+        </form>}
         {data.entries?.length?<ul>{data.entries.map(entry=><li key={entry.operation_id}>
           <strong>{entry.delta>0?"+":""}{entry.delta} points {entry.applied_at?"applied":"proposed"}</strong>
           {" · "}{entry.reason}{" · "}<time dateTime={new Date(entry.created_at_ms).toISOString()}>
             {new Date(entry.created_at_ms).toLocaleString()}</time>
-          {entry.applied_at?<p>Balance after adjustment {entry.balance_after} points</p>:
+          {entry.reverses&&<p>Compensating reversal</p>}
+          {entry.applied_at?<><p>Balance after adjustment {entry.balance_after} points</p>
+            {data.can_write&&!entry.reverses&&!entry.has_reversal&&<button type="button"
+              disabled={busy||pending!==null} onClick={()=>setReversal(entry)}>Reverse adjustment #{entry.revision}</button>}
+            {Boolean(entry.has_reversal)&&<p>Reversal recorded</p>}
+          </>:
             data.applying&&<button type="button" disabled={busy||pending!==null||data.entries?.some(
               prior=>prior.revision<entry.revision&&!prior.applied_at)}
               onClick={()=>walletFetcher.submit({apply_operation_id:entry.operation_id},

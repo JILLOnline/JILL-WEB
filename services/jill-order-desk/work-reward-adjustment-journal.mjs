@@ -6,7 +6,7 @@ const OPERATION=/^jill:work:reward:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/
 const MAX_REVISION=2147483647;
 const MAX_HISTORY=50;
 
-const columns='operation_id,member_id,revision,delta,reason,actor_staff_id,created_at_ms';
+const columns='operation_id,member_id,revision,delta,reason,actor_staff_id,created_at_ms,reverses';
 const normalizeReason=reason=>typeof reason==='string'?reason.trim():'';
 const output=(code,extra={})=>({code,...extra});
 
@@ -37,10 +37,12 @@ export async function recordWorkRewardAdjustment({
   const revision=input?.expected_revision;
   const delta=input?.delta;
   const reason=normalizeReason(input?.reason);
+  const reverses=input?.reverses??null;
   if(typeof member!=='string'||!MEMBER.test(member)||typeof operation!=='string'||!OPERATION.test(operation)||
      !Number.isSafeInteger(revision)||revision<0||revision>=MAX_REVISION||
      !Number.isSafeInteger(delta)||delta===0||Math.abs(delta)>MAX_REVISION||
-     !reason||reason.length>240||/[\u0000-\u001f\u007f]/.test(reason))
+     !reason||reason.length>240||/[\u0000-\u001f\u007f]/.test(reason)||
+     (reverses!==null&&(typeof reverses!=='string'||!OPERATION.test(reverses)||reverses===operation)))
     return output('invalid_adjustment');
 
   try{
@@ -48,7 +50,7 @@ export async function recordWorkRewardAdjustment({
     const actor=await owner(context,'rewards.journal.write');
     if(!actor)return output('access_denied');
     const matching=row=>row?.member_id===member&&row.revision===revision+1&&
-      row.delta===delta&&row.reason===reason&&row.actor_staff_id===actor;
+      row.delta===delta&&row.reason===reason&&row.actor_staff_id===actor&&row.reverses===reverses;
     const original=await receipt(db,operation);
     if(original)return matching(original)?output('already_recorded',{receipt:original}):output('operation_conflict');
     if(typeof verifyMember!=='function'||await verifyMember(member)!==true)
@@ -59,15 +61,23 @@ export async function recordWorkRewardAdjustment({
 
     // One atomic insert compares the member's current journal revision.
     // A duplicate operation or competing revision cannot append a second row.
+    const validReversal='EXISTS(SELECT 1 FROM jill_work_reward_adjustments original '+
+      'JOIN jill_work_reward_adjustment_applications applied ON applied.shop=original.shop '+
+      'AND applied.operation_id=original.operation_id WHERE original.shop=? AND original.operation_id=? '+
+      'AND original.member_id=? AND original.reverses IS NULL AND original.delta=-?)';
+    const reversalBindings=reverses===null?[]:[SHOP,reverses,member,delta];
     await db.prepare('INSERT INTO jill_work_reward_adjustments ('+columns+',shop) '+
-      'SELECT ?,?,?,?,?,?,?,? WHERE COALESCE((SELECT MAX(revision) FROM jill_work_reward_adjustments '+
-      'WHERE shop=? AND member_id=?),0)=? ON CONFLICT DO NOTHING')
-      .bind(operation,member,revision+1,delta,reason,actor,createdAt,SHOP,SHOP,member,revision).run();
+      'SELECT ?,?,?,?,?,?,?,?,? WHERE COALESCE((SELECT MAX(revision) FROM jill_work_reward_adjustments '+
+      'WHERE shop=? AND member_id=?),0)=?'+(reverses===null?'':' AND '+validReversal)+' ON CONFLICT DO NOTHING')
+      .bind(operation,member,revision+1,delta,reason,actor,createdAt,reverses,SHOP,SHOP,member,revision,
+        ...reversalBindings).run();
     const saved=await receipt(db,operation);
     if(saved)return matching(saved)?output('recorded',{receipt:saved}):output('operation_conflict');
     const head=await db.prepare('SELECT MAX(revision) AS revision FROM jill_work_reward_adjustments WHERE shop=? AND member_id=?')
       .bind(SHOP,member).first();
-    return output((head?.revision??0)!==revision?'stale_revision':'unconfirmed');
+    if((head?.revision??0)!==revision)return output('stale_revision');
+    if(reverses!==null)return output('invalid_reversal');
+    return output('unconfirmed');
   }catch{
     return output('unconfirmed');
   }
@@ -84,13 +94,17 @@ export async function readWorkRewardAdjustmentHistory({
   try{
     if(!await owner({db,session,enabled,authorize},'rewards.journal.read'))return output('access_denied');
     const data=await db.prepare('SELECT '+columns.split(',').map(column=>'j.'+column).join(',')+
-      ',a.balance_after,a.applied_at FROM jill_work_reward_adjustments j '+
+      ',a.balance_after,a.applied_at,EXISTS(SELECT 1 FROM jill_work_reward_adjustments r '+
+      'WHERE r.shop=j.shop AND r.reverses=j.operation_id) AS has_reversal FROM jill_work_reward_adjustments j '+
       'LEFT JOIN jill_work_reward_adjustment_applications a ON a.shop=j.shop AND a.operation_id=j.operation_id '+
       'WHERE j.shop=? AND j.member_id=? AND j.revision<? ORDER BY j.revision DESC LIMIT ?')
       .bind(SHOP,memberId,before,MAX_HISTORY+1).all();
     if(data?.success!==true||!Array.isArray(data.results))return output('source_unavailable');
     const entries=data.results.slice(0,MAX_HISTORY);
-    return output('ready',{entries,next_before:data.results.length>MAX_HISTORY?entries.at(-1).revision:null});
+    const head=await db.prepare('SELECT MAX(revision) AS revision FROM jill_work_reward_adjustments WHERE shop=? AND member_id=?')
+      .bind(SHOP,memberId).first();
+    return output('ready',{entries,latest_revision:head?.revision??0,
+      next_before:data.results.length>MAX_HISTORY?entries.at(-1).revision:null});
   }catch{
     return output('source_unavailable');
   }
