@@ -23,7 +23,7 @@ const outcome:Record<string,string>={
 };
 const shortId=(value:string)=>value.split("/").at(-1);
 
-export function WorkRewardsBulk({applying,disabled}:{applying:boolean;disabled:boolean}){
+export function WorkRewardsBulk({applying,disabled,directorySelection}:{applying:boolean;disabled:boolean;directorySelection:string[]}){
   const preview=useFetcher<BulkResult>();
   const batch=useFetcher<BulkResult>();
   const [selected,setSelected]=useState<Set<string>>(new Set());
@@ -72,21 +72,11 @@ export function WorkRewardsBulk({applying,disabled}:{applying:boolean;disabled:b
 
   return <section aria-labelledby="bulk-rewards-heading">
     <h3 id="bulk-rewards-heading">Bulk member adjustments</h3>
-    {entries.length===0&&<form className="jill-inbox__selection-bar" onSubmit={event=>{
-      event.preventDefault();
-      if(busy)return;
-      const ids=String(new FormData(event.currentTarget).get("members")??"")
-        .split(/[\s,;]+/).filter(Boolean);
+    {entries.length===0&&directorySelection.length>0&&<button type="button" disabled={busy} onClick={()=>{
       setShowPreview(true);
       setSelected(new Set());
-      preview.submit({preview_member_ids:ids},{method:"post",encType:"application/json",action:endpoint});
-    }}>
-      <label>Shopify customer IDs
-        <textarea name="members" rows={2} maxLength={5000} required disabled={busy}/>
-      </label>
-      <p>Enter up to {WORK_REWARD_MEMBER_LIMIT} unique IDs, separated by spaces or commas.</p>
-      <button type="submit" disabled={busy}>Verify members</button>
-    </form>}
+      preview.submit({preview_member_ids:directorySelection},{method:"post",encType:"application/json",action:endpoint});
+    }}>Review {directorySelection.length} selected members</button>}
     {entries.length===0&&showPreview&&preview.state==="idle"&&preview.data?.code!=="members_ready"&&
       <p role="status">{preview.data?.code==="invalid_members"?"Enter valid, unique Shopify customer IDs.":"Members could not be verified."}</p>}
     {entries.length===0&&members.length>0&&<>
