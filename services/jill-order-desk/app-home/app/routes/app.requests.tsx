@@ -269,6 +269,8 @@ export default function WorkMerchantInbox() {
     [visible,selectedIds]);
   const allVisibleSelected=visible.length>0&&selectedRecords.length===visible.length;
   const someVisibleSelected=selectedRecords.length>0&&!allVisibleSelected;
+  const archivableSelection=selectedRecords.filter(row=>!removedSet.has(row.submission_id));
+  const restorableSelection=selectedRecords.filter(row=>removedSet.has(row.submission_id));
   const setChecked=(id:string,checked:boolean)=>setSelectedIds(current=>{
     const next=new Set(current);if(checked)next.add(id);else next.delete(id);return next;
   });
@@ -476,21 +478,21 @@ export default function WorkMerchantInbox() {
                     </strong>
                     {selectedRecords.length?<>
                       <button type="button" disabled={managementFetch.state!=="idle"||pendingOperations.length>0||
-                          selectedRecords.every(row=>removedSet.has(row.submission_id))}
+                          archivableSelection.length===0}
                         onClick={()=>{
-                          const targets=selectedRecords.filter(row=>
-                            !removedSet.has(row.submission_id));
+                          const targets=archivableSelection;
                           if(targets.length&&window.confirm(
                             `Move ${targets.length} selected request${targets.length===1?"":"s"} to Archive? Original requests and bookings are unchanged.`))
                             submitManagement("remove",targets);
                         }}>
-                        Archive selected
+                        Archive selected{archivableSelection.length!==selectedRecords.length
+                          ?` (${archivableSelection.length})`:""}
                       </button>
                       <button type="button" disabled={managementFetch.state!=="idle"||pendingOperations.length>0||
-                          selectedRecords.every(row=>!removedSet.has(row.submission_id))}
-                        onClick={()=>submitManagement("restore",selectedRecords.filter(row=>
-                          removedSet.has(row.submission_id)))}>
-                        Restore selected
+                          restorableSelection.length===0}
+                        onClick={()=>submitManagement("restore",restorableSelection)}>
+                        Restore selected{restorableSelection.length!==selectedRecords.length
+                          ?` (${restorableSelection.length})`:""}
                       </button>
                       <button type="button" className="jill-inbox__selection-clear"
                         onClick={clearSelection}>Clear selection</button>
