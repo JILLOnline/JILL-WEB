@@ -4,8 +4,10 @@ import {readWorkMerchantPermission} from './merchant-access.mjs';
 import {projectWorkMerchantInbox} from './merchant-inbox-read.mjs';
 const SHOP='jill-work.myshopify.com';
 const ID=/^[A-Za-z0-9._:-]{8,128}$/;
+const FOLDER=/^folder:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+const FOLDER_OPERATION=/^jill:work:folder:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const ACTIONS=['remove','restore','trash','restore_trash','move_follow_up','move_inbox'];
-const OP=/^jill:work:(?:archive|thread-archive|contact-archive):(?:remove|restore|trash|restore_trash|move_follow_up|move_inbox):[0-9a-f]{8}-[0-9a-f-]{27,36}$/;
+const OP=/^jill:work:(?:archive|thread-archive|contact-archive):(?:remove|restore|trash|restore_trash|move_follow_up|move_inbox|move_folder):[0-9a-f]{8}-[0-9a-f-]{27,36}$/;
 const REQUEST_SCOPE=Object.freeze({table:'jill_work_request_archive',operation:'archive'});
 const CONVERSATION_SCOPE=Object.freeze({table:'jill_work_conversation_archive',operation:'thread-archive'});
 const CONTACT_SCOPE=Object.freeze({table:'jill_work_contact_archive',operation:'contact-archive'});
@@ -43,7 +45,7 @@ export async function readWorkRequestManagementState({db,conversation=false,cont
      result.results.some(row=>!ID.test(row?.submission_id||'')||
        ![0,1].includes(row?.is_removed)||
        ![0,1].includes(row?.is_trashed)||
-       !['inbox','follow_up'].includes(row?.folder)||
+       (!['inbox','follow_up'].includes(row?.folder)&&!(table===REQUEST_SCOPE.table&&FOLDER.test(row?.folder)))||
        !Number.isSafeInteger(row?.management_revision)||row.management_revision<1))
     throw Error('unverified_archive_rows');
   return result.results.map(row=>Object.freeze({
@@ -69,21 +71,97 @@ export async function handleWorkArchiveRead({request,enabled=false,
     const ids=submissionIds??(url.searchParams.get('scope')==='page'
       ?url.searchParams.getAll('id'):undefined);
     const states=await readWorkRequestManagementState({db,submissionIds:ids});
+    const folders=submissionIds===undefined?await readWorkRequestFolders(db):undefined;
     return respond(200,'archive_ready',{enabled:true,
       removed_ids:states.filter(row=>row.is_removed).map(row=>row.submission_id),
-      states});
+      states,folders});
   }catch{return respond(503,'archive_unavailable');}
 }
+async function readWorkRequestFolders(db){
+  const result=await db.prepare('SELECT folder_id,name,revision FROM jill_work_request_folders '+
+    'WHERE shop=? ORDER BY name COLLATE NOCASE,folder_id LIMIT 101').bind(SHOP).all();
+  if(!result?.success||!Array.isArray(result.results)||result.results.length>100)
+    throw Error('unverified_request_folders');
+  return result.results;
+}
+/** @param {{request:Request,enabled:boolean,authenticate:any,db:any}} options */
+export async function handleWorkRequestFolderWrite({request,enabled,authenticate,db}){
+  if(request.method!=='POST')return respond(405,'method_not_allowed');
+  if(!enabled)return respond(503,'archive_not_enabled');
+  if(request.headers.get('origin')!==new URL(request.url).origin)
+    return respond(403,'invalid_origin');
+  let grant;
+  try{grant=await authorize({request,authenticate,db,action:'requests.write'});}
+  catch{return respond(403,'access_denied');}
+  let input;
+  try{
+    const reader=request.body?.getReader();
+    if(!reader||!/^application\/json(?:;|$)/.test(request.headers.get('content-type')??''))
+      return respond(400,'invalid_folder_command');
+    const decoder=new TextDecoder();
+    let length=0,body='';
+    try{
+      while(true){
+        const {value,done}=await reader.read();
+        if(done)break;
+        length+=value.byteLength;
+        if(length>1024){await reader.cancel();return respond(400,'invalid_folder_command');}
+        body+=decoder.decode(value,{stream:true});
+      }
+    }finally{reader.releaseLock();}
+    input=JSON.parse(body+decoder.decode());
+    if(!input||Object.keys(input).length!==4||
+      typeof input.folder_id!=='string'||!FOLDER.test(input.folder_id)||
+      typeof input.operation_id!=='string'||!FOLDER_OPERATION.test(input.operation_id)||
+      !Number.isSafeInteger(input.expected_revision)||input.expected_revision<0||
+      typeof input.name!=='string')return respond(400,'invalid_folder_command');
+    input.name=input.name.trim().replace(/\s+/g,' ');
+    if(!input.name||input.name.length>60||/[\x00-\x1f\x7f]/.test(input.name)||
+      ['inbox','follow up','archive','trash','all requests'].includes(input.name.toLowerCase()))
+      return respond(400,'invalid_folder_name');
+  }catch{return respond(400,'invalid_folder_command');}
+  const {folder_id,operation_id,expected_revision,name}=input;
+  const actor=String(grant.staffId);
+  const revision=expected_revision+1;
+  const findReceipt=()=>db.prepare('SELECT folder_id,name,revision,actor_staff_id '+
+    'FROM jill_work_request_folder_receipts WHERE shop=? AND operation_id=?').bind(SHOP,operation_id).first();
+  const receiptResponse=(row)=>row.folder_id===folder_id&&row.name===name&&row.revision===revision&&
+    row.actor_staff_id===actor?respond(200,'folder_saved'):respond(409,'operation_conflict');
+  try{
+    const existing=await findReceipt();
+    if(existing)return receiptResponse(existing);
+    const duplicate=await db.prepare('SELECT 1 AS present FROM jill_work_request_folders '+
+      'WHERE shop=? AND folder_id<>? AND name=? COLLATE NOCASE').bind(SHOP,folder_id,name).first();
+    if(duplicate)return respond(409,'folder_name_in_use');
+    const write=expected_revision===0
+      ?db.prepare('INSERT INTO jill_work_request_folders (shop,folder_id,name,revision,last_operation_id) '+
+        'SELECT ?,?,?,1,? WHERE (SELECT COUNT(*) FROM jill_work_request_folders WHERE shop=?)<100 '+
+        'ON CONFLICT DO NOTHING').bind(SHOP,folder_id,name,operation_id,SHOP)
+      :db.prepare('UPDATE OR IGNORE jill_work_request_folders SET name=?,revision=?,last_operation_id=? '+
+        'WHERE shop=? AND folder_id=? AND revision=?').bind(name,revision,operation_id,SHOP,folder_id,expected_revision);
+    const audit=db.prepare('INSERT INTO jill_work_request_folder_receipts '+
+      '(shop,operation_id,folder_id,name,revision,actor_staff_id) '+
+      'SELECT shop,?,folder_id,name,revision,? FROM jill_work_request_folders '+
+      'WHERE shop=? AND folder_id=? AND revision=? AND last_operation_id=?')
+      .bind(operation_id,actor,SHOP,folder_id,revision,operation_id);
+    await db.batch([write,audit]);
+    const saved=await findReceipt();
+    return saved?receiptResponse(saved):respond(409,'folder_conflict');
+  }catch{return respond(503,'folder_unconfirmed');}
+}
 function validateOperation(v,scope){
+  const custom=scope===REQUEST_SCOPE&&v?.action==='move_folder';
   if(!v||typeof v!=='object'||Array.isArray(v)||
      Object.keys(v).some(k=>!['submission_id','source_revision','management_revision',
-       'operation_id','action'].includes(k))||Object.keys(v).length!==5||
+       'operation_id','action',...(custom?['folder_destination']:[])].includes(k))||
+     Object.keys(v).length!==(custom?6:5)||
+     (custom&&!FOLDER.test(v.folder_destination||''))||
      !ID.test(v.submission_id||'')||
      !Number.isSafeInteger(Number(v.source_revision))||Number(v.source_revision)<1||
      Number(v.source_revision)>100||
      !Number.isSafeInteger(Number(v.management_revision))||
      Number(v.management_revision)<0||Number(v.management_revision)>1000000||
-     !(scope===CONVERSATION_SCOPE?['remove','restore']:ACTIONS).includes(v.action)||!OP.test(v.operation_id||'')||
+     (!custom&&!(scope===CONVERSATION_SCOPE?['remove','restore']:ACTIONS).includes(v.action))||!OP.test(v.operation_id||'')||
      !v.operation_id.startsWith('jill:work:'+scope.operation+':'+v.action+':'))
     throw Error('invalid_body');
   return {...v,source_revision:Number(v.source_revision),
@@ -120,7 +198,8 @@ async function parseBody(request,scope){
 }
 async function receipt(db,id,scope){
   return db.prepare('SELECT submission_id,COALESCE(organization_action,action) AS action,source_revision,'+
-    'expected_management_revision,committed_management_revision,actor_staff_id FROM '+
+    'expected_management_revision,committed_management_revision,actor_staff_id'+
+    (scope===REQUEST_SCOPE?',folder_destination':'')+' FROM '+
     scope.table+'_operations WHERE shop=? AND operation_id=?')
     .bind(SHOP,id).first();
 }
@@ -132,7 +211,8 @@ async function current(db,id,scope){
 function same(rec,input) {
   return rec?.submission_id===input.submission_id&&rec?.action===input.action&&
     rec?.source_revision===input.source_revision&&
-    rec?.expected_management_revision===input.management_revision;
+    rec?.expected_management_revision===input.management_revision&&
+    (rec?.folder_destination??null)===(input.folder_destination??null);
 }
 async function executeOne({db,input,grant,now,readSources,scope}){
   const prior=await receipt(db,input.operation_id,scope);
@@ -151,11 +231,15 @@ async function executeOne({db,input,grant,now,readSources,scope}){
   await grant.recheck();
   const previous=await current(db,input.submission_id,scope);
   const destination=input.action==='move_follow_up'?'follow_up':
-    input.action==='move_inbox'?'inbox':null;
+    input.action==='move_inbox'?'inbox':input.folder_destination??null;
   const outcome=(previous?.management_revision??0)!==input.management_revision?'stale':
     (previous?.is_trashed===1)!==(input.action==='restore_trash')?'ineligible':null;
   if(outcome)return {submission_id:input.submission_id,operation_id:input.operation_id,
     outcome,current_state:previous};
+  if(input.folder_destination&&!(await db.prepare(
+    'SELECT 1 AS present FROM jill_work_request_folders WHERE shop=? AND folder_id=?'
+  ).bind(SHOP,input.folder_destination).first()))
+    return {submission_id:input.submission_id,operation_id:input.operation_id,outcome:'ineligible'};
   const trashAction=input.action==='trash'||input.action==='restore_trash';
   const organizationAction=trashAction||destination!==null;
   const desired=organizationAction?(previous?.is_removed??0):Number(input.action==='remove');
@@ -184,17 +268,19 @@ async function executeOne({db,input,grant,now,readSources,scope}){
       (contactCondition?' AND '+contactCondition:'')).bind(
       desired,input.source_revision,committed,input.operation_id,String(grant.staffId),at,trashed,folder,
       SHOP,input.submission_id,input.management_revision,...sourceBindings);
+  const folderReceipt=scope===REQUEST_SCOPE;
   const q2=db.prepare('INSERT INTO '+scope.table+'_operations '+
     '(shop,operation_id,submission_id,action,source_revision,'+
     'expected_management_revision,committed_management_revision,'+
-    'actor_staff_id,committed_at_ms,organization_action) '+
-    'SELECT ?,?,?,?,?,?,?,?,?,? FROM '+scope.table+' '+
+    'actor_staff_id,committed_at_ms,organization_action'+(folderReceipt?',folder_destination':'')+') '+
+    'SELECT ?,?,?,?,?,?,?,?,?,?'+(folderReceipt?',?':'')+' FROM '+scope.table+' '+
     'WHERE shop=? AND submission_id=? AND last_operation_id=? '+
     'AND management_revision=?').bind(
       SHOP,input.operation_id,input.submission_id,organizationAction
         ?(desired||trashed?'remove':'restore'):input.action,
       input.source_revision,input.management_revision,committed,
       String(grant.staffId),at,organizationAction?input.action:null,
+      ...(folderReceipt?[input.folder_destination??null]:[]),
       SHOP,input.submission_id,input.operation_id,committed);
   await db.batch([q1,q2]);
   const [saved,state]=await Promise.all([

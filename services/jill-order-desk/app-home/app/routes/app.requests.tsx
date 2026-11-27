@@ -33,13 +33,15 @@ type InboxRecord={
   item_count:number;
   request_type?:"event";
 };
-type ManagementAction="remove"|"restore"|"trash"|"restore_trash"|"move_follow_up"|"move_inbox";
+type ManagementAction="remove"|"restore"|"trash"|"restore_trash"|"move_follow_up"|"move_inbox"|"move_folder";
 type ManagementState={submission_id:string;is_removed:boolean;is_trashed:boolean;management_revision:number;
-  folder:"inbox"|"follow_up"};
+  folder:string};
+type RequestFolder={folder_id:string;name:string;revision:number};
+type FolderCommand={folder_id:string;name:string;expected_revision:number;operation_id:string};
 type ManagementResult={submission_id:string;operation_id:string;outcome:string};
 type ArchiveModel={ok:boolean;code:string;enabled?:boolean;removed_ids?:string[];
   states?:ManagementState[];results?:ManagementResult[];committed_count?:number;
-  total_count?:number};
+  total_count?:number;folders?:RequestFolder[]};
 type InboxModel={
   state:"ready"|"source_not_connected"|"source_unavailable"|"access_denied";
   requestsConnected:boolean;
@@ -102,9 +104,9 @@ function ContactRequestCard({item}:{item:ContactRow}){
     </div>
   </article>;
 }
-function ArchiveControl({item,removed,trashed,followUp,enabled,pending,onManage}:{
-  item:InboxRecord;removed:boolean;trashed:boolean;followUp:boolean;enabled:boolean;pending:boolean;
-  onManage:(action:ManagementAction,items:InboxRecord[])=>void;
+function ArchiveControl({item,removed,trashed,folder,folders,enabled,pending,onManage}:{
+  item:InboxRecord;removed:boolean;trashed:boolean;folder:string;folders:RequestFolder[];enabled:boolean;pending:boolean;
+  onManage:(action:ManagementAction,items:InboxRecord[],destination?:string)=>void;
 }) {
   if(!enabled)return null;
   return <div className="jill-inbox__archive-control">
@@ -124,16 +126,25 @@ function ArchiveControl({item,removed,trashed,followUp,enabled,pending,onManage}
         onManage("trash",[item]);
     }}>Move to Trash</button>
     <button type="button" disabled={pending}
-      onClick={()=>onManage(followUp?"move_inbox":"move_follow_up",[item])}>
-      {followUp?"Move to Inbox":"Move to Follow up"}</button></>}
+      onClick={()=>onManage(folder!=="inbox"?"move_inbox":"move_follow_up",[item])}>
+      {folder!=="inbox"?"Move to Inbox":"Move to Follow up"}</button>
+    {folders.length>0&&<select aria-label={`Move request ${item.submission_id} to folder`}
+      disabled={pending} value="" onChange={event=>{
+        const destination=event.target.value;
+        if(destination)onManage("move_folder",[item],destination);
+      }}>
+      <option value="">Move to folder…</option>
+      {folders.filter(option=>option.folder_id!==folder).map(option=>
+        <option key={option.folder_id} value={option.folder_id}>{option.name}</option>)}
+    </select>}</>}
   </div>;
 }
-function RequestCard({item,controlsEnabled,archiveEnabled,removed,trashed,followUp,selected,
+function RequestCard({item,controlsEnabled,archiveEnabled,removed,trashed,folder,folders,selected,
   managementPending,onSelected,onManage}:{
   item:InboxRecord;controlsEnabled:boolean;archiveEnabled:boolean;
-  removed:boolean;trashed:boolean;followUp:boolean;selected:boolean;managementPending:boolean;
+  removed:boolean;trashed:boolean;folder:string;folders:RequestFolder[];selected:boolean;managementPending:boolean;
   onSelected:(selected:boolean)=>void;
-  onManage:(action:ManagementAction,items:InboxRecord[])=>void;
+  onManage:(action:ManagementAction,items:InboxRecord[],destination?:string)=>void;
 }) {
   const statusTone=STATUS_TONE[item.customer_status]??"muted";
   type OrderModel=NonNullable<Parameters<typeof WorkOrderDetailsContent>[0]["model"]>;
@@ -219,7 +230,7 @@ function RequestCard({item,controlsEnabled,archiveEnabled,removed,trashed,follow
       <div className="jill-inbox__cell jill-inbox__cell--actions" data-label="Actions">
         {!trashed&&<WorkRequestQuickActions record={item} enabled={controlsEnabled}
           direct editorHost={editorHost}/>}
-        <ArchiveControl item={item} removed={removed} trashed={trashed} followUp={followUp}
+        <ArchiveControl item={item} removed={removed} trashed={trashed} folder={folder} folders={folders}
           enabled={archiveEnabled} pending={managementPending} onManage={onManage}/>
       </div>
       <button type="button" className="jill-inbox__row-end"
@@ -270,18 +281,24 @@ export default function WorkMerchantInbox() {
     },{replace:true});
   };
   const [query,setQuery]=useState("");
-  const [view,setView]=useState<"active"|"archive"|"all"|"trash"|"follow_up">("active");
+  const [view,setView]=useState("active");
   const [status,setStatus]=useState("all");
   const [sort,setSort]=useState("recent");
   const archiveFetch=useFetcher<ArchiveModel>();
   const managementFetch=useFetcher<ArchiveModel>();
+  const folderFetch=useFetcher<ArchiveModel>({key:"request-folder-management"});
+  const [folderName,setFolderName]=useState("");
+  const [folderTarget,setFolderTarget]=useState("");
+  const [pendingFolder,setPendingFolder]=useState<FolderCommand|null>(null);
+  const [folderNotice,setFolderNotice]=useState("");
+  const lastFolderResult=useRef<ArchiveModel|undefined>(undefined);
   const {search,searching,startSearch,loadMore,clearSearch}=useWorkRequestDetailSearch(data.records.length);
   const [archiveRefresh,setArchiveRefresh]=useState(0);
   const [selectedIds,setSelectedIds]=useState<Set<string>>(()=>new Set());
   const [managementMessage,setManagementMessage]=useState("");
   const [pendingOperations,setPendingOperations]=useState<Array<{
     submission_id:string;action:ManagementAction;source_revision:number;
-    management_revision:number;operation_id:string}>>([]);
+    management_revision:number;operation_id:string;folder_destination?:string}>>([]);
   const lastManagementResult=useRef<ArchiveModel|undefined>(undefined);
   // Soft-removal overlay is a separate, gated Owner+D1 read. If the feature
   // is off, status-based archives still work; no removed orders are guessed.
@@ -294,6 +311,32 @@ export default function WorkMerchantInbox() {
     [archiveRefresh,managementScope]);
   const archiveReady=archiveFetch.data?.ok===true &&
     archiveFetch.data.enabled===true;
+  const folders=useMemo(()=>archiveReady?archiveFetch.data?.folders??[]:[],
+    [archiveReady,archiveFetch.data]);
+  const folderToRename=folders.find(folder=>folder.folder_id===folderTarget);
+  const sendFolder=(command:FolderCommand)=>{
+    setPendingFolder(command);
+    folderFetch.submit(command,{method:"post",action:"/app/requests/archive?manage=folder",encType:"application/json"});
+  };
+  useEffect(()=>{
+    const result=folderFetch.data;
+    if(folderFetch.state!=="idle"||!result||result===lastFolderResult.current)return;
+    lastFolderResult.current=result;
+    if(result.ok){
+      setPendingFolder(null);
+      setFolderNotice("Folder saved.");
+      setFolderTarget("");
+      setFolderName("");
+      setArchiveRefresh(value=>value+1);
+    }else if(result.code==="folder_unconfirmed")setFolderNotice("Folder change could not be confirmed. Retry original change.");
+    else{
+      setPendingFolder(null);
+      setFolderNotice(result.code==="folder_name_in_use"?"That folder name is already in use.":
+        result.code==="invalid_folder_name"?"Choose a unique folder name of 1–60 characters.":
+        "Folder could not be saved. Check the latest folder names and try again.");
+      setArchiveRefresh(value=>value+1);
+    }
+  },[folderFetch.data,folderFetch.state]);
   const removedIds=useMemo(()=>archiveReady &&
     Array.isArray(archiveFetch.data?.removed_ids)
       ?archiveFetch.data.removed_ids:[],
@@ -314,11 +357,13 @@ export default function WorkMerchantInbox() {
     [grouped.active,managementById]);
   const selected=useMemo(()=>{
     if(view==="active")return (grouped.active as readonly InboxRecord[])
-      .filter(row=>managementById.get(row.submission_id)?.folder!=="follow_up"&&
+      .filter(row=>(managementById.get(row.submission_id)?.folder??"inbox")==="inbox"&&
         matchesWorkRequestFilter(row,focus,today));
     if(view==="follow_up")return followUps;
     if(view==="archive")return grouped.archive;
     if(view==="trash")return trashRecords;
+    if(view.startsWith("folder:"))return (grouped.active as readonly InboxRecord[])
+      .filter(row=>managementById.get(row.submission_id)?.folder===view);
     return inboxRecords;
   },[view,grouped,inboxRecords,trashRecords,focus,today,followUps,managementById]);
   const visible=useMemo(()=>{
@@ -360,13 +405,14 @@ export default function WorkMerchantInbox() {
     const next=new Set(current);if(checked)next.add(id);else next.delete(id);return next;
   });
   const clearSelection=()=>setSelectedIds(new Set());
-  const submitManagement=(action:ManagementAction,items:InboxRecord[])=>{
+  const submitManagement=(action:ManagementAction,items:InboxRecord[],destination?:string)=>{
     if(!items.length||pendingOperations.length||managementFetch.state!=="idle"||
       archiveFetch.state!=="idle")return;
     const operations=items.map(item=>({submission_id:item.submission_id,action,
       source_revision:item.revision,
       management_revision:managementById.get(item.submission_id)?.management_revision??0,
-      operation_id:"jill:work:archive:"+action+":"+crypto.randomUUID()}));
+      operation_id:"jill:work:archive:"+action+":"+crypto.randomUUID(),
+      ...(destination?{folder_destination:destination}:{})}));
     setPendingOperations(operations);
     setManagementMessage("");
     managementFetch.submit({operations},{method:"post",action:"/app/requests/archive",
@@ -440,6 +486,43 @@ export default function WorkMerchantInbox() {
                           folder==="archive"?"Archive":folder==="trash"?"Trash":"All requests"}
                       </button>)}
                   </nav>
+                  {archiveReady&&type!=="contact"&&Array.isArray(archiveFetch.data?.folders)&&<>
+                    {folders.length>0&&<nav className="jill-inbox__views" aria-label="Custom request folders">
+                      {folders.map(folder=><button type="button" key={folder.folder_id}
+                        aria-pressed={view===folder.folder_id}
+                        onClick={()=>{clearFocus();setView(folder.folder_id);setStatus("all");clearSelection();}}>
+                        {folder.name}
+                      </button>)}
+                    </nav>}
+                    <details>
+                      <summary>Manage request folders</summary>
+                      <form className="jill-inbox__selection-bar" onSubmit={event=>{
+                        event.preventDefault();
+                        if(!folderName.trim()||pendingFolder||folderFetch.state!=="idle")return;
+                        sendFolder({folder_id:folderToRename?.folder_id??"folder:"+crypto.randomUUID(),
+                          name:folderName,expected_revision:folderToRename?.revision??0,
+                          operation_id:"jill:work:folder:"+crypto.randomUUID()});
+                      }}>
+                        <label>Folder <select aria-label="Folder to manage" value={folderTarget} disabled={Boolean(pendingFolder)}
+                          onChange={event=>{
+                            const target=event.target.value;
+                            setFolderTarget(target);
+                            setFolderName(folders.find(folder=>folder.folder_id===target)?.name??"");
+                          }}>
+                          <option value="">New folder</option>
+                          {folders.map(folder=><option key={folder.folder_id} value={folder.folder_id}>{folder.name}</option>)}
+                        </select></label>
+                        <label>Folder name <input value={folderName} required maxLength={60} disabled={Boolean(pendingFolder)}
+                          onChange={event=>setFolderName(event.target.value)}/></label>
+                        <button type="submit" disabled={Boolean(pendingFolder)||!folderName.trim()}>
+                          {folderToRename?"Rename folder":"Create folder"}
+                        </button>
+                        {pendingFolder&&folderFetch.state==="idle"&&<button type="button"
+                          onClick={()=>sendFolder(pendingFolder)}>Retry original change</button>}
+                      </form>
+                      {folderNotice&&<p role="status">{folderNotice}</p>}
+                    </details>
+                  </>}
                   {view==="active"&&focus!=="all"&&<p className="jill-inbox__archive-note">
                     {WORK_REQUEST_FILTERS.find(([id])=>id===focus)?.[1]}{" "}
                     <button type="button" onClick={clearFocus}>Clear dashboard filter</button>
@@ -457,7 +540,7 @@ export default function WorkMerchantInbox() {
                         <select value={type??"all"} onChange={event=>{
                           const value=event.target.value;
                           setStatus("all");clearSearch();clearSelection();
-                          if(value==="contact"&&(view==="trash"||view==="follow_up"))setView("active");
+                          if(value==="contact"&&(view==="trash"||view==="follow_up"||view.startsWith("folder:")))setView("active");
                           setParams(previous=>{
                             const next=new URLSearchParams(previous);
                             if(value==="all")next.delete("type");else next.set("type",value);
@@ -579,6 +662,17 @@ export default function WorkMerchantInbox() {
                           Move {targets.length} to {destination==="inbox"?"Inbox":"Follow up"}
                         </button>;
                       })}
+                      {view!=="trash"&&folders.length>0&&<label>Move selected to folder
+                        <select aria-label="Move selected to folder" value="" disabled={managementFetch.state!=="idle"||pendingOperations.length>0}
+                          onChange={event=>{
+                            const destination=event.target.value;
+                            if(destination)submitManagement("move_folder",selectedRecords.filter(row=>
+                              managementById.get(row.submission_id)?.folder!==destination),destination);
+                          }}>
+                          <option value="">Choose destination</option>
+                          {folders.map(folder=><option key={folder.folder_id} value={folder.folder_id}>{folder.name}</option>)}
+                        </select>
+                      </label>}
                       <button type="button" className="jill-inbox__selection-clear"
                         onClick={clearSelection}>Clear selection</button>
                     </>:null}
@@ -611,7 +705,7 @@ export default function WorkMerchantInbox() {
                               archiveEnabled={archiveReady}
                               removed={removedSet.has(item.submission_id)}
                               trashed={view==="trash"}
-                              followUp={managementById.get(item.submission_id)?.folder==="follow_up"}
+                              folder={managementById.get(item.submission_id)?.folder??"inbox"} folders={folders}
                               selected={selectedIds.has(item.submission_id)}
                               managementPending={managementFetch.state!=="idle"||pendingOperations.length>0}
                               onSelected={checked=>setChecked(item.submission_id,checked)}

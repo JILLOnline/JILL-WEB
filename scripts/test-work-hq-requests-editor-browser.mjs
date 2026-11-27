@@ -20,12 +20,15 @@ const model={state:'ready',requestsConnected:true,readOnly:false,controlsEnabled
   {submission_id:id2,revision:2,customer_status:'reviewing',internal_status:'reviewing',
   submitted_at:'2026-11-19T14:53:00Z',updated_at:'2026-11-19T14:53:00Z',
   date_needed:'2026-12-04',fulfillment:'pickup',item_count:2}]};
-const fetcher={state:'idle',data:{ok:true,code:'archive_ready',enabled:true,removed_ids:[],states:[]},
+const folder='folder:12345678-aaaa-4bbb-8ccc-123456789070';
+const fetcher={state:'idle',data:{ok:true,code:'archive_ready',enabled:true,removed_ids:[],states:[],
+  folders:[{folder_id:folder,name:'Trade orders',revision:2}]},
   load(){},submit(body,options){window.__submissions.push({body,options});}};
 export const Link=({to,children,...props})=>React.createElement('a',{href:to,...props},children);
 export const useRouteLoaderData=()=>model;
 export const useSearchParams=()=>[new URLSearchParams(),()=>{}];
-export const useFetcher=()=>fetcher;
+export const useFetcher=options=>options?.key==='request-folder-management'
+  ?{...fetcher,data:undefined}:fetcher;
 export const useRevalidator=()=>({state:'idle',revalidate(){throw Error('Unexpected refresh');}});
 `;
 const {outputFiles}=await build({
@@ -107,16 +110,25 @@ try{
       assert.equal(await messageField.inputValue(),'Unsaved fixture draft');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
       assert.deepEqual(errors,[]);
-      await page.close();
-      continue;
     }
-    await page.getByRole('button',{name:trash?'Move selected to Trash':
-      'Archive selected',exact:true}).click();
+    const move=width===768;
+    if(move){
+      await page.getByText('Manage request folders',{exact:true}).click();
+      await page.getByLabel('Folder to manage',{exact:true}).selectOption({label:'Trade orders'});
+      await page.getByLabel('Folder name',{exact:true}).fill('Wholesale');
+      await page.getByRole('button',{name:'Rename folder',exact:true}).click();
+      const rename=await page.evaluate(()=>window.__submissions.at(-1));
+      assert.equal(rename.options.action,'/app/requests/archive?manage=folder');
+      assert.equal(rename.body.expected_revision,2);
+      assert.equal(rename.body.name,'Wholesale');
+      await page.getByLabel('Move selected to folder',{exact:true}).selectOption({label:'Trade orders'});
+    } else await page.getByRole('button',{name:trash?'Move selected to Trash':'Archive selected',exact:true}).click();
     const submitted=await page.evaluate(()=>window.__submissions.at(-1));
     assert.equal(submitted.options.action,'/app/requests/archive');
     assert.equal(submitted.body.operations.length,1);
     assert.equal(submitted.body.operations[0].management_revision,0);
-    const action=trash?'trash':'remove';
+    const action=trash?'trash':move?'move_folder':'remove';
+    if(move)assert.equal(submitted.body.operations[0].folder_destination,'folder:12345678-aaaa-4bbb-8ccc-123456789070');
     assert.equal(submitted.body.operations[0].action,action);
     assert.ok(submitted.body.operations[0].operation_id.startsWith('jill:work:archive:'+action+':'));
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-

@@ -3,7 +3,7 @@
 import {type ActionFunctionArgs,type LoaderFunctionArgs} from "react-router";
 import {workShopify} from "../shopify.server";
 import {authenticateWorkAdminOnce} from "../../../work-admin-auth-once.mjs";
-import {handleWorkArchiveRead,handleWorkArchiveWrite}
+import {handleWorkArchiveRead,handleWorkArchiveWrite,handleWorkRequestFolderWrite}
   from "../../../work-request-archive-store.mjs";
 import {readWorkGoogleQaMerchantList}
   from "../../../work-google-merchant-read.mjs";
@@ -35,6 +35,9 @@ export async function action({request,context}:ActionFunctionArgs){
   const env=context.cloudflare.env as typeof context.cloudflare.env & {
     JILL_WORK_HQ_ARCHIVE_ENABLED?:string;
   };
+  if(new URL(request.url).searchParams.get("manage")==="folder")
+    return handleWorkRequestFolderWrite({request,enabled:archiveEnabled(env),
+      authenticate:workShopify(env).authenticate,db:env.JILL_ORDER_DESK_WORK_DB});
   return handleWorkArchiveWrite({
     request,enabled:archiveEnabled(env),
     authenticate:workShopify(env).authenticate,

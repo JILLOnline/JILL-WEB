@@ -3,7 +3,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {readWorkContactTicketInbox} from '../services/jill-order-desk/work-contact-ticket-inbox.mjs';
-import {readWorkRequestManagementState,handleWorkArchiveWrite}
+import {readWorkRequestManagementState,handleWorkArchiveWrite,handleWorkRequestFolderWrite}
   from '../services/jill-order-desk/work-request-archive-store.mjs';
 const shop='jill-work.myshopify.com';
 const id='jill:12345678-aaaa-bbbb-cccc-123456789012';
@@ -25,6 +25,7 @@ sqlite.prepare('INSERT INTO jill_work_request_archive_operations VALUES (?,?,?,?
   .run(shop,legacyOperation,legacy,'remove',5,'123',1792480000000);
 migrate('0011_work_request_management_revision.sql');
 migrate('0012_work_request_trash.sql');
+migrate('0015_work_request_folders.sql');
 assert.equal(sqlite.prepare('SELECT management_revision FROM jill_work_request_archive WHERE submission_id=?').get(legacy).management_revision,1);
 assert.equal(sqlite.prepare('SELECT committed_management_revision FROM jill_work_request_archive_operations WHERE operation_id=?').get(legacyOperation).committed_management_revision,1);
 let loseResponse=false;
@@ -283,3 +284,33 @@ assert.equal(moved,51);
 assert.equal((await loadContactFolder('inbox')).body.matching_total,0);
 assert.equal((await loadContactFolder('follow_up')).body.matching_total,53);
 console.log('PASS HQ Contact: selection across 51 tickets, bounded execution and exact replay.');
+const folder='folder:12345678-aaaa-4bbb-8ccc-123456789999';
+const create={folder_id:folder,name:'Trade orders',expected_revision:0,
+  operation_id:'jill:work:folder:'+uuid1};
+const folderWrite=(command,authenticate=auth())=>handleWorkRequestFolderWrite({
+  request:request(command),enabled:true,db,authenticate,
+});
+assert.equal((await folderWrite(create,auth(456,false))).status,403);
+loseResponse=true;
+assert.equal((await folderWrite(create)).status,503);
+assert.equal((await folderWrite(create)).status,200);
+const rename={...create,name:'Wholesale',expected_revision:1,operation_id:'jill:work:folder:'+uuid2};
+assert.equal((await folderWrite(rename)).status,200);
+assert.equal((await folderWrite(create)).status,200);
+assert.equal((await folderWrite({...rename,operation_id:'jill:work:folder:'+uuid3})).status,409);
+assert.equal((await folderWrite({...create,folder_id:'folder:'+uuid3,name:'wholesale',
+  operation_id:'jill:work:folder:'+uuid3})).status,409);
+const moveCommands=[id,id2].map((submission_id,index)=>({
+  ...input(submission_id,'move_folder',operation('move_folder',index===0?uuid1:uuid2),
+    state(submission_id).management_revision),
+  folder_destination:folder,
+}));
+assert.equal((await invoke({operations:moveCommands})).status,200);
+assert.equal(state(id).folder,folder);
+assert.equal(state(id2).folder,folder);
+response=await invoke({operations:[{...moveCommands[0],folder_destination:'folder:'+uuid3}]});
+assert.equal((await response.json()).results[0].outcome,'operation_conflict');
+assert.equal(state(id).folder,folder);
+assert.equal(sqlite.prepare('SELECT name FROM jill_work_request_folders WHERE folder_id=?')
+  .get(folder).name,'Wholesale');
+console.log('PASS HQ Requests: custom folder creation, rename, bulk placement, lost ACK, collision and stale revision checks.');
