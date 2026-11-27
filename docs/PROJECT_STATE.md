@@ -158,7 +158,10 @@ endpoint, and keeps both Rewards gates off. Owner Google sign-in succeeded.
 Existing WORK Apps Script deployment now serves numeric v7 from
 `6a5b50a5`, with v6 retained for rollback and execution disabled. Watchdog
 verified v13 and healthy infrastructure, sweep and promotions. Next gate
-is approval for an inactive journal-enabled HQ successor.
+is explicit traffic approval for verified inactive version 73
+`a2d9415f-0b21-4d9b-8772-f427b1a50782` at 100%, with v70 at 0% for
+rollback. Version 73 differs from v72 only by the journal gate. Wallet
+execution remains disabled.
 
 [Campaign and Customer 360 development](https://github.com/JILLOnline/JILL-WEB/commit/7a191fad8ac7c16b97f21ec80427132e56e971d1)
 adds four configurable event templates, canonical wallet apply/retry,
@@ -167,6 +170,10 @@ purchases, tags, issued coupons and Rewards context. SQLite, focused
 Chromium at 390/1440, typecheck and canary build passed. The event
 templates have preview rules. Trusted automatic event dispatch is still
 open. Campaign proposals 0020–0021 remain separate from WORK commissioning.
+[Levels development](https://github.com/JILLOnline/JILL-WEB/commit/fcdf4dbd6cb31a1d42fb25ff0f79369faa0fe122)
+adds a revisioned HQ policy editor and Customer 360 qualification from
+Shopify lifetime points. SQLite and Chromium at 390/1440 passed. Proposal
+0022 and its feature gate remain outside version 73.
 
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.

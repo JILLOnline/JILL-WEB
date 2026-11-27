@@ -45,11 +45,17 @@ the pinned artifact and the promotions file and manifest matched v6.
 The public watchdog returned v13 and `6a5b50a5`, with infrastructure,
 sweep and promotions healthy.
 
-Next approval is an inactive journal-enabled successor to version 72,
-changing only `JILL_WORK_HQ_REWARD_JOURNAL_ENABLED` to `true`. Keep
-`JILL_WORK_HQ_REWARD_APPLY_ENABLED` and Apps Script execution disabled.
-Retain version 70 at 100% and verify the new version's exact binding and
-runtime diff before requesting traffic activation.
+Owner-approved inactive version 73 `a2d9415f-0b21-4d9b-8772-f427b1a50782`
+differs from version 72 only by `JILL_WORK_HQ_REWARD_JOURNAL_ENABLED=true`.
+Provider readback matched the other 33 bindings, script etag, handlers,
+and runtime. Version 70 remains at 100%. HQ apply and Apps Script
+adjustment execution remain disabled.
+
+The next approval is to deploy version 73 at 100% and retain version 70
+`21abf474-95bf-4b0c-8d9f-b75ca2bc9924` at 0% for immediate rollback on
+`jill-order-desk-canary-work`. Signed WORK verification should record and
+read back a journal intent while confirming the canonical balance is
+unchanged. Any wallet execution requires a separate approval.
 
 ## Database procedure used
 
