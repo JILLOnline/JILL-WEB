@@ -7,7 +7,10 @@ import {authenticateWorkAdminOnce}
 import {readWorkContactTicketInbox,WORK_CONTACT_SELECTION_LIMIT}
  from "../../../work-contact-ticket-inbox.mjs";
 import {canChangeWorkContactStatus,handleWorkContactStatusChange} from "../../../work-contact-status-change.mjs";
-import {handleWorkArchiveWrite,readWorkRequestManagementState} from "../../../work-request-archive-store.mjs";
+import {handleWorkArchiveWrite,handleWorkRequestFolderWrite,readWorkRequestFolders,readWorkRequestManagementState}
+ from "../../../work-request-archive-store.mjs";
+import {WORK_MANAGEMENT_FOLDER_ID} from "../../../work-management-folder-contract.mjs";
+import {WorkManagementFolders,type WorkManagementFolder} from "../components/WorkManagementFolders";
 import {useWorkManagementBatch} from "../components/useWorkManagementBatch";
 import "../visuals/styles/screens/hq-request-management.css";
 
@@ -19,17 +22,18 @@ type ContactRow={
 type Data={state:string;code:string;kind:"contact";
  records?:ContactRow[];has_more?:boolean;messagingEnabled?:boolean;status_enabled?:boolean;
  organization?:{submission_id:string;folder:string;is_removed:boolean;is_trashed:boolean;management_revision:number}[];
- organizationUnavailable?:boolean;page?:number;placement?:Placement;matching_total?:number|null};
+ organizationUnavailable?:boolean;page?:number;placement?:Placement;matching_total?:number|null;
+ folders?:WorkManagementFolder[]};
 type StatusCommand={ticket_id:string;operation_id:string;expected_revision:number;
  expected_status:string;next_status:string};
 type StatusResult={results?:{ok:boolean;code:string;ticket_id:string;operation_id:string}[]};
 const placements=[
  ["inbox","Inbox"],["follow_up","Follow up"],["archive","Archive"],["trash","Trash"],
 ] as const;
-type Placement=typeof placements[number][0];
-type OrganizationAction="remove"|"restore"|"trash"|"restore_trash"|"move_inbox"|"move_follow_up";
+type Placement=typeof placements[number][0]|`folder:${string}`;
+type OrganizationAction="remove"|"restore"|"trash"|"restore_trash"|"move_inbox"|"move_follow_up"|"move_folder";
 type OrganizationCommand={submission_id:string;source_revision:number;management_revision:number;
- operation_id:string;action:OrganizationAction};
+ operation_id:string;action:OrganizationAction;folder_destination?:string};
 type OrganizationResult={results?:{operation_id:string;submission_id:string;outcome:string}[]};
 type SelectionRow=Pick<ContactRow,"ticket_id"|"revision"|"status">&{management_revision:number};
 type SelectionResult={code:string;placement?:Placement;selection?:SelectionRow[]};
@@ -59,21 +63,31 @@ export async function loader({request,context}:LoaderFunctionArgs){
  if(selection)return response;
  const model=await response.json() as Data;
  let organization:Data["organization"];
+ let folders:Data["folders"];
  let organizationUnavailable=false;
  if(response.ok&&model.state==="verified"&&organizationEnabled(env)){
   try{
-   organization=await readWorkRequestManagementState({db:env.JILL_ORDER_DESK_WORK_DB,contact:true,
-    submissionIds:(model.records??[]).map(row=>row.ticket_id)});
+   [organization,folders]=await Promise.all([
+    readWorkRequestManagementState({db:env.JILL_ORDER_DESK_WORK_DB,contact:true,
+     submissionIds:(model.records??[]).map(row=>row.ticket_id)}),
+    readWorkRequestFolders(env.JILL_ORDER_DESK_WORK_DB),
+   ]);
   }catch{organizationUnavailable=true;}
  }
  return Response.json({...model,messagingEnabled:response.ok&&
   env.JILL_WORK_CONTACT_MESSAGES_ENABLED==="true",
-  status_enabled:response.ok&&env.JILL_WORK_CONTACT_STATUS_ENABLED==="true",organization,organizationUnavailable},
+  status_enabled:response.ok&&env.JILL_WORK_CONTACT_STATUS_ENABLED==="true",organization,folders,organizationUnavailable},
   {status:response.status,headers:response.headers});
 }
 export async function action({request,context}:ActionFunctionArgs){
  const env=context.cloudflare.env;
- if(new URL(request.url).searchParams.get("management")==="organization")
+ const management=new URL(request.url).searchParams.get("management");
+ if(management==="folder")
+  return handleWorkRequestFolderWrite({request,enabled:organizationEnabled(env),
+   db:env.JILL_ORDER_DESK_WORK_DB,authenticate:{admin:()=>authenticateWorkAdminOnce({
+    scope:context.cloudflare,authenticate:()=>workShopify(env).authenticate.admin(request),
+   })}});
+ if(management==="organization")
   return handleWorkArchiveWrite({request,enabled:organizationEnabled(env),contact:true,
    db:env.JILL_ORDER_DESK_WORK_DB,authenticate:{admin:()=>authenticateWorkAdminOnce({
     scope:context.cloudflare,authenticate:()=>workShopify(env).authenticate.admin(request),
@@ -172,12 +186,13 @@ export default function WorkContactRequests(){
   setParams(next);
  };
  const submitOrganization=organizationBatch.start;
- const organize=(action:OrganizationAction)=>{
+ const organize=(action:OrganizationAction,destination?:string)=>{
   if(blocked||!active.length)return;
   if(action==="trash"&&!window.confirm(`Move ${active.length} selected tickets to Trash? You can restore them later.`))return;
   submitOrganization(active.map(row=>({submission_id:row.ticket_id,source_revision:row.revision,
    management_revision:row.management_revision,
-   operation_id:`jill:work:contact-archive:${action}:${crypto.randomUUID()}`,action})));
+   operation_id:`jill:work:contact-archive:${action}:${crypto.randomUUID()}`,action,
+   ...(destination?{folder_destination:destination}:{})})));
  };
  const submit=statusBatch.start;
  return <s-page heading="JILL HQ — WORK / Contact Us" inlineSize="large">
@@ -198,6 +213,10 @@ export default function WorkContactRequests(){
         {placements.map(([key,label])=><button type="button" key={key} aria-pressed={placement===key}
          onClick={()=>navigateFolder(key)}>{label}</button>)}
        </nav>}
+       {canOrganize&&data.folders&&<WorkManagementFolders folders={data.folders} selectedFolder={placement}
+        selectFolder={id=>{if(WORK_MANAGEMENT_FOLDER_ID.test(id))navigateFolder(id as Placement);}}
+        action="/app/contacts?management=folder" summary="Manage Contact folders"
+        navigationLabel="Custom Contact folders"/>}
        {(data.status_enabled||canOrganize)&&rows.length>0&&<div className="jill-inbox__selection-bar"
         role="group" aria-label="Contact selection and actions">
         <span>{active.length} selected{snapshot===null?" on this page":" across matching pages"}</span>
@@ -239,6 +258,13 @@ export default function WorkContactRequests(){
           {placement!=="archive"&&<button type="button" disabled={blocked||!active.length}
            onClick={()=>organize(placement==="inbox"?"move_follow_up":"move_inbox")}>
            {placement==="inbox"?"Move to Follow up":"Move to Inbox"}</button>}
+          {Boolean(data.folders?.some(folder=>folder.folder_id!==placement))&&
+           <select aria-label="Move selected tickets to folder" value="" disabled={blocked||!active.length}
+            onChange={event=>{if(event.target.value)organize("move_folder",event.target.value);}}>
+            <option value="">Move to folder…</option>
+            {data.folders?.filter(folder=>folder.folder_id!==placement).map(folder=>
+             <option key={folder.folder_id} value={folder.folder_id}>{folder.name}</option>)}
+           </select>}
           <button type="button" disabled={blocked||!active.length} onClick={()=>organize("trash")}>Move to Trash</button>
          </>)}
         {pending.length>0&&<button type="button" disabled={busy}

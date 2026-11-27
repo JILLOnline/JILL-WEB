@@ -27,7 +27,7 @@ const fetcher={state:'idle',data:{ok:true,code:'archive_ready',enabled:true,remo
 export const Link=({to,children,...props})=>React.createElement('a',{href:to,...props},children);
 export const useRouteLoaderData=()=>model;
 export const useSearchParams=()=>[new URLSearchParams(),()=>{}];
-export const useFetcher=options=>options?.key==='request-folder-management'
+export const useFetcher=options=>options?.key?.startsWith('work-management-folders:')
   ?{...fetcher,data:undefined}:fetcher;
 export const useRevalidator=()=>({state:'idle',revalidate(){throw Error('Unexpected refresh');}});
 `;
