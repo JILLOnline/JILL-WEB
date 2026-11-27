@@ -238,8 +238,13 @@ export default function WorkMerchantInbox() {
   const lastManagementResult=useRef<ArchiveModel|undefined>(undefined);
   // Soft-removal overlay is a separate, gated Owner+D1 read. If the feature
   // is off, status-based archives still work; no removed orders are guessed.
-  useEffect(()=>{archiveFetch.load("/app/requests/archive");},
-    [archiveRefresh]);
+  const managementScope=useMemo(()=>{
+    const params=new URLSearchParams({scope:"page"});
+    for(const record of data.records)params.append("id",record.submission_id);
+    return "/app/requests/archive?"+params;
+  },[data.records]);
+  useEffect(()=>{archiveFetch.load(managementScope);},
+    [archiveRefresh,managementScope]);
   const archiveReady=archiveFetch.data?.ok===true &&
     archiveFetch.data.enabled===true;
   const removedIds=useMemo(()=>archiveReady &&
@@ -288,7 +293,8 @@ export default function WorkMerchantInbox() {
   });
   const clearSelection=()=>setSelectedIds(new Set());
   const submitManagement=(action:ManagementAction,items:InboxRecord[])=>{
-    if(!items.length||pendingOperations.length||managementFetch.state!=="idle")return;
+    if(!items.length||pendingOperations.length||managementFetch.state!=="idle"||
+      archiveFetch.state!=="idle")return;
     const operations=items.map(item=>({submission_id:item.submission_id,action,
       source_revision:item.revision,
       management_revision:managementById.get(item.submission_id)?.management_revision??0,

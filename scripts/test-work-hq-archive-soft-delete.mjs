@@ -140,5 +140,11 @@ assert.equal(state(id).management_revision,5);
 response=await invoke({operations:[trash]});
 assert.equal((await response.json()).results[0].outcome,'already_committed');
 console.log('SQLite: bulk Trash, Restore to prior Archive, and original Trash receipt replay passed.');
+const seed=sqlite.prepare('INSERT INTO jill_work_request_archive '+
+  '(shop,submission_id,is_removed,revision,last_operation_id,updated_by_staff_id,updated_at_ms) '+
+  'VALUES (?,?,?,?,?,?,?)');
+for(let n=0;n<55;n++)seed.run(shop,'jill:fixture:scoped:'+n,0,5,legacyOperation,'123',1792480000000);
+const scoped=await readWorkRequestManagementState({db,submissionIds:[id,id2]});
+assert.deepEqual(new Set(scoped.map(row=>row.submission_id)),new Set([id,id2]));
 console.log('SQLite: Archive → Restore → Archive revisions 1 → 2 → 3; stale rejection, receipt rollback, lost acknowledgment recovery, and populated legacy migration passed.');
 console.log('PASS HQ WORK: independent management CAS, durable per-item receipts, exact recovery, and honest bulk partial results.');

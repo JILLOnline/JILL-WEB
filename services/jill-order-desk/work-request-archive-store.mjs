@@ -26,11 +26,17 @@ export async function readWorkRemovedRequestIds({db}={}){
     throw Error('unverified_archive_rows');
   return result.results.map(row=>row.submission_id);
 }
-/** @param {{db?:any}} [options] */
-export async function readWorkRequestManagementState({db}={}){
+/** @param {{db?:any,submissionIds?:string[]}} [options] */
+export async function readWorkRequestManagementState({db,submissionIds}={}){
   if(typeof db?.prepare!=='function')throw Error('archive_database_unavailable');
+  if(submissionIds?.length===0)return [];
+  if(submissionIds&&(submissionIds.length>50||submissionIds.some(id=>!ID.test(id))))
+    throw Error('invalid_archive_scope');
+  const scope=submissionIds
+    ?' AND submission_id IN ('+submissionIds.map(()=>'?').join(',')+')':'';
   const result=await db.prepare('SELECT submission_id,is_removed,is_trashed,management_revision '+
-    'FROM jill_work_request_archive WHERE shop=? LIMIT 51').bind(SHOP).all();
+    'FROM jill_work_request_archive WHERE shop=?'+scope+' LIMIT 51')
+    .bind(SHOP,...(submissionIds??[])).all();
   if(!result?.success||!Array.isArray(result.results)||result.results.length>50||
      result.results.some(row=>!ID.test(row?.submission_id||'')||
        ![0,1].includes(row?.is_removed)||
@@ -55,7 +61,10 @@ export async function handleWorkArchiveRead({request,enabled=false,
     return respond(503,'archive_unavailable');
   try{
     await authorize({request,authenticate,db,action:'requests.read'});
-    const states=await readWorkRequestManagementState({db});
+    const url=new URL(request.url);
+    const submissionIds=url.searchParams.get('scope')==='page'
+      ?url.searchParams.getAll('id'):undefined;
+    const states=await readWorkRequestManagementState({db,submissionIds});
     return respond(200,'archive_ready',{enabled:true,
       removed_ids:states.filter(row=>row.is_removed).map(row=>row.submission_id),
       states});
