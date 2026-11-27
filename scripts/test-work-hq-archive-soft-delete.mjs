@@ -125,10 +125,16 @@ assert.equal(response.status,200);
 assert.equal(state(id).is_trashed,1);
 assert.equal(state(id2).is_trashed,1);
 assert.equal((await response.json()).results[0].receipt.action,'trash');
+response=await invoke({operations:[input(id,'restore',
+  operation('restore','12345678-aaaa-4bbb-8ccc-123456789021'),4)]});
+assert.equal((await response.json()).results[0].outcome,'ineligible');
+assert.equal(state(id).is_trashed,1);
 response=await invoke({operations:[input(id,'restore_trash',
-  operation('restore_trash','12345678-aaaa-4bbb-8ccc-123456789020'),4)]});
+  operation('restore_trash','12345678-aaaa-4bbb-8ccc-123456789020'),4),
+  input(id2,'restore_trash',operation('restore_trash','12345678-aaaa-4bbb-8ccc-123456789022'),2)]});
 assert.equal(response.status,200);
 assert.equal(state(id).is_trashed,0);
+assert.equal(state(id2).is_trashed,0);
 assert.equal(state(id).is_removed,1);
 assert.equal(state(id).management_revision,5);
 response=await invoke({operations:[trash]});
