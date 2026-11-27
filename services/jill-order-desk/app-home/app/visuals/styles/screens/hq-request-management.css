@@ -1,0 +1,76 @@
+/* Requests management milestone: independent selection and receipt-backed
+   Archive/Restore actions use the existing list and archive authority. */
+.jill-inbox__sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0
+}
+.jill-inbox__selection-bar{
+  display:flex;align-items:center;flex-wrap:wrap;gap:9px;
+  min-height:48px;margin:0 0 10px;padding:8px 11px;
+  border:1px solid #d9c9e4;border-radius:10px;background:#f8f3fb
+}
+.jill-inbox__selection-bar label{
+  display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:750
+}
+.jill-inbox__selection-bar strong{margin-inline-end:auto;font-size:12px;color:#56356c}
+.jill-inbox__selection-bar button{
+  min-height:36px;padding:6px 10px;border:1px solid #8b62a5;
+  border-radius:7px;background:#fff;color:#5d3278;font:inherit;
+  font-size:11px;font-weight:760;cursor:pointer
+}
+.jill-inbox__selection-bar button:disabled{opacity:.48;cursor:not-allowed}
+.jill-inbox__selection-bar .jill-inbox__selection-clear{
+  border-color:transparent;background:transparent;text-decoration:underline
+}
+.jill-inbox__management-result{
+  margin:0 0 10px;padding:9px 11px;border-inline-start:3px solid #765091;
+  border-radius:7px;background:#f8f3fb;color:#583c68;font-size:12px
+}
+.jill-inbox__table--managed{
+  --jill-list-cols:40px minmax(0,1.65fr) minmax(0,.85fr) minmax(0,.95fr)
+    minmax(0,1.1fr) minmax(0,.95fr) minmax(0,.95fr)
+    minmax(225px,1.7fr) 32px
+}
+.jill-inbox__select-row{
+  grid-column:1;grid-row:1;display:flex;align-items:center;justify-content:center;
+  min-width:40px;min-height:40px;cursor:pointer
+}
+.jill-inbox__select-row input,.jill-inbox__selection-bar input{
+  width:18px;height:18px;accent-color:var(--jill-plum);cursor:pointer
+}
+.jill-inbox__table--managed .jill-inbox__row-trigger{grid-column:2 / span 6}
+.jill-inbox__table--managed .jill-inbox__cell--actions{grid-column:8}
+.jill-inbox__table--managed .jill-inbox__row-end{grid-column:9}
+.jill-inbox__table--managed .jill-inbox__row:has(.jill-inbox__editor-slot:not(:empty)) .jill-inbox__cell--actions{
+  grid-column:8
+}
+@media(max-width:1160px){
+  .jill-inbox__table--managed{
+    --jill-list-cols:40px minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)
+      minmax(0,1fr) minmax(215px,1.55fr) 32px
+  }
+  .jill-inbox__table--managed .jill-inbox__columns>span:nth-child(5){display:block}
+  .jill-inbox__table--managed .jill-inbox__columns>span:nth-child(6),
+  .jill-inbox__table--managed .jill-inbox__columns>span:nth-child(7){display:none}
+  .jill-inbox__table--managed .jill-inbox__columns>span:nth-child(8){display:block;grid-column:6}
+  .jill-inbox__table--managed .jill-inbox__columns>span:nth-child(9){display:block;grid-column:7}
+  .jill-inbox__table--managed .jill-inbox__row-trigger{grid-column:2 / span 4}
+  .jill-inbox__table--managed .jill-inbox__cell--actions,
+  .jill-inbox__table--managed .jill-inbox__row:has(.jill-inbox__editor-slot:not(:empty)) .jill-inbox__cell--actions{
+    grid-column:6
+  }
+  .jill-inbox__table--managed .jill-inbox__row-end{grid-column:7}
+}
+@media(max-width:760px){
+  .jill-inbox__selection-bar{align-items:stretch}
+  .jill-inbox__selection-bar strong{flex:1 1 calc(100% - 150px);align-self:center}
+  .jill-inbox__selection-bar button{min-height:44px;flex:1 1 auto}
+  .jill-inbox__table--managed .jill-inbox__row{grid-template-columns:40px minmax(0,1fr)}
+  .jill-inbox__select-row{grid-column:1;grid-row:1;align-self:start}
+  .jill-inbox__table--managed .jill-inbox__row-trigger{grid-column:2;grid-row:1}
+  .jill-inbox__table--managed .jill-inbox__row .jill-inbox__cell--actions,
+  .jill-inbox__table--managed .jill-inbox__row:has(.jill-inbox__editor-slot:not(:empty)) .jill-inbox__cell--actions{
+    grid-column:1/-1;grid-row:2
+  }
+  .jill-inbox__table--managed .jill-inbox__editor-slot{grid-column:1/-1;grid-row:3}
+}

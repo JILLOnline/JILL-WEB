@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState,type ReactNode} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from "react";
 import {WorkContactPaging} from "../components/WorkContactPaging";
 import {Link,useFetcher,useRouteLoaderData,useSearchParams} from "react-router";
 import {archiveReason,filterArchivedRequests,partitionWorkRequests,WORK_ARCHIVE_FILTERS}
@@ -18,6 +18,7 @@ import {contactClaimLabel,contactReasonLabel,contactStatusLabel,contactTicketPat
   CONTACT_REQUEST_STATUSES,matchesContactSearch,matchesContactWorkFilter,WORK_REQUEST_TYPES,type ContactRow,type ContactSource} from "../work-contact-navigation";
 import {JillChevronDown} from "../components/JillChevronDown";
 import "../visuals/styles/shared/request-actions.css";
+import "../visuals/styles/screens/hq-request-management.css";
 
 type InboxRecord={
   submission_id:string;
@@ -31,7 +32,11 @@ type InboxRecord={
   item_count:number;
   request_type?:"event";
 };
-type ArchiveModel={ok:boolean;code:string;enabled?:boolean;removed_ids?:string[]};
+type ManagementState={submission_id:string;is_removed:boolean;management_revision:number};
+type ManagementResult={submission_id:string;operation_id:string;outcome:string};
+type ArchiveModel={ok:boolean;code:string;enabled?:boolean;removed_ids?:string[];
+  states?:ManagementState[];results?:ManagementResult[];committed_count?:number;
+  total_count?:number};
 type InboxModel={
   state:"ready"|"source_not_connected"|"source_unavailable"|"access_denied";
   requestsConnected:boolean;
@@ -94,46 +99,39 @@ function ContactRequestCard({item}:{item:ContactRow}){
     </div>
   </article>;
 }
-function ArchiveControl({item,removed,enabled,onSaved}:{
-  item:InboxRecord;removed:boolean;enabled:boolean;onSaved:()=>void;
+function ArchiveControl({item,removed,enabled,pending,onManage}:{
+  item:InboxRecord;removed:boolean;enabled:boolean;pending:boolean;
+  onManage:(action:"remove"|"restore",items:InboxRecord[])=>void;
 }) {
-  const fetcher=useFetcher<{ok:boolean;code:string}>();
-  const op=useRef<string|null>(null);
-  const done=useRef(false);
-  useEffect(()=>{
-    if(fetcher.state!=="idle"||!fetcher.data||done.current)return;
-    done.current=true;
-    if(fetcher.data.ok===true){onSaved();}
-  },[fetcher.state,fetcher.data,onSaved]);
   if(!enabled)return null;
-  const pending=fetcher.state!=="idle";
   return <div className="jill-inbox__archive-control">
-    <button type="button" disabled={pending||Boolean(fetcher.data&&!fetcher.data.ok)}
+    <button type="button" disabled={pending}
       onClick={()=>{
         const action=removed?"restore":"remove";
         if(!removed&&!window.confirm(
           "Move this request to Archive? The original order will NOT be deleted."))return;
-        const id="jill:work:archive:"+action+":"+crypto.randomUUID();
-        op.current=id;done.current=false;
-        fetcher.submit({submission_id:item.submission_id,
-          source_revision:String(item.revision),operation_id:id,action},
-          {method:"post",action:"/app/requests/archive"});
+        onManage(action,[item]);
       }}>
       {pending?"Updating…":removed?"Restore request":"Move to Archive"}
     </button>
-    {fetcher.data&&!fetcher.data.ok?
-      <p role="alert">Archive change not confirmed. Refresh the request status before trying again.</p>:null}
   </div>;
 }
-function RequestCard({item,controlsEnabled,archiveEnabled,removed,onArchiveChange}:{
+function RequestCard({item,controlsEnabled,archiveEnabled,removed,selected,
+  managementPending,onSelected,onManage}:{
   item:InboxRecord;controlsEnabled:boolean;archiveEnabled:boolean;
-  removed:boolean;onArchiveChange:()=>void;
+  removed:boolean;selected:boolean;managementPending:boolean;
+  onSelected:(selected:boolean)=>void;
+  onManage:(action:"remove"|"restore",items:InboxRecord[])=>void;
 }) {
   const statusTone=STATUS_TONE[item.customer_status]??"muted";
   type OrderModel=NonNullable<Parameters<typeof WorkOrderDetailsContent>[0]["model"]>;
   const orderDetails=useFetcher<OrderModel>();
   const [detailsOpen,setDetailsOpen]=useState(false);
   const [editorHost,setEditorHost]=useState<HTMLDivElement|null>(null);
+  const bindEditorHost=useCallback((node:HTMLDivElement|null)=>{
+    // Selection rerenders must not briefly clear the portal and discard a draft.
+    if(node)setEditorHost(node);
+  },[]);
   const cardNode=useRef<HTMLElement|null>(null);
   const requestedId=useRef<string|null>(null);
   // The nine-field canonical list intentionally contains no customer PII.
@@ -184,6 +182,12 @@ function RequestCard({item,controlsEnabled,archiveEnabled,removed,onArchiveChang
     className={"jill-inbox__card jill-inbox__card--"+statusTone+
       (detailsOpen?" jill-inbox__card--expanded":"")}>
     <div className="jill-inbox__row">
+      {archiveEnabled&&<label className="jill-inbox__select-row">
+        <span className="jill-inbox__sr-only">Select request #{requestShortId(item.submission_id)}</span>
+        <input type="checkbox" checked={selected}
+          onChange={event=>onSelected(event.target.checked)}
+          onClick={event=>event.stopPropagation()}/>
+      </label>}
       <button type="button" className="jill-inbox__row-trigger"
         aria-expanded={detailsOpen}
         aria-controls={"jill-inbox-details-"+requestShortId(item.submission_id)}
@@ -204,7 +208,7 @@ function RequestCard({item,controlsEnabled,archiveEnabled,removed,onArchiveChang
         <WorkRequestQuickActions record={item} enabled={controlsEnabled}
           direct editorHost={editorHost}/>
         <ArchiveControl item={item} removed={removed}
-          enabled={archiveEnabled} onSaved={onArchiveChange}/>
+          enabled={archiveEnabled} pending={managementPending} onManage={onManage}/>
       </div>
       <button type="button" className="jill-inbox__row-end"
         aria-label={(detailsOpen?"Hide":"Show")+" order details for request #"+
@@ -214,7 +218,7 @@ function RequestCard({item,controlsEnabled,archiveEnabled,removed,onArchiveChang
         onClick={toggleDetails}>
         <JillChevronDown/>
       </button>
-      <div className="jill-inbox__editor-slot" ref={setEditorHost}
+      <div className="jill-inbox__editor-slot" ref={bindEditorHost}
         id={"jill-inbox-editor-"+requestShortId(item.submission_id)}/>
     </div>
     <section className="jill-inbox__order-details"
@@ -258,8 +262,15 @@ export default function WorkMerchantInbox() {
   const [status,setStatus]=useState("all");
   const [sort,setSort]=useState("recent");
   const archiveFetch=useFetcher<ArchiveModel>();
+  const managementFetch=useFetcher<ArchiveModel>();
   const {search,searching,startSearch,loadMore,clearSearch}=useWorkRequestDetailSearch(data.records.length);
   const [archiveRefresh,setArchiveRefresh]=useState(0);
+  const [selectedIds,setSelectedIds]=useState<Set<string>>(()=>new Set());
+  const [managementMessage,setManagementMessage]=useState("");
+  const [pendingOperations,setPendingOperations]=useState<Array<{
+    submission_id:string;action:"remove"|"restore";source_revision:number;
+    management_revision:number;operation_id:string}>>([]);
+  const lastManagementResult=useRef<ArchiveModel|undefined>(undefined);
   // Soft-removal overlay is a separate, gated Owner+D1 read. If the feature
   // is off, status-based archives still work; no removed orders are guessed.
   useEffect(()=>{archiveFetch.load("/app/requests/archive");},
@@ -271,6 +282,10 @@ export default function WorkMerchantInbox() {
       ?archiveFetch.data.removed_ids:[],
     [archiveReady,archiveFetch.data]);
   const removedSet=useMemo(()=>new Set(removedIds),[removedIds]);
+  const managementById=useMemo(()=>new Map(
+    (archiveReady&&Array.isArray(archiveFetch.data?.states)
+      ?archiveFetch.data.states:[]).map(row=>[row.submission_id,row])),
+    [archiveReady,archiveFetch.data]);
   const grouped=useMemo(()=>partitionWorkRequests(data.records,{removedIds}),
     [data.records,removedIds]);
   const selected=useMemo(()=>{
@@ -308,9 +323,52 @@ export default function WorkMerchantInbox() {
   if(matchingContacts.length&&(sort==="recent"||sort==="oldest"))
     results.sort((a,b)=>(sort==="oldest"?1:-1)*(a.created-b.created));
   const total=selected.filter(typeOrders).length+(type==="all"||type==="contact"?selectedContacts.length:0);
+  const selectedRecords=visibleOrders.filter(row=>selectedIds.has(row.submission_id));
+  const allVisibleSelected=visibleOrders.length>0&&selectedRecords.length===visibleOrders.length;
+  const someVisibleSelected=selectedRecords.length>0&&!allVisibleSelected;
+  const archivableSelection=selectedRecords.filter(row=>!removedSet.has(row.submission_id));
+  const restorableSelection=selectedRecords.filter(row=>removedSet.has(row.submission_id));
+  const setChecked=(id:string,checked:boolean)=>setSelectedIds(current=>{
+    const next=new Set(current);if(checked)next.add(id);else next.delete(id);return next;
+  });
+  const clearSelection=()=>setSelectedIds(new Set());
+  const submitManagement=(action:"remove"|"restore",items:InboxRecord[])=>{
+    if(!items.length||pendingOperations.length||managementFetch.state!=="idle")return;
+    const operations=items.map(item=>({submission_id:item.submission_id,action,
+      source_revision:item.revision,
+      management_revision:managementById.get(item.submission_id)?.management_revision??0,
+      operation_id:"jill:work:archive:"+action+":"+crypto.randomUUID()}));
+    setPendingOperations(operations);
+    setManagementMessage("");
+    managementFetch.submit({operations},{method:"post",action:"/app/requests/archive",
+      encType:"application/json"});
+  };
+  useEffect(()=>{
+    if(managementFetch.state!=="idle"||!managementFetch.data||
+      lastManagementResult.current===managementFetch.data)return;
+    lastManagementResult.current=managementFetch.data;
+    if(!managementFetch.data.results){
+      setManagementMessage("The operation could not be confirmed. Retry the original operation.");
+      return;
+    }
+    const results=managementFetch.data.results;
+    const unresolved=new Set(results.filter(row=>
+      !["committed","already_committed"].includes(row.outcome))
+      .map(row=>row.submission_id));
+    const resolved=new Set(results.filter(result=>
+      !["unconfirmed","source_unavailable"].includes(result.outcome)).map(result=>result.operation_id));
+    setPendingOperations(current=>current.filter(operation=>!resolved.has(operation.operation_id)));
+    setSelectedIds(current=>new Set([...current].filter(id=>unresolved.has(id))));
+    const saved=managementFetch.data.committed_count??0;
+    const uncertain=results.filter(row=>["unconfirmed","source_unavailable"].includes(row.outcome)).length;
+    setManagementMessage(unresolved.size
+      ?`${saved} of ${results.length} requests saved. ${unresolved.size} need review.${uncertain?` ${uncertain} uncertain operation${uncertain===1?"":"s"} will retry with the same operation ID after readback.`:" Refresh stale request state before retrying."}`
+      :`${saved} request${saved===1?"":"s"} saved. Reloading the authoritative archive state…`);
+    setArchiveRefresh(n=>n+1);
+  },[managementFetch.state,managementFetch.data]);
   const startFullSearch=()=>{
     if(query.trim().length<2||searching)return;
-    clearFocus();setView("all");setStatus("all");
+    clearFocus();setView("all");setStatus("all");clearSelection();
     startSearch(query);
   };
   const accessLabel=data.state==="access_denied"?"REQUEST PERMISSIONS":
@@ -347,7 +405,7 @@ export default function WorkMerchantInbox() {
                     {(["active","archive","all"] as const).map(folder=>
                       <button type="button" key={folder}
                         aria-pressed={view===folder}
-                        onClick={()=>{clearFocus();setView(folder);setStatus("all");}}>
+                        onClick={()=>{clearFocus();setView(folder);setStatus("all");clearSelection();}}>
                         {folder==="active"?"Active":folder==="archive"?"Archive":"All requests"}
 
                       </button>)}
@@ -368,7 +426,7 @@ export default function WorkMerchantInbox() {
                       <span className="jill-ui__select">
                         <select value={type??"all"} onChange={event=>{
                           const value=event.target.value;
-                          setStatus("all");clearSearch();
+                          setStatus("all");clearSearch();clearSelection();
                           setParams(previous=>{
                             const next=new URLSearchParams(previous);
                             if(value==="all")next.delete("type");else next.set("type",value);
@@ -387,7 +445,7 @@ export default function WorkMerchantInbox() {
                         event.preventDefault();if(type!=="contact")startFullSearch();
                       }}>
                         <input id="jill-request-search" type="search" value={query}
-                          onChange={event=>{setQuery(event.target.value);clearSearch();}}
+                          onChange={event=>{setQuery(event.target.value);clearSearch();clearSelection();}}
                           placeholder={type==="contact"?"Ticket ID, reason or claim status":"Name, item or request number"}
                           maxLength={80} autoComplete="off"
                           aria-label="Search requests and order details"/>
@@ -399,7 +457,7 @@ export default function WorkMerchantInbox() {
                     <label>
                       Status
                       <span className="jill-ui__select">
-                      <select value={status} onChange={event=>setStatus(event.target.value)}>
+                      <select value={status} onChange={event=>{setStatus(event.target.value);clearSelection();}}>
                         {(type==="contact"?
                           [["all","All statuses"],...CONTACT_REQUEST_STATUSES]:
                           view==="archive"?WORK_ARCHIVE_FILTERS:INBOX_FILTERS)
@@ -440,10 +498,55 @@ export default function WorkMerchantInbox() {
                       Showing {results.length} of {total}
                     </p>
                   </div>
+                  {archiveReady&&visibleOrders.length?<div className="jill-inbox__selection-bar">
+                    <label>
+                      <input type="checkbox" checked={allVisibleSelected}
+                        ref={node=>{if(node)node.indeterminate=someVisibleSelected;}}
+                        onChange={event=>setSelectedIds(current=>{
+                          const next=new Set(current);
+                          for(const row of visibleOrders)event.target.checked
+                            ?next.add(row.submission_id):next.delete(row.submission_id);
+                          return next;
+                        })}/>
+                      Select requests on this page
+                    </label>
+                    <strong role="status" aria-live="polite">
+                      {selectedRecords.length} request{selectedRecords.length===1?"":"s"} selected
+                    </strong>
+                    {selectedRecords.length?<>
+                      <button type="button" disabled={managementFetch.state!=="idle"||pendingOperations.length>0||
+                          archivableSelection.length===0}
+                        onClick={()=>{
+                          const targets=archivableSelection;
+                          if(targets.length&&window.confirm(
+                            `Move ${targets.length} selected request${targets.length===1?"":"s"} to Archive? Original requests and bookings are unchanged.`))
+                            submitManagement("remove",targets);
+                        }}>
+                        Archive selected{archivableSelection.length!==selectedRecords.length
+                          ?` (${archivableSelection.length})`:""}
+                      </button>
+                      <button type="button" disabled={managementFetch.state!=="idle"||pendingOperations.length>0||
+                          restorableSelection.length===0}
+                        onClick={()=>submitManagement("restore",restorableSelection)}>
+                        Restore selected{restorableSelection.length!==selectedRecords.length
+                          ?` (${restorableSelection.length})`:""}
+                      </button>
+                      <button type="button" className="jill-inbox__selection-clear"
+                        onClick={clearSelection}>Clear selection</button>
+                    </>:null}
+                  </div>:null}
+                  {managementMessage?<p className="jill-inbox__management-result"
+                    role={managementFetch.data?.ok?"status":"alert"} aria-live="polite">
+                    {managementMessage}
+                  </p>:null}
+                  {pendingOperations.length>0&&managementFetch.state==="idle"?
+                    <button type="button" onClick={()=>managementFetch.submit(
+                      {operations:pendingOperations},{method:"post",action:"/app/requests/archive",
+                        encType:"application/json"})}>Retry original operation</button>:null}
                   {results.length
-                    ? <div className="jill-inbox__table" aria-label="Request rows">
+                    ? <div className={"jill-inbox__table"+(archiveReady&&visibleOrders.length?" jill-inbox__table--managed":"")} aria-label="Request rows">
                         <div className="jill-inbox__columns" aria-hidden="true">
-                          <span>Customer</span><span>Request</span>
+                          {archiveReady&&visibleOrders.length>0&&<span>Select</span>}<span>Customer</span><span>Request</span>
                           <span>Status</span><span>Stage</span>
                           <span>Needed by</span><span>Submitted</span>
                           <span>Actions</span><span aria-hidden="true"/>
@@ -455,7 +558,10 @@ export default function WorkMerchantInbox() {
                               controlsEnabled={data.controlsEnabled===true}
                               archiveEnabled={archiveReady}
                               removed={removedSet.has(item.submission_id)}
-                              onArchiveChange={()=>setArchiveRefresh(n=>n+1)}/>)}
+                              selected={selectedIds.has(item.submission_id)}
+                              managementPending={managementFetch.state!=="idle"||pendingOperations.length>0}
+                              onSelected={checked=>setChecked(item.submission_id,checked)}
+                              onManage={submitManagement}/>)}
                         </div>
                       </div>
                     : <div className="jill-inbox__empty" role="status">

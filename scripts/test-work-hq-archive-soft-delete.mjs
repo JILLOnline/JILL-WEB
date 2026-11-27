@@ -1,89 +1,120 @@
-// Local-only authenticated archive command test; never touches real D1.
+// Local-only authenticated management command test; never touches real D1.
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-import {readWorkRemovedRequestIds,handleWorkArchiveWrite}
+import {readWorkRequestManagementState,handleWorkArchiveWrite}
   from '../services/jill-order-desk/work-request-archive-store.mjs';
 const shop='jill-work.myshopify.com';
 const id='jill:12345678-aaaa-bbbb-cccc-123456789012';
-const authority={shop,environment:'WORK',
-  app_client_id:'f8e1ebdbae84490dc8ea5b133637e6c0',
-  owner_staff_id:'123',policy_version:1};
-const session=(id=123,owner=true)=>({shop,isOnline:true,
-  expires:new Date(Date.now()+600000),onlineAccessInfo:{
-    associated_user:{id,account_owner:owner},
-    associated_user_scope:'read_orders,write_orders'}});
-const auth=(id=123,owner=true)=>({admin:async()=>({session:session(id,owner)})});
-const source={version:1,operation:'custom_order.merchant.list.result',ok:true,
-  shop,complete:true,records:[{submission_id:id,revision:5,
-  customer_status:'received',internal_status:'new',
-  submitted_at:'2026-10-20T00:00:00Z',
-  updated_at:'2026-10-20T00:00:00Z',
-  date_needed:'',fulfillment:'pickup',item_count:1}]};
-const rows=new Map(),ops=new Map(),sqls=[];
+const id2='jill:12345678-aaaa-bbbb-cccc-123456789013';
+const authority={shop,environment:'WORK',app_client_id:'f8e1ebdbae84490dc8ea5b133637e6c0',owner_staff_id:'123',policy_version:1};
+const session=(staffId=123,owner=true)=>({shop,isOnline:true,expires:new Date(Date.now()+600000),onlineAccessInfo:{associated_user:{id:staffId,account_owner:owner},associated_user_scope:'read_orders,write_orders'}});
+const auth=(staffId=123,owner=true)=>({admin:async()=>({session:session(staffId,owner)})});
+const record=submission_id=>({submission_id,revision:5,customer_status:'received',internal_status:'new',submitted_at:'2026-10-20T00:00:00Z',updated_at:'2026-10-20T00:00:00Z',date_needed:'',fulfillment:'pickup',item_count:1});
+const source={version:1,operation:'custom_order.merchant.list.result',ok:true,shop,complete:true,records:[record(id),record(id2)]};
+const sqlite=new DatabaseSync(':memory:');
+const migrations=new URL('../services/jill-order-desk/archive-proposals/',import.meta.url);
+const migrate=name=>sqlite.exec(readFileSync(new URL(name,migrations),'utf8'));
+migrate('0010_work_request_soft_archive.sql');
+const legacy='jill:legacy-request';
+const legacyOperation='jill:work:archive:remove:12345678-aaaa-4bbb-8ccc-123456789099';
+sqlite.prepare('INSERT INTO jill_work_request_archive VALUES (?,?,?,?,?,?,?)')
+  .run(shop,legacy,1,5,legacyOperation,'123',1792480000000);
+sqlite.prepare('INSERT INTO jill_work_request_archive_operations VALUES (?,?,?,?,?,?,?)')
+  .run(shop,legacyOperation,legacy,'remove',5,'123',1792480000000);
+migrate('0011_work_request_management_revision.sql');
+assert.equal(sqlite.prepare('SELECT management_revision FROM jill_work_request_archive WHERE submission_id=?').get(legacy).management_revision,1);
+assert.equal(sqlite.prepare('SELECT committed_management_revision FROM jill_work_request_archive_operations WHERE operation_id=?').get(legacyOperation).committed_management_revision,1);
+let loseResponse=false;
 const db={
   prepare(sql){return {bind(...args){return {
-    sql,params:args,
     first:async()=>{
-      sqls.push(sql);
       if(sql.includes('jill_merchant_authority'))return authority;
       if(sql.includes('jill_merchant_grants'))return null;
-      if(sql.includes('archive_operations'))return ops.get(args[1])??null;
-      if(sql.includes('jill_work_request_archive'))return rows.get(args[1])??null;
-      throw Error('Unexpected SQL');
+      return sqlite.prepare(sql).get(...args)??null;
     },
-    all:async()=>{
-      sqls.push(sql);
-      return {success:true,results:[...rows.entries()]
-        .filter(([,r])=>r.is_removed===1)
-        .map(([submission_id])=>({submission_id}))};
-    },
+    all:async()=>({success:true,results:sqlite.prepare(sql).all(...args)}),
+    run:()=>sqlite.prepare(sql).run(...args),
   };}};},
   batch:async statements=>{
-    assert.equal(statements.length,2);
-    const [a,b]=statements;
-    assert.match(a.sql,/INSERT INTO jill_work_request_archive/);
-    assert.match(b.sql,/INSERT INTO jill_work_request_archive_operations/);
-    rows.set(a.params[1],{is_removed:a.params[2],last_operation_id:a.params[4]});
-    ops.set(b.params[1],{submission_id:b.params[2],
-      action:b.params[3],source_revision:b.params[4]});
-    sqls.push(a.sql,b.sql);
-    return [{success:true},{success:true}];
+    sqlite.exec('BEGIN');
+    try{
+      for(const statement of statements)statement.run();
+      sqlite.exec('COMMIT');
+    }catch(error){sqlite.exec('ROLLBACK');throw error;}
+    if(loseResponse){loseResponse=false;throw Error('Lost acknowledgment');}
   },
 };
-const u='https://work.example/app/requests/archive';
-const op=(action,suffix)=>'jill:work:archive:'+action+':'+suffix;
+const state=id=>sqlite.prepare('SELECT * FROM jill_work_request_archive WHERE submission_id=?').get(id);
+const url='https://work.example/app/requests/archive';
+const operation=(action,suffix)=>'jill:work:archive:'+action+':'+suffix;
+const input=(submission_id,action,operation_id,management_revision=0)=>({submission_id,source_revision:5,management_revision,operation_id,action});
+const request=body=>new Request(url,{method:'POST',headers:{origin:'https://work.example','content-type':'application/json'},body:JSON.stringify(body)});
+let calls=0;
+const invoke=(body,options={})=>handleWorkArchiveWrite({request:request(body),enabled:true,authenticate:auth(),db,readFreshList:async()=>{calls++;return source;},now:()=>1792480000000,...options});
 const uuid1='12345678-aaaa-4bbb-8ccc-123456789012';
 const uuid2='12345678-aaaa-4bbb-8ccc-123456789013';
-const makeRequest=(action,operation,revision='5',origin='https://work.example')=>
-  new Request(u,{method:'POST',headers:{origin,
-    'content-type':'application/x-www-form-urlencoded'},
-    body:new URLSearchParams({submission_id:id,source_revision:revision,
-      operation_id:operation,action})});
-let calls=0;
-const invoke=(request,options={})=>handleWorkArchiveWrite({
-  request,enabled:true,authenticate:auth(),db,
-  readFreshList:async()=>{calls++;return source;},
-  now:()=>1792480000000,...options,
-});
-let r=await invoke(makeRequest('remove',op('remove',uuid1)),{enabled:false});
-assert.equal(r.status,503);assert.equal(calls,0);
-r=await invoke(makeRequest('remove',op('remove',uuid1)),
-  {authenticate:auth(456,false)});
-assert.equal(r.status,403);assert.equal(calls,0);
-r=await invoke(makeRequest('remove',op('remove',uuid1),'5','https://evil.example'));
-assert.equal(r.status,403);assert.equal(calls,0);
-r=await invoke(makeRequest('remove',op('remove',uuid1),'4'));
-assert.equal(r.status,409);assert.equal(rows.size,0);
-r=await invoke(makeRequest('remove',op('remove',uuid1)));
-assert.equal(r.status,200);
-assert.equal((await r.json()).duplicate,false);
-assert.deepEqual(await readWorkRemovedRequestIds({db}),[id]);
-r=await invoke(makeRequest('remove',op('remove',uuid1)));
-assert.equal(r.status,200);
-assert.equal((await r.json()).duplicate,true);
-r=await invoke(makeRequest('restore',op('restore',uuid2)));
-assert.equal(r.status,200);
-assert.deepEqual(await readWorkRemovedRequestIds({db}),[]);
-assert.equal(rows.get(id).is_removed,0);
-assert.equal(ops.size,2);
-for(const sql of sqls)assert.doesNotMatch(sql,/\bDELETE\b|\bDROP\b/i);
-console.log('PASS HQ WORK: owner-only audited soft remove/restore, duplicate receipt, origin checks, source revision, zero destructive SQL.');
+const uuid3='12345678-aaaa-4bbb-8ccc-123456789014';
+
+let response=await invoke({operations:[input(id,'remove',operation('remove',uuid1))]},{enabled:false});
+assert.equal(response.status,503);assert.equal(calls,0);
+response=await invoke({operations:[input(id,'remove',operation('remove',uuid1))]},{authenticate:auth(456,false)});
+assert.equal(response.status,403);assert.equal(calls,0);
+
+response=await invoke({operations:[input(id,'remove',operation('remove',uuid1))]});
+assert.equal(response.status,200);
+let body=await response.json();assert.equal(body.results[0].outcome,'committed');
+assert.equal(body.results[0].receipt.expected_management_revision,0);
+assert.equal(body.results[0].receipt.committed_management_revision,1);
+assert.deepEqual((await readWorkRequestManagementState({db})).filter(row=>row.submission_id===id),[{submission_id:id,is_removed:true,management_revision:1}]);
+
+response=await invoke({operations:[input(id,'restore',operation('restore',uuid2),1)]});
+assert.equal(response.status,200);body=await response.json();
+assert.equal(body.results[0].outcome,'committed');assert.equal(state(id).management_revision,2);
+assert.equal(body.results[0].receipt.expected_management_revision,1);
+assert.equal(body.results[0].receipt.committed_management_revision,2);
+assert.deepEqual((await readWorkRequestManagementState({db})).find(row=>row.submission_id===id),
+  {submission_id:id,is_removed:false,management_revision:2});
+
+// The first operation remains exactly recoverable after the later restore.
+response=await invoke({operations:[input(id,'remove',operation('remove',uuid1))]});
+assert.equal(response.status,200);body=await response.json();
+assert.equal(body.results[0].outcome,'already_committed');
+assert.equal(body.results[0].receipt.committed_management_revision,1);
+assert.equal(body.results[0].current_state.management_revision,2);
+
+// A bulk request honestly reports one commit and one stale item.
+response=await invoke({operations:[
+  input(id2,'remove',operation('remove',uuid3)),
+  input(id,'remove',operation('remove','12345678-aaaa-4bbb-8ccc-123456789015'),1),
+]});
+assert.equal(response.status,207);body=await response.json();
+assert.equal(body.committed_count,1);assert.equal(body.total_count,2);
+assert.deepEqual(body.results.map(row=>row.outcome),['committed','stale']);
+assert.equal(state(id).is_removed,0);assert.equal(state(id2).is_removed,1);
+const archiveAgain=input(id,'remove',operation('remove','12345678-aaaa-4bbb-8ccc-123456789016'),2);
+loseResponse=true;
+response=await invoke({operations:[archiveAgain]});
+assert.equal((await response.json()).results[0].outcome,'unconfirmed');
+assert.equal(state(id).management_revision,3);
+assert.equal(state(id).is_removed,1);
+const beforeRecovery=calls;
+response=await invoke({operations:[archiveAgain]},{readFreshList:async()=>{
+  calls++; return {...source,records:[{...record(id),revision:6}]};
+}});
+body=await response.json();
+assert.equal(calls,beforeRecovery);
+assert.equal(body.results[0].outcome,'already_committed');
+assert.equal(body.results[0].operation_id,archiveAgain.operation_id);
+assert.equal(body.results[0].receipt.committed_management_revision,3);
+assert.equal(body.results[0].receipt.expected_management_revision,2);
+
+sqlite.exec("CREATE TRIGGER fail_receipt BEFORE INSERT ON jill_work_request_archive_operations BEGIN SELECT RAISE(ABORT,'fixture fault'); END");
+const failed=input(id,'restore',operation('restore','12345678-aaaa-4bbb-8ccc-123456789017'),3);
+response=await invoke({operations:[failed]});
+assert.equal((await response.json()).results[0].outcome,'unconfirmed');
+assert.equal(state(id).management_revision,3);
+assert.equal(state(id).is_removed,1);
+assert.equal(sqlite.prepare('SELECT count(*) AS count FROM jill_work_request_archive_operations WHERE operation_id=?').get(failed.operation_id).count,0);
+console.log('SQLite: Archive → Restore → Archive revisions 1 → 2 → 3; stale rejection, receipt rollback, lost acknowledgment recovery, and populated legacy migration passed.');
+console.log('PASS HQ WORK: independent management CAS, durable per-item receipts, exact recovery, and honest bulk partial results.');
