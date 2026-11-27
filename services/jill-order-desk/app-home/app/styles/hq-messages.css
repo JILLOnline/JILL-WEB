@@ -22,6 +22,14 @@
 .jill-messages__thread small{font-size:11px;color:var(--jill-muted)}
 .jill-messages__thread:hover,.jill-messages__thread--active{
   border-color:#ab7bc9;background:#f2e8f9}
+.jill-messages__thread-row{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:8px}
+.jill-messages__thread-row:has(input){grid-template-columns:auto minmax(0,1fr)}
+.jill-messages__thread-row input{margin:6px;accent-color:var(--jill-plum)}
+.jill-messages__organization{display:flex;align-items:center;flex-wrap:wrap;gap:10px;
+  margin:0 0 12px;padding:10px;border:1px solid var(--jill-border);border-radius:9px}
+.jill-messages__organization label{display:flex;align-items:center;gap:7px}
+.jill-messages__organization select,.jill-messages__organization button{min-height:38px}
+.jill-messages__organization p{flex-basis:100%;margin:0}
 .jill-messages__conversation{border:1px solid var(--jill-border);background:#fff;
   border-radius:10px;padding:13px;min-width:0;min-height:200px}
 .jill-messages__placeholder{color:var(--jill-muted);padding:15px}

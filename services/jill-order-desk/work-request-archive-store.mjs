@@ -4,7 +4,9 @@ import {readWorkMerchantPermission} from './merchant-access.mjs';
 import {projectWorkMerchantInbox} from './merchant-inbox-read.mjs';
 const SHOP='jill-work.myshopify.com';
 const ID=/^[A-Za-z0-9._:-]{8,128}$/;
-const OP=/^jill:work:archive:(?:remove|restore):[0-9a-f]{8}-[0-9a-f-]{27,36}$/;
+const OP=/^jill:work:(?:archive|thread-archive):(?:remove|restore):[0-9a-f]{8}-[0-9a-f-]{27,36}$/;
+const REQUEST_SCOPE=Object.freeze({table:'jill_work_request_archive',operation:'archive'});
+const CONVERSATION_SCOPE=Object.freeze({table:'jill_work_conversation_archive',operation:'thread-archive'});
 const HEADER={'cache-control':'private, no-store, max-age=0','x-content-type-options':'nosniff'};
 const respond=(status,code,extra={})=>Response.json({ok:status===200,code,...extra},
   {status,headers:HEADER});
@@ -25,11 +27,16 @@ export async function readWorkRemovedRequestIds({db}={}){
     throw Error('unverified_archive_rows');
   return result.results.map(row=>row.submission_id);
 }
-/** @param {{db?:any}} [options] */
-export async function readWorkRequestManagementState({db}={}){
+/** @param {{db?:any,conversation?:boolean,submissionIds?:string[]}} [options] */
+export async function readWorkRequestManagementState({db,conversation=false,submissionIds}={}){
   if(typeof db?.prepare!=='function')throw Error('archive_database_unavailable');
+  if(submissionIds&&(!Array.isArray(submissionIds)||submissionIds.length>50||
+    submissionIds.some(id=>typeof id!=='string'||!ID.test(id))))throw Error('invalid_archive_scope');
+  if(submissionIds?.length===0)return [];
+  const {table}=conversation?CONVERSATION_SCOPE:REQUEST_SCOPE;
+  const scope=submissionIds?' AND submission_id IN ('+submissionIds.map(()=>'?').join(',')+')':'';
   const result=await db.prepare('SELECT submission_id,is_removed,management_revision '+
-    'FROM jill_work_request_archive WHERE shop=? LIMIT 51').bind(SHOP).all();
+    'FROM '+table+' WHERE shop=?'+scope+' LIMIT 51').bind(SHOP,...(submissionIds??[])).all();
   if(!result?.success||!Array.isArray(result.results)||result.results.length>50||
      result.results.some(row=>!ID.test(row?.submission_id||'')||
        ![0,1].includes(row?.is_removed)||
@@ -58,7 +65,7 @@ export async function handleWorkArchiveRead({request,enabled=false,
       states});
   }catch{return respond(503,'archive_unavailable');}
 }
-function validateOperation(v){
+function validateOperation(v,scope){
   if(!v||typeof v!=='object'||Array.isArray(v)||
      Object.keys(v).some(k=>!['submission_id','source_revision','management_revision',
        'operation_id','action'].includes(k))||Object.keys(v).length!==5||
@@ -68,12 +75,12 @@ function validateOperation(v){
      !Number.isSafeInteger(Number(v.management_revision))||
      Number(v.management_revision)<0||Number(v.management_revision)>1000000||
      !['remove','restore'].includes(v.action)||!OP.test(v.operation_id||'')||
-     !v.operation_id.startsWith('jill:work:archive:'+v.action+':'))
+     !v.operation_id.startsWith('jill:work:'+scope.operation+':'+v.action+':'))
     throw Error('invalid_body');
   return {...v,source_revision:Number(v.source_revision),
     management_revision:Number(v.management_revision)};
 }
-async function parseBody(request){
+async function parseBody(request,scope){
   const type=request.headers.get('content-type')?.split(';')[0];
   const size=request.headers.get('content-length');
   if(size!==null&&(!/^[0-9]{1,5}$/.test(size)||Number(size)>24576))
@@ -85,7 +92,7 @@ async function parseBody(request){
     if(!body||Object.keys(body).length!==1||!Array.isArray(body.operations)||
        body.operations.length<1||body.operations.length>50)
       throw Error('invalid_body');
-    const operations=body.operations.map(validateOperation);
+    const operations=body.operations.map(input=>validateOperation(input,scope));
     if(new Set(operations.map(x=>x.submission_id)).size!==operations.length||
        new Set(operations.map(x=>x.operation_id)).size!==operations.length)
       throw Error('invalid_body');
@@ -98,17 +105,17 @@ async function parseBody(request){
        Object.hasOwn(v,k))throw Error('invalid_body');
     v[k]=x;
   }
-  return [validateOperation(v)];
+  return [validateOperation(v,scope)];
 }
-async function receipt(db,id){
+async function receipt(db,id,scope){
   return db.prepare('SELECT submission_id,action,source_revision,'+
     'expected_management_revision,committed_management_revision,actor_staff_id FROM '+
-    'jill_work_request_archive_operations WHERE shop=? AND operation_id=?')
+    scope.table+'_operations WHERE shop=? AND operation_id=?')
     .bind(SHOP,id).first();
 }
-async function current(db,id){
+async function current(db,id,scope){
   return db.prepare('SELECT is_removed,management_revision,last_operation_id FROM '+
-    'jill_work_request_archive WHERE shop=? AND submission_id=?')
+    scope.table+' WHERE shop=? AND submission_id=?')
     .bind(SHOP,id).first();
 }
 function same(rec,input) {
@@ -116,11 +123,11 @@ function same(rec,input) {
     rec?.source_revision===input.source_revision&&
     rec?.expected_management_revision===input.management_revision;
 }
-async function executeOne({db,input,grant,now,readSources}){
+async function executeOne({db,input,grant,now,readSources,scope}){
   const desired=input.action==='remove'?1:0;
-  const prior=await receipt(db,input.operation_id);
+  const prior=await receipt(db,input.operation_id,scope);
   if(prior){
-    const state=await current(db,input.submission_id);
+    const state=await current(db,input.submission_id,scope);
     return same(prior,input)&&prior.actor_staff_id===String(grant.staffId)
       ?{submission_id:input.submission_id,operation_id:input.operation_id,
         outcome:'already_committed',receipt:prior,current_state:state}
@@ -138,22 +145,22 @@ async function executeOne({db,input,grant,now,readSources}){
       outcome:'unconfirmed'};
   const committed=input.management_revision+1;
   const q1=input.management_revision===0
-    ?db.prepare('INSERT INTO jill_work_request_archive '+
+    ?db.prepare('INSERT INTO '+scope.table+' '+
     '(shop,submission_id,is_removed,revision,management_revision,last_operation_id,'+
     'updated_by_staff_id,updated_at_ms) VALUES (?,?,?,?,?,?,?,?) '+
     'ON CONFLICT(shop,submission_id) DO NOTHING').bind(
       SHOP,input.submission_id,desired,input.source_revision,committed,
       input.operation_id,String(grant.staffId),at)
-    :db.prepare('UPDATE jill_work_request_archive SET is_removed=?,revision=?,'+
+    :db.prepare('UPDATE '+scope.table+' SET is_removed=?,revision=?,'+
       'management_revision=?,last_operation_id=?,updated_by_staff_id=?,updated_at_ms=? '+
       'WHERE shop=? AND submission_id=? AND management_revision=?').bind(
       desired,input.source_revision,committed,input.operation_id,String(grant.staffId),at,
       SHOP,input.submission_id,input.management_revision);
-  const q2=db.prepare('INSERT INTO jill_work_request_archive_operations '+
+  const q2=db.prepare('INSERT INTO '+scope.table+'_operations '+
     '(shop,operation_id,submission_id,action,source_revision,'+
     'expected_management_revision,committed_management_revision,'+
     'actor_staff_id,committed_at_ms) '+
-    'SELECT ?,?,?,?,?,?,?,?,? FROM jill_work_request_archive '+
+    'SELECT ?,?,?,?,?,?,?,?,? FROM '+scope.table+' '+
     'WHERE shop=? AND submission_id=? AND last_operation_id=? '+
     'AND management_revision=?').bind(
       SHOP,input.operation_id,input.submission_id,input.action,
@@ -161,7 +168,7 @@ async function executeOne({db,input,grant,now,readSources}){
       String(grant.staffId),at,SHOP,input.submission_id,input.operation_id,committed);
   await db.batch([q1,q2]);
   const [saved,state]=await Promise.all([
-    receipt(db,input.operation_id),current(db,input.submission_id)]);
+    receipt(db,input.operation_id,scope),current(db,input.submission_id,scope)]);
   if(same(saved,input)&&saved.committed_management_revision===committed)
     return {submission_id:input.submission_id,operation_id:input.operation_id,
       outcome:'committed',receipt:saved,current_state:state};
@@ -174,9 +181,9 @@ async function executeOne({db,input,grant,now,readSources}){
 /** @param {{request?:Request,enabled?:boolean,
  * authenticate?:{admin:(request:Request)=>Promise<{session:any}>},
  * db?:any,readFreshList?:()=>Promise<any>,
- * now?:()=>number}} [options] */
+ * now?:()=>number,conversation?:boolean}} [options] */
 export async function handleWorkArchiveWrite({request,enabled=false,
-  authenticate,db,readFreshList,now=Date.now}={}){
+  authenticate,db,readFreshList,now=Date.now,conversation=false}={}){
   if(request?.method!=='POST')return respond(405,'method_not_allowed');
   if(enabled!==true)return respond(503,'archive_not_enabled');
   if(typeof authenticate?.admin!=='function'||
@@ -188,7 +195,8 @@ export async function handleWorkArchiveWrite({request,enabled=false,
   if(request.headers.get('origin')!==new URL(request.url).origin)
     return respond(403,'invalid_origin');
   let inputs;
-  try{inputs=await parseBody(request);}
+  const scope=conversation?CONVERSATION_SCOPE:REQUEST_SCOPE;
+  try{inputs=await parseBody(request,scope);}
   catch{return respond(400,'invalid_archive_command');}
   let sourcePromise;
   const readSources=()=>sourcePromise??=(async()=>{
@@ -203,7 +211,7 @@ export async function handleWorkArchiveWrite({request,enabled=false,
   }};
   const results=[];
   for(const input of inputs){
-    try{results.push(await executeOne({db,input,grant:actor,now,readSources}));}
+    try{results.push(await executeOne({db,input,grant:actor,now,readSources,scope}));}
     catch{
       // D1 may have committed. Preserve the operation ID for exact readback.
       results.push({submission_id:input.submission_id,
