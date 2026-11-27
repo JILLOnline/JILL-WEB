@@ -113,37 +113,26 @@ features only attributes each state to the explicitly named scope.
 
 ## Environment and release registry
 
-Management source increments pending integration and signed WORK verification:
-the [consolidated HQ development candidate](https://github.com/JILLOnline/JILL-WEB/commit/6fd265b45052a0f77eebf8e6ef0859e585a84810)
-combines Requests Trash, Contact status edits and conversation Archive/Restore
-on the reconstructed baseline. Typecheck, scoped SQLite and mounted Messages
-checks passed. This source branch has separate migration and feature gates.
-Its [Requests folder increment](https://github.com/JILLOnline/JILL-WEB/commit/2ca0aaadff8af0a4bd9996f6015523af9e6f5c89)
-adds individual and bulk Move between Inbox and Follow up using proposal 0012.
-SQLite, typecheck and mounted Requests at 390, 768 and 1440 px passed.
-The [Contact organization increment](https://github.com/JILLOnline/JILL-WEB/commit/54349e1d1ab52b3b35d963bce6ba3bf788e9dd31)
-adds individual and bulk Move, Archive, Trash and Restore via proposal 0014.
-SQLite, typecheck and mounted Contact at 390 and 1440 px passed.
-The [Contact folder query increment](https://github.com/JILLOnline/JILL-WEB/commit/ed602f8db8fc1da9cf5dd1db1c482e0d5cf9f0cc)
-adds authorized server filtering, matching totals and pagination. Select all
-matching is offered for complete folders within the 50-ticket command limit.
-The [cross-page Contact increment](https://github.com/JILLOnline/JILL-WEB/commit/2e81d209a8e20965340ea4001a964de5e52e53b8)
-captures a server-authorized selection and executes one bulk request for up
-to 100 tickets. SQLite verified 51 committed moves and exact replay, and
-mounted Contact checks passed at 390/1440 px. Larger folders still use page
-selection. This source increment is pending consolidated WORK release.
-[Requests Trash and Restore](https://github.com/JILLOnline/JILL-WEB/commit/42f97c13055dc66f10a5db51c41582b8b49a18c7)
-passed SQLite and mounted Requests checks and adds proposal migration 0012.
-The [reconstructed Trash branch](https://github.com/JILLOnline/JILL-WEB/commit/a2391f37dbf9547007e3e771e9f67c9c29721611)
-also passed typecheck, SQLite, and mounted checks at all three widths.
-[Contact single and bulk status editing](https://github.com/JILLOnline/JILL-WEB/commit/75909ce7ab72fa4396fbfaa8f129d1eb7fc0eda9)
-passed SQLite, typecheck and mounted browser checks at 390 and 1440 px using
-the existing Contact schema and gate.
-The [Contact integration branch](https://github.com/JILLOnline/JILL-WEB/commit/2090062f8aef0ee5348eb4e433ab3328b499b8ce)
-ports it to reconstructed HQ. The existing status gate is absent from WORK.
-[Conversation Archive and Restore](https://github.com/JILLOnline/JILL-WEB/commit/50df91ab07da0722098f7d52dc5e7f4cf295cab1)
-passed SQLite and mounted browser checks at 390 and 1440 px and adds proposal
-migration 0013. Individual-message management remains open.
+The [consolidated HQ development branch](https://github.com/JILLOnline/JILL-WEB/commit/ab2433d411b456604683913c6bd5cc1d531c59e2)
+combines Requests custom folders and bulk status/stage editing, Contact
+cross-page actions in automatic 50-ticket batches, conversation Archive/Restore,
+and private individual Custom Order message organization. Typecheck, canary
+build, Wrangler dry run, SQLite and focused mounted Chromium checks passed.
+One Contact action processed 103 tickets in the browser fixture. A 5,000-ticket
+snapshot safety cap remains.
+
+The consolidated development artifact manifest SHA-256 is
+`4895041d40fcfa034266de11ca55136637aa25b7f4b02f72724ac4bb073bfbbc`.
+Its WORK package uses proposal migrations 0012–0016, retains the existing
+Archive gate, and adds the Contact status, Contact organization, conversation
+archive and individual message archive gates. Version 69 remains the running
+baseline. Signed checks and provider approvals for this package remain pending.
+
+[Rewards journal source](https://github.com/JILLOnline/JILL-WEB/commit/831f2076c0e5799e17f3f6cf27e93a9b7ae9e6fd)
+adds HQ Shopify member lookup, proposed grants/deductions, and receipt-backed
+transaction history. SQLite and mounted Chromium passed. The journal records
+intent only. Canonical wallet application, reconciliation, offers, campaigns,
+giveaways, Levels and My JILL projection remain open.
 
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.
