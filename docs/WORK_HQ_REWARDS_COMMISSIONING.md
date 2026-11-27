@@ -61,6 +61,15 @@ runtime rollback.
 
 ## Wallet and gate sequence
 
+On the Owner machine, use the existing private, already-linked WORK
+Rewards checkout. From its `.work-backend` directory, renew authorization
+with `npx --yes @google/clasp@3.4.1 login` if needed. In the browser, choose
+the Google account that owns the existing WORK project. Then run
+`npx --yes @google/clasp@3.4.1 list-deployments` from the same directory.
+The deployment ID below must appear with a numeric version. Verify the
+project and wallet namespace in its private settings. Keep OAuth credentials
+and Script Property values on that machine.
+
 1. In the Owner's authenticated Google Apps Script project, read the current
    deployment and numeric version for
    `AKfycbz1_pPlDOTXWeCCKbc14NlSQ4WeerAMF6xP8FZIl9c0sOcegndVj_Ncl4rbz1h3OyQ`.
