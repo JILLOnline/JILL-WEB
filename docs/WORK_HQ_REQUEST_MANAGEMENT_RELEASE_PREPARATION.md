@@ -21,6 +21,34 @@ any local source delta, lockfile and build invocation, server module and
 static asset inventories, and the upload record tying them to version 67.
 The short tag and ETag alone cannot certify that mapping.
 
+### Uploaded content recovery
+
+A read-only GET to `/workers/scripts/jill-order-desk-canary-work/content/v2`
+returned 4,321,669 characters of multipart content. The deployment read
+immediately before and after returned the same 100/0 allocation, and the
+version list put version 67 first. The endpoint accepts a script name and
+has no version selector. These observations associate the content with
+version 67 operationally. The response did not provide an independently
+verified version ID for the downloaded bytes.
+
+The upload includes `index.js`, `assets/worker-entry-d7oPSXW9.js` and
+`assets/server-build-CWS76lEa.js`, with a map for each. The two substantive
+maps embed 26 and 319 source entries respectively. The server bundle
+references hashed client JS and CSS, including Contact navigation and
+notifications. The embedded Requests route lacks the page-selection
+control and the archive store lacks the independent management revision.
+
+Hashed 132 non-dependency source entries without logging their contents.
+The best match in the primary checkout and nested checkout comparison
+was 80 exact hashes among 115 resolved paths. The generated module
+filenames did not match files found under the workspace or temporary
+directories. This is enough source material to pursue a reconstruction.
+It does not establish the original Git tree, build configuration, lockfile,
+or a complete static asset package. A reconstruction needs an explicit
+overlay of the recovered source entries, a resolved asset and build-input
+inventory, and comparison of signed behavior against version 67 before
+it can serve as a replacement candidate.
+
 Once verified, apply the narrow Requests delta through
 `3b4a8ff81144f25763121e4b8fa1e30259e42f76` to that baseline. Compare the
 server exports (default fetch and JillContactPrivate fetch), asset manifest,
