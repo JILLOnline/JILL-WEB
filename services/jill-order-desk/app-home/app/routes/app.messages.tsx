@@ -227,12 +227,13 @@ export default function WorkMessages(){
   const start=currentPage*PAGE_SIZE;
   const visible=conversations.slice(start,start+PAGE_SIZE);
   const visibleRequests=visible.flatMap(entry=>entry.kind==="request"?[entry.item]:[]);
-  const checked=visibleRequests.filter(row=>checkedIds.has(row.submission_id));
-  const allChecked=visibleRequests.length>0&&checked.length===visibleRequests.length;
+  const checked=filtered.filter(row=>checkedIds.has(row.submission_id));
+  const onPage=visibleRequests.filter(row=>checkedIds.has(row.submission_id)).length;
+  const allChecked=visibleRequests.length>0&&onPage===visibleRequests.length;
   useEffect(()=>{
-    if(pageSelection.current)pageSelection.current.indeterminate=checked.length>0&&!allChecked;
-  },[checked.length,allChecked]);
-  useEffect(()=>{setCheckedIds(new Set());},[folder,type,query,status,dateFilter,currentPage]);
+    if(pageSelection.current)pageSelection.current.indeterminate=onPage>0&&!allChecked;
+  },[onPage,allChecked]);
+  useEffect(()=>{setCheckedIds(new Set());},[folder,type,query,status,dateFilter]);
   const send=(operations:Operation[])=>{
     setPending(operations);
     setNotice("");
@@ -375,9 +376,23 @@ export default function WorkMessages(){
           {data.organization==="unavailable"&&<p role="status">Conversation folders are unavailable.</p>}
           {canOrganize&&visibleRequests.length>0&&<div className="jill-messages__organization">
             <label><input type="checkbox" ref={pageSelection} checked={allChecked}
-              onChange={event=>setCheckedIds(new Set(event.target.checked
-                ?visibleRequests.map(row=>row.submission_id):[]))}/> Select page conversations</label>
-            <span role="status">{checked.length} selected</span>
+              onChange={event=>{
+                const select=event.target.checked;
+                setCheckedIds(current=>{
+                  const next=new Set(current);
+                  for(const row of visibleRequests)if(select)next.add(row.submission_id);else next.delete(row.submission_id);
+                  return next;
+                });
+              }}/> Select page conversations</label>
+            <span role="status">{checked.length} selected
+              {checked.length>onPage?` · ${checked.length-onPage} on other pages`:""}</span>
+            {filtered.length>visibleRequests.length&&checked.length<filtered.length&&
+              <button type="button" disabled={pending.length>0}
+                onClick={()=>setCheckedIds(new Set(filtered.map(row=>row.submission_id)))}>
+                Select all {filtered.length} matching request conversations
+              </button>}
+            {checked.length>0&&<button type="button" disabled={pending.length>0}
+              onClick={()=>setCheckedIds(new Set())}>Clear selection</button>}
             {checked.length>0&&<button type="button" disabled={pending.length>0}
               onClick={()=>organize(checked)}>{folder==="conversation_archive"?"Restore selected":"Archive selected"}</button>}
           </div>}
