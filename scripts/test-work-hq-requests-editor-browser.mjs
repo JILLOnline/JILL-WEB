@@ -94,12 +94,14 @@ try{
     assert.equal(await page.locator('.jill-inbox__order-details:not([hidden])').count(),0);
     await page.evaluate(()=>{window.confirm=()=>true;});
     const trash=width===390;
-    await page.getByRole('button',{name:trash?'Move selected to Trash':'Archive selected',exact:true}).click();
+    const move=width===768;
+    await page.getByRole('button',{name:trash?'Move selected to Trash':
+      move?'Move 1 to Follow up':'Archive selected',exact:true}).click();
     const submitted=await page.evaluate(()=>window.__submissions.at(-1));
     assert.equal(submitted.options.action,'/app/requests/archive');
     assert.equal(submitted.body.operations.length,1);
     assert.equal(submitted.body.operations[0].management_revision,0);
-    const action=trash?'trash':'remove';
+    const action=trash?'trash':move?'move_follow_up':'remove';
     assert.equal(submitted.body.operations[0].action,action);
     assert.ok(submitted.body.operations[0].operation_id.startsWith('jill:work:archive:'+action+':'));
     const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-

@@ -4,8 +4,8 @@ import {readWorkMerchantPermission} from './merchant-access.mjs';
 import {projectWorkMerchantInbox} from './merchant-inbox-read.mjs';
 const SHOP='jill-work.myshopify.com';
 const ID=/^[A-Za-z0-9._:-]{8,128}$/;
-const ACTIONS=['remove','restore','trash','restore_trash'];
-const OP=/^jill:work:(?:archive|thread-archive):(?:remove|restore|trash|restore_trash):[0-9a-f]{8}-[0-9a-f-]{27,36}$/;
+const ACTIONS=['remove','restore','trash','restore_trash','move_follow_up','move_inbox'];
+const OP=/^jill:work:(?:archive|thread-archive):(?:remove|restore|trash|restore_trash|move_follow_up|move_inbox):[0-9a-f]{8}-[0-9a-f-]{27,36}$/;
 const REQUEST_SCOPE=Object.freeze({table:'jill_work_request_archive',operation:'archive'});
 const CONVERSATION_SCOPE=Object.freeze({table:'jill_work_conversation_archive',operation:'thread-archive'});
 const HEADER={'cache-control':'private, no-store, max-age=0','x-content-type-options':'nosniff'};
@@ -36,17 +36,19 @@ export async function readWorkRequestManagementState({db,conversation=false,subm
   if(submissionIds?.length===0)return [];
   const {table}=conversation?CONVERSATION_SCOPE:REQUEST_SCOPE;
   const scope=submissionIds?' AND submission_id IN ('+submissionIds.map(()=>'?').join(',')+')':'';
-  const result=await db.prepare('SELECT submission_id,is_removed,is_trashed,management_revision '+
+  const result=await db.prepare('SELECT submission_id,is_removed,is_trashed,management_revision,folder '+
     'FROM '+table+' WHERE shop=?'+scope+' LIMIT 51').bind(SHOP,...(submissionIds??[])).all();
   if(!result?.success||!Array.isArray(result.results)||result.results.length>50||
      result.results.some(row=>!ID.test(row?.submission_id||'')||
        ![0,1].includes(row?.is_removed)||
        ![0,1].includes(row?.is_trashed)||
+       !['inbox','follow_up'].includes(row?.folder)||
        !Number.isSafeInteger(row?.management_revision)||row.management_revision<1))
     throw Error('unverified_archive_rows');
   return result.results.map(row=>Object.freeze({
     submission_id:row.submission_id,is_removed:row.is_removed===1,
     is_trashed:row.is_trashed===1,
+    folder:row.folder,
     management_revision:row.management_revision,
   }));
 }
@@ -120,7 +122,7 @@ async function receipt(db,id,scope){
     .bind(SHOP,id).first();
 }
 async function current(db,id,scope){
-  return db.prepare('SELECT is_removed,is_trashed,management_revision,last_operation_id FROM '+
+  return db.prepare('SELECT is_removed,is_trashed,management_revision,last_operation_id,folder FROM '+
     scope.table+' WHERE shop=? AND submission_id=?')
     .bind(SHOP,id).first();
 }
@@ -145,12 +147,16 @@ async function executeOne({db,input,grant,now,readSources,scope}){
       outcome:sources?'source_changed':'source_unavailable'};
   await grant.recheck();
   const previous=await current(db,input.submission_id,scope);
+  const destination=input.action==='move_follow_up'?'follow_up':
+    input.action==='move_inbox'?'inbox':null;
   const outcome=(previous?.management_revision??0)!==input.management_revision?'stale':
     (previous?.is_trashed===1)!==(input.action==='restore_trash')?'ineligible':null;
   if(outcome)return {submission_id:input.submission_id,operation_id:input.operation_id,
     outcome,current_state:previous};
   const trashAction=input.action==='trash'||input.action==='restore_trash';
-  const desired=trashAction?(previous?.is_removed??0):Number(input.action==='remove');
+  const organizationAction=trashAction||destination!==null;
+  const desired=organizationAction?(previous?.is_removed??0):Number(input.action==='remove');
+  const folder=destination??previous?.folder??'inbox';
   const trashed=Number(input.action==='trash');
   const at=now();
   if(!Number.isSafeInteger(at)||at<1600000000000)
@@ -160,14 +166,14 @@ async function executeOne({db,input,grant,now,readSources,scope}){
   const q1=input.management_revision===0
     ?db.prepare('INSERT INTO '+scope.table+' '+
     '(shop,submission_id,is_removed,revision,management_revision,last_operation_id,'+
-    'updated_by_staff_id,updated_at_ms,is_trashed) VALUES (?,?,?,?,?,?,?,?,?) '+
+    'updated_by_staff_id,updated_at_ms,is_trashed,folder) VALUES (?,?,?,?,?,?,?,?,?,?) '+
     'ON CONFLICT(shop,submission_id) DO NOTHING').bind(
       SHOP,input.submission_id,desired,input.source_revision,committed,
-      input.operation_id,String(grant.staffId),at,trashed)
+      input.operation_id,String(grant.staffId),at,trashed,folder)
     :db.prepare('UPDATE '+scope.table+' SET is_removed=?,revision=?,'+
-      'management_revision=?,last_operation_id=?,updated_by_staff_id=?,updated_at_ms=?,is_trashed=? '+
+      'management_revision=?,last_operation_id=?,updated_by_staff_id=?,updated_at_ms=?,is_trashed=?,folder=? '+
       'WHERE shop=? AND submission_id=? AND management_revision=?').bind(
-      desired,input.source_revision,committed,input.operation_id,String(grant.staffId),at,trashed,
+      desired,input.source_revision,committed,input.operation_id,String(grant.staffId),at,trashed,folder,
       SHOP,input.submission_id,input.management_revision);
   const q2=db.prepare('INSERT INTO '+scope.table+'_operations '+
     '(shop,operation_id,submission_id,action,source_revision,'+
@@ -176,10 +182,10 @@ async function executeOne({db,input,grant,now,readSources,scope}){
     'SELECT ?,?,?,?,?,?,?,?,?,? FROM '+scope.table+' '+
     'WHERE shop=? AND submission_id=? AND last_operation_id=? '+
     'AND management_revision=?').bind(
-      SHOP,input.operation_id,input.submission_id,trashAction
-        ?(input.action==='trash'?'remove':'restore'):input.action,
+      SHOP,input.operation_id,input.submission_id,organizationAction
+        ?(desired||trashed?'remove':'restore'):input.action,
       input.source_revision,input.management_revision,committed,
-      String(grant.staffId),at,trashAction?input.action:null,
+      String(grant.staffId),at,organizationAction?input.action:null,
       SHOP,input.submission_id,input.operation_id,committed);
   await db.batch([q1,q2]);
   const [saved,state]=await Promise.all([

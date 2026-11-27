@@ -32,8 +32,9 @@ type InboxRecord={
   item_count:number;
   request_type?:"event";
 };
-type ManagementAction="remove"|"restore"|"trash"|"restore_trash";
-type ManagementState={submission_id:string;is_removed:boolean;is_trashed:boolean;management_revision:number};
+type ManagementAction="remove"|"restore"|"trash"|"restore_trash"|"move_follow_up"|"move_inbox";
+type ManagementState={submission_id:string;is_removed:boolean;is_trashed:boolean;management_revision:number;
+  folder:"inbox"|"follow_up"};
 type ManagementResult={submission_id:string;operation_id:string;outcome:string};
 type ArchiveModel={ok:boolean;code:string;enabled?:boolean;removed_ids?:string[];
   states?:ManagementState[];results?:ManagementResult[];committed_count?:number;
@@ -100,8 +101,8 @@ function ContactRequestCard({item}:{item:ContactRow}){
     </div>
   </article>;
 }
-function ArchiveControl({item,removed,trashed,enabled,pending,onManage}:{
-  item:InboxRecord;removed:boolean;trashed:boolean;enabled:boolean;pending:boolean;
+function ArchiveControl({item,removed,trashed,followUp,enabled,pending,onManage}:{
+  item:InboxRecord;removed:boolean;trashed:boolean;followUp:boolean;enabled:boolean;pending:boolean;
   onManage:(action:ManagementAction,items:InboxRecord[])=>void;
 }) {
   if(!enabled)return null;
@@ -120,13 +121,16 @@ function ArchiveControl({item,removed,trashed,enabled,pending,onManage}:{
     <button type="button" disabled={pending} onClick={()=>{
       if(window.confirm("Move this request to Trash? You can restore it later. Existing bookings remain active."))
         onManage("trash",[item]);
-    }}>Move to Trash</button></>}
+    }}>Move to Trash</button>
+    <button type="button" disabled={pending}
+      onClick={()=>onManage(followUp?"move_inbox":"move_follow_up",[item])}>
+      {followUp?"Move to Inbox":"Move to Follow up"}</button></>}
   </div>;
 }
-function RequestCard({item,controlsEnabled,archiveEnabled,removed,trashed,selected,
+function RequestCard({item,controlsEnabled,archiveEnabled,removed,trashed,followUp,selected,
   managementPending,onSelected,onManage}:{
   item:InboxRecord;controlsEnabled:boolean;archiveEnabled:boolean;
-  removed:boolean;trashed:boolean;selected:boolean;managementPending:boolean;
+  removed:boolean;trashed:boolean;followUp:boolean;selected:boolean;managementPending:boolean;
   onSelected:(selected:boolean)=>void;
   onManage:(action:ManagementAction,items:InboxRecord[])=>void;
 }) {
@@ -214,7 +218,7 @@ function RequestCard({item,controlsEnabled,archiveEnabled,removed,trashed,select
       <div className="jill-inbox__cell jill-inbox__cell--actions" data-label="Actions">
         {!trashed&&<WorkRequestQuickActions record={item} enabled={controlsEnabled}
           direct editorHost={editorHost}/>}
-        <ArchiveControl item={item} removed={removed} trashed={trashed}
+        <ArchiveControl item={item} removed={removed} trashed={trashed} followUp={followUp}
           enabled={archiveEnabled} pending={managementPending} onManage={onManage}/>
       </div>
       <button type="button" className="jill-inbox__row-end"
@@ -265,7 +269,7 @@ export default function WorkMerchantInbox() {
     },{replace:true});
   };
   const [query,setQuery]=useState("");
-  const [view,setView]=useState<"active"|"archive"|"all"|"trash">("active");
+  const [view,setView]=useState<"active"|"archive"|"all"|"trash"|"follow_up">("active");
   const [status,setStatus]=useState("all");
   const [sort,setSort]=useState("recent");
   const archiveFetch=useFetcher<ArchiveModel>();
@@ -304,13 +308,18 @@ export default function WorkMerchantInbox() {
     [data.records,managementById]);
   const grouped=useMemo(()=>partitionWorkRequests(inboxRecords,{removedIds}),
     [inboxRecords,removedIds]);
+  const followUps=useMemo(()=>(grouped.active as readonly InboxRecord[])
+    .filter(row=>managementById.get(row.submission_id)?.folder==="follow_up"),
+    [grouped.active,managementById]);
   const selected=useMemo(()=>{
     if(view==="active")return (grouped.active as readonly InboxRecord[])
-      .filter(row=>matchesWorkRequestFilter(row,focus,today));
+      .filter(row=>managementById.get(row.submission_id)?.folder!=="follow_up"&&
+        matchesWorkRequestFilter(row,focus,today));
+    if(view==="follow_up")return followUps;
     if(view==="archive")return grouped.archive;
     if(view==="trash")return trashRecords;
     return inboxRecords;
-  },[view,grouped,inboxRecords,trashRecords,focus,today]);
+  },[view,grouped,inboxRecords,trashRecords,focus,today,followUps,managementById]);
   const visible=useMemo(()=>{
     const pool=view==="archive"
       ?filterArchivedRequests(selected,status,removedIds):selected;
@@ -421,12 +430,13 @@ export default function WorkMerchantInbox() {
         </s-banner>}
         {(data.state==="ready"||contact?.state==="verified")&&<>
                   <nav className="jill-inbox__views" aria-label="Request folders">
-                    {(["active","archive","all","trash"] as const)
-                      .filter(folder=>folder!=="trash"||(archiveReady&&type!=="contact")).map(folder=>
+                    {(["active","follow_up","archive","all","trash"] as const)
+                      .filter(folder=>!["trash","follow_up"].includes(folder)||(archiveReady&&type!=="contact")).map(folder=>
                       <button type="button" key={folder}
                         aria-pressed={view===folder}
                         onClick={()=>{clearFocus();setView(folder);setStatus("all");clearSelection();}}>
-                        {folder==="active"?"Active":folder==="archive"?"Archive":folder==="trash"?"Trash":"All requests"}
+                        {folder==="active"?"Inbox":folder==="follow_up"?"Follow up":
+                          folder==="archive"?"Archive":folder==="trash"?"Trash":"All requests"}
                       </button>)}
                   </nav>
                   {view==="active"&&focus!=="all"&&<p className="jill-inbox__archive-note">
@@ -446,7 +456,7 @@ export default function WorkMerchantInbox() {
                         <select value={type??"all"} onChange={event=>{
                           const value=event.target.value;
                           setStatus("all");clearSearch();clearSelection();
-                          if(value==="contact"&&view==="trash")setView("active");
+                          if(value==="contact"&&(view==="trash"||view==="follow_up"))setView("active");
                           setParams(previous=>{
                             const next=new URLSearchParams(previous);
                             if(value==="all")next.delete("type");else next.set("type",value);
@@ -559,6 +569,15 @@ export default function WorkMerchantInbox() {
                           else if(window.confirm(`Move ${selectedRecords.length} selected requests to Trash? You can restore them later. Existing bookings remain active.`))
                             submitManagement("trash",selectedRecords);
                         }}>{view==="trash"?"Restore selected from Trash":"Move selected to Trash"}</button>
+                      {view!=="trash"&&(["inbox","follow_up"] as const).map(destination=>{
+                        const targets=selectedRecords.filter(row=>
+                          (managementById.get(row.submission_id)?.folder??"inbox")!==destination);
+                        return <button type="button" key={destination}
+                          disabled={!targets.length||managementFetch.state!=="idle"||pendingOperations.length>0}
+                          onClick={()=>submitManagement(destination==="inbox"?"move_inbox":"move_follow_up",targets)}>
+                          Move {targets.length} to {destination==="inbox"?"Inbox":"Follow up"}
+                        </button>;
+                      })}
                       <button type="button" className="jill-inbox__selection-clear"
                         onClick={clearSelection}>Clear selection</button>
                     </>:null}
@@ -587,6 +606,7 @@ export default function WorkMerchantInbox() {
                               archiveEnabled={archiveReady}
                               removed={removedSet.has(item.submission_id)}
                               trashed={view==="trash"}
+                              followUp={managementById.get(item.submission_id)?.folder==="follow_up"}
                               selected={selectedIds.has(item.submission_id)}
                               managementPending={managementFetch.state!=="idle"||pendingOperations.length>0}
                               onSelected={checked=>setChecked(item.submission_id,checked)}

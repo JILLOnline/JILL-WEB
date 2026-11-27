@@ -5,6 +5,7 @@ CREATE TABLE jill_work_conversation_archive (
   submission_id TEXT NOT NULL CHECK(length(submission_id) BETWEEN 8 AND 128),
   is_removed INTEGER NOT NULL CHECK(is_removed IN (0,1)),
   is_trashed INTEGER NOT NULL DEFAULT 0 CHECK(is_trashed=0),
+  folder TEXT NOT NULL DEFAULT 'inbox' CHECK(folder IN ('inbox','follow_up')),
   revision INTEGER NOT NULL CHECK(revision BETWEEN 1 AND 100),
   management_revision INTEGER NOT NULL CHECK(management_revision BETWEEN 1 AND 1000000),
   last_operation_id TEXT NOT NULL CHECK(length(last_operation_id) BETWEEN 40 AND 80),

@@ -67,7 +67,7 @@ assert.equal(response.status,200);
 let body=await response.json();assert.equal(body.results[0].outcome,'committed');
 assert.equal(body.results[0].receipt.expected_management_revision,0);
 assert.equal(body.results[0].receipt.committed_management_revision,1);
-assert.deepEqual((await readWorkRequestManagementState({db})).filter(row=>row.submission_id===id),[{submission_id:id,is_removed:true,is_trashed:false,management_revision:1}]);
+assert.deepEqual((await readWorkRequestManagementState({db})).filter(row=>row.submission_id===id),[{submission_id:id,is_removed:true,is_trashed:false,folder:'inbox',management_revision:1}]);
 
 response=await invoke({operations:[input(id,'restore',operation('restore',uuid2),1)]});
 assert.equal(response.status,200);body=await response.json();
@@ -75,7 +75,7 @@ assert.equal(body.results[0].outcome,'committed');assert.equal(state(id).managem
 assert.equal(body.results[0].receipt.expected_management_revision,1);
 assert.equal(body.results[0].receipt.committed_management_revision,2);
 assert.deepEqual((await readWorkRequestManagementState({db})).find(row=>row.submission_id===id),
-  {submission_id:id,is_removed:false,is_trashed:false,management_revision:2});
+  {submission_id:id,is_removed:false,is_trashed:false,folder:'inbox',management_revision:2});
 
 // The first operation remains exactly recoverable after the later restore.
 response=await invoke({operations:[input(id,'remove',operation('remove',uuid1))]});
@@ -166,7 +166,7 @@ assert.equal(body.committed_count,2);
 assert.equal(state(id).management_revision,5);
 assert.deepEqual(await readWorkRequestManagementState({
   db,conversation:true,submissionIds:[id2],
-}),[{submission_id:id2,is_removed:true,is_trashed:false,management_revision:1}]);
+}),[{submission_id:id2,is_removed:true,is_trashed:false,folder:'inbox',management_revision:1}]);
 response=await invoke({operations:[threadInput(id,'restore',uuid3,1)]},{conversation:true});
 assert.equal(response.status,200);
 response=await invoke({operations:[fileThread]},{conversation:true,readFreshList:async()=>{
@@ -179,3 +179,22 @@ assert.equal(body.results[0].current_state.management_revision,2);
 assert.equal(body.results[0].current_state.is_removed,0);
 assert.equal(state(id).is_removed,1);
 console.log('PASS HQ Messages: bulk conversation archive, individual restore, exact retry, scoped reads, and independent Request organization.');
+const followUp=(target,suffix)=>input(target,'move_follow_up',
+  operation('move_follow_up',suffix),state(target).management_revision);
+const move=[followUp(id,'12345678-aaaa-4bbb-8ccc-123456789031'),
+  followUp(id2,'12345678-aaaa-4bbb-8ccc-123456789032')];
+response=await invoke({operations:move});
+assert.equal(response.status,200);
+assert.equal(state(id).folder,'follow_up');
+assert.equal(state(id2).folder,'follow_up');
+assert.equal(state(id).is_removed,1);
+response=await invoke({operations:[input(id,'move_inbox',
+  operation('move_inbox','12345678-aaaa-4bbb-8ccc-123456789033'),state(id).management_revision)]});
+assert.equal(response.status,200);
+assert.equal(state(id).folder,'inbox');
+response=await invoke({operations:[move[0]]});
+body=await response.json();
+assert.equal(body.results[0].outcome,'already_committed');
+assert.equal(body.results[0].receipt.action,'move_follow_up');
+assert.equal(body.results[0].current_state.folder,'inbox');
+console.log('PASS HQ Requests: bulk folder move, individual move back, and independent Archive and receipt state.');
