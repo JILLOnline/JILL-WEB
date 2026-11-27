@@ -61,7 +61,16 @@ assert.ok(links(read('README.md')).includes(statePath),'README must point to pro
 const refs=table('Source branch registry',['Lane','Branch','Verified remote SHA']);
 unique(refs.map(([lane])=>lane),'source lane');
 unique(refs.map(([,branch])=>branch),'source branch');
-const expected=new Map(refs.map(([,branch,sha])=>[stripCode(branch),stripCode(sha)]));
+const adoption=table('Controlled adoption review',
+  ['Proposed PR base','Review head','Verified remote SHA','Workflow implications']);
+unique(adoption.map(([base])=>base),'adoption PR base');
+const registered=new Set(refs.map(([,branch])=>branch));
+for(const [base] of adoption){
+  assert.ok(registered.has(base),'Adoption PR base missing from source registry: '+base);
+}
+const checkpoints=[...refs,...adoption].map(([,branch,sha])=>[stripCode(branch),stripCode(sha)]);
+unique(checkpoints.map(([branch])=>branch),'checkpoint branch');
+const expected=new Map(checkpoints);
 for(const [branch,sha] of expected){
   assert.match(branch,/^[A-Za-z0-9_/-][A-Za-z0-9_./-]*$/,'Invalid branch name');
   assert.ok(!branch.startsWith('-')&&!branch.includes('..')&&!branch.endsWith('.')&&

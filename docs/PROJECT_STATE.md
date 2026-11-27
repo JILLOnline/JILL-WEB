@@ -31,11 +31,14 @@ history.
 | Lane | Branch | Verified remote SHA |
 | --- | --- | --- |
 | HQ | `jill/copilot-hq-myjill-handoff-20261111` | `a29bd559dfc5b1df177da64e297cc6f3a338f230` |
+| HQ Requests editor review | `jill/work-hq-requests-editor-review` | `20b678269e6a77e000d5876f12cd6bf95bd362ed` |
 | My JILL review | `jill/myjill-customer-notifications-review` | `02112d178b2e1525286b472d619cfa3e5abe2a54` |
 | Accounts release source | `jill/rewards-work` | `f8bfc72b64092a183bc88ce097947154c7bb0ad4` |
 | Quote Studio integration | `jill/quote-lifecycle-recovery-20261127` | `66a479dfbd85de11c854ece2de28ccb6050f2c9d` |
 | Commerce milestone | `jill/m1-m5-commerce-integration-20261115` | `8a9f4dcfe1abb916f5b9d54ca0b23efda11c9eed` |
 | Events and Calendar | `jill/m6-seven-day-claim-integration-20261116` | `f4ec733e0dfdab5bb37f15df7b8935a2216105e9` |
+| Catalog access milestone | `jill/m7-catalog-read-20261116` | `fd4b88fdfc5f17a682d007dd2254d5c28160a3dc` |
+| Combined lifecycle and Catalog review | `jill/work-integrated-catalog-review` | `6588f1a8ad7f3592778e697f5ffcb7e1a8cce466` |
 | Theme Core | `jill/theme-core` | `b7556fd9723f40e2abfde03f9643b190cabc2d90` |
 | ACCOUNT storefront theme | `ACCOUNT` | `7e52c97381b3e217fa3e3efd77b086938e95bd6d` |
 | KEEP Rewards source baseline | `jill/rewards-keep` | `e6429652bba20a8ada48d1f833372ac0d0c70a74` |
@@ -56,14 +59,14 @@ features only attributes each state to the explicitly named scope.
 
 | Milestone | Evidence states | Evidence and remaining gaps | Next executable action |
 | --- | --- | --- | --- |
-| M0 | In progress, Remote checkpoint verified | HQ commits include [36 synthetic viewport captures](evidence/jill-hq-myjill-synthetic-visuals/manifest.json). Runtime identity and migration-boundary acceptance remain open under [#193](https://github.com/JILLOnline/JILL-WEB/issues/193). | Compare the mounted HQ Requests baseline with the pending local variant before scheduling signed runtime checks. |
-| M1 | In progress, Remote checkpoint verified | HQ Home aggregate counts and Catalog/Requests navigation source are preserved. [Visual candidate PR #211](https://github.com/JILLOnline/JILL-WEB/pull/211) is draft at `20c49cdd9bf4531de5c330940106915dd1ebbc6c`. Final responsive and keyboard interaction certification is open. | Review the Requests editor portal and focus behavior against [PR #205](https://github.com/JILLOnline/JILL-WEB/pull/205). Preserve the local edit pending review. |
+| M0 | Locally tested, Remote checkpoint verified | HQ includes [36 synthetic viewport captures](evidence/jill-hq-myjill-synthetic-visuals/manifest.json). The real Requests component passed the offline browser editor check at 1440px and 390px on the review branch. Runtime identity and migration-boundary acceptance remain open under [#193](https://github.com/JILLOnline/JILL-WEB/issues/193). | Record the exact candidate and authorized signed HQ runtime context before real browser acceptance. |
+| M1 | Locally tested, Remote checkpoint verified | [Requests editor review](https://github.com/JILLOnline/JILL-WEB/blob/20b678269e6a77e000d5876f12cd6bf95bd362ed/docs/JILL_HQ_VISUAL_SYSTEM.md#2026-11-27-requests-editor-interaction-review) keeps the full-width portal, focuses the editor and dismisses it with Escape. Both actions passed at both widths. [Visual candidate PR #211](https://github.com/JILLOnline/JILL-WEB/pull/211) remains draft. | Review the small editor change against the current HQ base, then verify native Admin layout and interaction in an authorized WORK session. |
 | M2 | Implemented locally, Locally tested, Remote checkpoint verified | The My JILL review commit passed mounted account recovery, extension bundles, canary guards and Rewards v13 checks. [Source reconciliation](https://github.com/JILLOnline/JILL-WEB/blob/02112d178b2e1525286b472d619cfa3e5abe2a54/docs/WORK_MYJILL_CUSTOMER_REPLY_ALERTS.md). | On the Owner's authenticated machine, run `npm run rewards:work:link`, verify active release and store installation, then run the approved signed preview. |
 | M3 | Owner accepted, Locally tested, Remote checkpoint verified | Owner acceptance covers existing My JILL Messaging only. Candidate notification layout has focused mounted A/B/guest and exact navigation proof. [#212](https://github.com/JILLOnline/JILL-WEB/pull/212) covers source intake, [#213](https://github.com/JILLOnline/JILL-WEB/pull/213) the separate Google QA detail pin, and [#214](https://github.com/JILLOnline/JILL-WEB/pull/214) HQ staff notifications. Contact and customer dispatch gated. | In the signed candidate, use an existing verified WORK reply to check Home and exact owned conversation entry, then test sign-in and account isolation. Record any missing deployed marker. |
 | M4 | Implemented locally, Locally tested, Remote checkpoint verified, Integration tested | Exact-operation HTTP/SQLite Save/Reload now passes with source/revision CAS and authoritative receipt recovery. Mounted cross-tab and UI guards passed. [Recovery evidence](https://github.com/JILLOnline/JILL-WEB/blob/66a479dfbd85de11c854ece2de28ccb6050f2c9d/docs/WORK_QUOTE_OPERATION_RECOVERY.md). | Review the source integration, then begin authenticated WORK Save/leave/reload when the exact candidate and runtime authorization are established. |
-| M5 | Implemented locally, Locally tested, Remote checkpoint verified, Integration tested | Calculation, quote decisions, draft intent, native Order/fulfillment reads, invoice receipt and lost-ACK cases passed in the eleven-fixture source suite. No provider acceptance established. [#198](https://github.com/JILLOnline/JILL-WEB/issues/198). | Review mock handoff and reconciliation evidence against the release contract. Keep financial execution gated. |
-| M6 | Implemented locally, Locally tested, Remote checkpoint verified, Integration tested | Booking SQLite contention, atomic confirmation, and Calendar gate integrity passed. Quote integration descends from the booking checkpoint. [#192](https://github.com/JILLOnline/JILL-WEB/issues/192). | Review the confirmation and provider readiness evidence. Keep Calendar provider integration gated. |
-| M7 | In progress | HQ catalog read source and review are tracked under [#199](https://github.com/JILLOnline/JILL-WEB/issues/199); staff/media and operational controls have separate authority gates. | Review the inventory freshness evidence and identify the next source-only gap under #199. |
+| M5 | Implemented locally, Locally tested, Remote checkpoint verified, Integration tested | Calculation, quote decisions, draft intent, native Order and invoice fixtures passed. [Commerce closure evidence](https://github.com/JILLOnline/JILL-WEB/blob/8a9f4dcfe1abb916f5b9d54ca0b23efda11c9eed/docs/evidence/m5-commerce-closure-20261115/README.md) confirms the invoice sender remains absent/OFF and customer enrichment needs commissioned merchant read authority. | Verify the exact WORK installation scopes and approved merchant read context when authorized. Financial execution stays gated. |
+| M6 | Implemented locally, Locally tested, Remote checkpoint verified, Integration tested | [Integrated booking evidence](https://github.com/JILLOnline/JILL-WEB/blob/f4ec733e0dfdab5bb37f15df7b8935a2216105e9/docs/evidence/m6-seven-day-integration-20261116/README.md) records seven-day guest claims, atomic explicit confirmation and confirmed-only Calendar. Payment, agreement and booking source pass their fixture boundary. | Define and review the reschedule/cancel/release audit contract under [#192](https://github.com/JILLOnline/JILL-WEB/issues/192) before implementing it. Calendar provider integration remains gated. |
+| M7 | Implemented locally, Locally tested, Remote checkpoint verified, Integration tested | [Catalog access integration](https://github.com/JILLOnline/JILL-WEB/blob/6588f1a8ad7f3592778e697f5ffcb7e1a8cce466/docs/LOCAL_SOURCE_INTEGRATION_PLAN.md#m7-catalog-access-on-the-combined-work-candidate) brings the existing post-read Owner check into the Quote Studio, commerce and booking candidate. Five focused fixtures passed. Paging and title search still use Shopify, and denied reads withhold records. | Review the combined candidate under [#199](https://github.com/JILLOnline/JILL-WEB/issues/199). Verify authenticated Owner readback when authorized, and obtain the staff capability matrix before expanding access. |
 | M8 | Planned | [#200](https://github.com/JILLOnline/JILL-WEB/issues/200) requires a joined, authenticated WORK journey. My JILL signed preview awaits the app link. | Capture candidate URL, verified app and source IDs, and marked Owner/A/B/guest results after login. |
 | M9 | Planned | [#201](https://github.com/JILLOnline/JILL-WEB/issues/201) tracks storefront finish. Theme Core and ACCOUNT have distinct source lanes and targets. | Review WORK visual and functional acceptance findings before selecting a storefront change. |
 | M10 | Planned | [#202](https://github.com/JILLOnline/JILL-WEB/issues/202) covers release, rollback, and operations. Final visual/a11y, performance, rapid interactions, error recovery, and cleanup remain open. | Inventory release and rollback evidence after M8. Retain branches and recovery artifacts pending review. |
@@ -92,19 +95,12 @@ identity and current artifact receipt independently.
 - The existing HQ checkout has an uncommitted edit in
   `services/jill-order-desk/app-home/app/routes/app.requests.tsx` on
   `a29bd559` plus pre-existing untracked `.worktrees/` and `.wrangler/`.
-  Treat the quick-action editor change as unreviewed. Review its behavior
-  against the committed baseline before moving any of it into a milestone.
-  The older inbox guard passed in both snapshots. The two source checks from
-  [PR #205 at 884a8b9b](https://github.com/JILLOnline/JILL-WEB/tree/884a8b9b5d827fc43ced0325d7948ef097ca2129/scripts)
-  passed on the committed HQ baseline and failed on the dirty snapshot after
-  removing JSX comments. The edit removes the live `editorHost` prop and
-  retains the original expression in a comment. The inbox fixture was run
-  from stdin with its relative import adjusted to the checkout root.
-  `node scripts/test-jill-visual-fixtures.mjs` passed its synthetic fixture
-  checks. Next, mount Requests and compare placement, focus and dismissal
-  at desktop and mobile widths before deciding how to reconcile the edit.
-  Other local worktrees are recovery inventory; check their refs and status
-  before acting. Do not remove them.
+  The dirty route is preserved as comparison evidence. The verified HQ Requests
+  editor review uses the committed portal binding and provides the tested
+  resolution. Its change is in `WorkRequestQuickActions.tsx`, the browser and
+  PR #205 row tests, and `docs/JILL_HQ_VISUAL_SYSTEM.md`. Compare against the
+  review branch before moving the change into any other lane. Other local
+  worktrees are recovery inventory and remain preserved.
 - The earlier notification commit
   [4a823e18](https://github.com/JILLOnline/JILL-WEB/commit/4a823e18622e87c575bb9f8d8ac9015524ca428d)
   resolves. The bounded search for `33356440d37ca7447d55df51545a3596d78c3115`
@@ -151,3 +147,30 @@ duplicate ownership labels, and malformed SHAs.
 
 The [initial continuity Actions run](https://github.com/JILLOnline/JILL-WEB/actions/runs/45937235868)
 passed on `9f09b4920a5ee7e6ba87a83f5958a497204db688`.
+
+
+## Controlled adoption review
+
+Each verified review head below changes only `AGENTS.md`, `CLAUDE.md`, and
+`.github/copilot-instructions.md`. Existing local domain rules stay in place.
+Each checkout points back to this branch for the single maintained project
+state. No application files, state-document copies, workflow changes, or
+deployable artifacts are part of these diffs.
+
+| Proposed PR base | Review head | Verified remote SHA | Workflow implications |
+| --- | --- | --- | --- |
+| `jill/copilot-hq-myjill-handoff-20261111` | `jill/work-continuity-adopt-hq` | `6576fafc18308c00fcdc92fc8462f08a21edbb78` | No tracked PR or base-push filter matches the current three-file diff. |
+| `jill/myjill-customer-notifications-review` | `jill/work-continuity-adopt-myjill` | `94cfb96122c2b674f2b793941a3950ed3f7dc570` | No tracked PR or base-push filter matches. |
+| `jill/quote-lifecycle-recovery-20261127` | `jill/work-continuity-adopt-quote` | `55467bef52d70df97a38714f1e83a7b364a842d8` | No tracked PR or base-push filter matches. Keep commerce and booking milestone refs as recovery pins. |
+| `jill/rewards-work` | `jill/work-continuity-adopt-accounts` | `f6695689be7f346327d4d66d2f92caf3346834dd` | Account WORK source CI matches PR and base push. Existing release commands stay gated. |
+| `jill/theme-core` | `jill/work-continuity-adopt-theme-core` | `05ba80f6c8460fd5a06f2f2d551a8ff817b3b431` | Theme Core PR validation matches, with deployment skipped on PR events. The three pointer paths are outside its current base-push deployment filters. |
+| `main` | `jill/work-continuity-adopt-main` | `e91ebddea267a29202212e3aaca271ea4ef09f1a` | Default-branch discovery only. Its historical account deployment can run for push changes to scripts, extensions, package or workflow paths. The current three pointer paths are outside those filters. |
+
+The six review pushes matched no tracked workflow. Review the current base,
+exact PR diff and workflow filters again before opening or merging a PR.
+Keep this continuity branch as the update target. Start with default-branch
+discovery and the HQ, My JILL and Quote review lanes. Treat Theme Core and
+Accounts adoption as separate reviews. Defer `ACCOUNT` because it is Shopify
+connected and its certification matches all pushes to that branch. Keep
+LIVE, KEEP and the preserved milestone refs outside adoption. No PR was
+opened and no base branch was advanced.
