@@ -215,3 +215,27 @@ export async function readWorkRewardCampaignDistributions({db,session,authorize=
     return {code:'ready',totals:totals.results,distributions:recent.results};
   }catch{return {code:'source_unavailable'};}
 }
+
+/** Query outstanding exceptions before paging so recent successes cannot hide older failures.
+ * @param {{db:any,session?:any,authorize?:typeof readWorkMerchantPermission,before?:string|null,search?:string}} options
+ */
+export async function readWorkRewardCampaignExceptions({db,session,authorize=readWorkMerchantPermission,before=null,search=''}){
+  const prefix='jill:work:reward:';
+  if(typeof search!=='string'||search.length>100||
+    (before!==null&&(typeof before!=='string'||!before.startsWith(prefix)||!ID.test(before.slice(prefix.length)))))
+    return {code:'invalid_filter'};
+  try{
+    if(!await owner(db,session,'rewards.journal.read',authorize))return {code:'access_denied'};
+    const result=await db.prepare('SELECT d.campaign_id,d.member_id,d.points,d.operation_id,x.outcome AS exception,x.attempted_at_ms '+
+      'FROM jill_work_reward_campaign_execution_status x JOIN jill_work_reward_campaign_distributions d USING (shop,operation_id) '+
+      'LEFT JOIN jill_work_reward_adjustment_applications a USING (shop,operation_id) '+
+      'WHERE x.shop=? AND a.operation_id IS NULL AND instr(lower(d.operation_id||\' \'||d.member_id||\' \'||x.outcome),?)>0 '+
+      'AND (? IS NULL OR (x.attempted_at_ms,x.operation_id)<(SELECT attempted_at_ms,operation_id FROM '+
+      'jill_work_reward_campaign_execution_status WHERE shop=? AND operation_id=?)) '+
+      'ORDER BY x.attempted_at_ms DESC,x.operation_id DESC LIMIT 51')
+      .bind(SHOP,search.trim().toLowerCase(),before,SHOP,before).all();
+    if(!result.success)return {code:'source_unavailable'};
+    const exceptions=result.results.slice(0,50);
+    return {code:'ready',exceptions,next:result.results.length>50?exceptions.at(-1).operation_id:null};
+  }catch{return {code:'source_unavailable'};}
+}

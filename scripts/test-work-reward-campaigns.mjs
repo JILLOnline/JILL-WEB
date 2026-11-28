@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {executeWorkRewardAdjustment,recordWorkRewardAdjustment} from '../services/jill-order-desk/work-reward-adjustment-journal.mjs';
 import {
-  executeWorkRewardCampaignDistribution,previewWorkRewardCampaignTrigger,distributeWorkRewardCampaign,readWorkRewardCampaignDistributions,listWorkRewardCampaigns,normalizeWorkRewardCampaign,previewWorkRewardCampaign,saveWorkRewardCampaign,
+  executeWorkRewardCampaignDistribution,previewWorkRewardCampaignTrigger,distributeWorkRewardCampaign,readWorkRewardCampaignExceptions,readWorkRewardCampaignDistributions,listWorkRewardCampaigns,normalizeWorkRewardCampaign,previewWorkRewardCampaign,saveWorkRewardCampaign,
 } from '../services/jill-order-desk/work-reward-campaigns.mjs';
 
 const sqlite=new DatabaseSync(':memory:');
@@ -83,6 +83,12 @@ assert.equal((await execute({enabled:false})).code,'wallet_not_enabled');
 assert.equal((await execute({authorize:staff.authorize})).code,'access_denied');
 assert.equal((await execute({applyWallet:async()=>({code:'revision_conflict'})})).code,'revision_conflict');
 assert.equal((await readWorkRewardCampaignDistributions(owner)).distributions[0].exception,'revision_conflict');
+const exceptions=await readWorkRewardCampaignExceptions({...owner,search:'revision_conflict'});
+assert.equal(exceptions.code,'ready');
+assert.equal(exceptions.exceptions[0].operation_id,operationId);
+assert.equal((await readWorkRewardCampaignExceptions({...owner,search:'Customer/123'})).exceptions.length,1);
+assert.equal((await readWorkRewardCampaignExceptions({...owner,before:operationId})).exceptions.length,0);
+assert.equal((await readWorkRewardCampaignExceptions({...staff,search:'revision_conflict'})).code,'access_denied');
 const wallet=async()=>({code:'applied',balance_after:7,applied_at:'2026-11-28T00:00:00.000Z'});
 assert.equal((await execute({applyWallet:wallet})).code,'applied');
 assert.equal((await execute({applyWallet:async()=>{throw Error('duplicate wallet execution');}})).code,'already_applied');
@@ -93,6 +99,7 @@ assert.equal((await executeWorkRewardAdjustment({...owner,enabled:true,operation
   applyWallet:async()=>({code:'applied',balance_after:0,applied_at:'2026-11-28T01:00:00.000Z'})})).code,'applied');
 const finalReport=await readWorkRewardCampaignDistributions(owner);
 assert.equal(finalReport.totals[0].exceptions,0);
+assert.deepEqual((await readWorkRewardCampaignExceptions(owner)).exceptions,[]);
 assert.equal(finalReport.totals[0].reversed,1);
 assert.equal(finalReport.distributions[0].reversed_at,'2026-11-28T01:00:00.000Z');
 const template=normalizeWorkRewardCampaign({...definition,trigger:'purchase_bonus',threshold:2000});
