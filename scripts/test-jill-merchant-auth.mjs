@@ -43,6 +43,17 @@ for (const a of ['production.update','production.internal_note','quote.prepare',
   assert.equal(JILL_MERCHANT_ACTIONS[a].enabled,false,
     'No merchant mutation can be enabled in foundational source: '+a);
 }
+for(const action of ['rewards.journal.read','rewards.journal.write']){
+  const allow=session=>authorizeJillMerchantOnlineSession({session,authority,action});
+  assert.equal(allow({...owner,scope:'read_customers'}).code,'insufficient_shopify_permissions');
+  assert.equal(allow(staff(105,true,'read_customers')).allowed,true);
+  assert.equal(allow(staff(105,true,'write_customers')).allowed,true);
+  assert.equal(allow(staff(105,true,'customer_write_customers')).code,'insufficient_shopify_permissions');
+  assert.equal(allow({...owner,scope:'write_customers'}).code,'insufficient_shopify_permissions');
+  assert.equal(allow(staff(106,true,'read_customers')).code,'forbidden');
+  assert.equal(allow(staff(105,false,'read_customers')).code,'forbidden');
+  assert.equal(allow({...staff(105,true,'read_customers'),isOnline:false}).code,'unauthenticated');
+}
 const identity=requireWorkMerchantIdentity(owner);
 assert.equal(identity.staffId,'105');
 assert.equal(identity.shopifyAccountOwner,true);
