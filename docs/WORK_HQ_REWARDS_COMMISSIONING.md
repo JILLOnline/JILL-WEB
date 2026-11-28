@@ -354,3 +354,20 @@ The Dev CLI readback proves the app and versions, and the signed store
 readback is separate. Cron and financial execution remain separately
 gated. Prize claims source at `d0ac99f7) and proposal 0027 are outside
 these staged versions.
+
+### Coordinated activation scope pending signed store readback
+
+After refreshing the WORK store installation, request the exact split:
+HQ v75 `606b17ae-f417-49b8-a765-2627ce0f86a4` at 100%, retain v74
+`5996e440-2b68-488b-b3ea-4ff8b7b1df37` at 0%; gateway v21
+`bae844d9-b7c4-4356-85f1-55c87095d655` at 100%, retain v20
+`4937581a-7f2d-4749-96ca-1a20774295e1` at 0%; release Shopify
+`work-giveaways-d81e9b56` `gid://shopify/Version/1270351134721`, retaining
+`jill-hq-work-9` `gid://shopify/Version/1201397760001` for rollback.
+Keep cron and financial execution disabled. 0024–0026 are already applied.
+
+The current tool workspace does not expose the existing Shopify store
+connector or an authenticated Shopify Owner session. The 2026-10-19
+installation record remains historical. D1 readback found zero intents
+and zero application receipts for the signed journal acceptance marker.
+Signed store and journal verification are pending.

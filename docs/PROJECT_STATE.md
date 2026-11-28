@@ -210,6 +210,10 @@ It remains outside the staged release source.
 [My JILL prize claims](https://github.com/JILLOnline/JILL-WEB/commit/d0ac99f71c11faa287e3541a05743cfb78a8bbb5)
 record a verified winner’s claim and expose it to the merchant in HQ.
 The claim gate and proposal 0027 remain outside the staged package.
+[Points prize fulfillment](https://github.com/JILLOnline/JILL-WEB/commit/9f8c8cf2d03ed66da26cfc860e3448bf21568fd6)
+atomically queues one canonical Rewards intent per claimed winner,
+replays the original receipt, and shows the applied wallet receipt in HQ.
+Proposal 0028 and the prize gate remain outside staged versions.
 
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.
