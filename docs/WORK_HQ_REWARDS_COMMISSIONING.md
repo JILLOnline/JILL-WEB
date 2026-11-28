@@ -140,9 +140,9 @@ for an incorrect applied entry. Flexible redemption remains gated.
 
 ## Next consolidated HQ development candidate
 
-Source `58b5cd3ac839e83a076e3e0efb3ac5a58fba494d`, local package
-`.worktrees/work-hq-consolidated-58b5cd3a`. The packaged dist manifest
-SHA-256 is `74fe89956f7f1becbc64fde3930aad099ba63ebe2233624b7bf42aa10608db6e`.
+Source `56ad2b5a80bde1629d78b7198ae1c8c02bdc9ab6`, local package
+`.worktrees/work-hq-consolidated-56ad2b5a`. The packaged dist manifest
+SHA-256 is `5cc19fc94f390aa4fa4f60a44d8217653ea55d5975296e4bd6867e6830b98eed`.
 The package preserves the active version-73 plaintext bindings and adds
 these flags true in the proposed configuration:
 
@@ -151,6 +151,7 @@ these flags true in the proposed configuration:
 - `JILL_WORK_HQ_REWARD_CAMPAIGN_DISTRIBUTION_ENABLED`
 - `JILL_WORK_HQ_REWARD_LEVELS_ENABLED`
 - `JILL_WORK_HQ_REWARD_OFFERS_ENABLED`
+- `JILL_WORK_HQ_REWARD_GIVEAWAYS_ENABLED`
 
 Wallet application remains off. The migration set is as follows.
 
@@ -161,6 +162,7 @@ Wallet application remains off. The migration set is as follows.
 | `0020_work_reward_campaign_drafts.sql` | `3ed2eb63fed38c99185d144796174ef39f188228d1ec87bd211d5983c90ab4e7` |
 | `0021_work_reward_campaign_distribution.sql` | `770b2668f14e913f35cd595469eb6cc9a391e148269c99597ba3e6000b6a91ba` |
 | `0022_work_reward_levels.sql` | `3af4578117fb89278e29678a6cdc402256a9066dcd45bb8ca53b2174c842f71c` |
+| `0023_work_reward_giveaways.sql` | `911f4e82b9a1133cb7e65dd450795a54ad2d49391672a218a261a4ad16f72196` |
 
 The exact local SQL sequence passed integrity and foreign-key checks, and
 the Worker passed the inactive upload dry run. Before any scoped approval,
