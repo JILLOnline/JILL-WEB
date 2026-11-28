@@ -38,6 +38,12 @@ export const JILL_MERCHANT_ACTIONS=Object.freeze({
   'owner.transfer':         {roles:[],scopes:[],enabled:false},
 });
 
+// Shopify grants corresponding read access with a write scope. Keep this
+// equivalence specific to Admin customer access, and only to online scopes.
+export function hasJillMerchantScope(scopes,scope) {
+  return scopes.includes(scope)||(scope==='read_customers'&&scopes.includes('write_customers'));
+}
+
 // grant row is server-loaded from ONE protected registry, never from client.
 function isActiveGrant(grant,identity) {
   return Boolean(grant && grant.shop===identity.shop &&
@@ -70,7 +76,7 @@ export function evaluateJillMerchantPermission({
   const role=owner ? 'owner' : isActiveGrant(grant,identity)
     ? grant.role : null;
   if(!role || !spec.roles.includes(role))return deny('forbidden');
-  if(spec.scopes.some(s=>!identity.scopes.includes(s)))
+  if(spec.scopes.some(s=>!hasJillMerchantScope(identity.scopes,s)))
     return deny('insufficient_shopify_permissions');
 
   if(spec.explicitGrant && role!=='owner') {

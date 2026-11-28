@@ -25,7 +25,7 @@ type Command={member_id:string;operation_id:string;expected_revision:number;delt
 type Result={code:string;receipt?:Entry};
 type DirectoryMember={id:string;displayName:string;balance:number|null};
 type Directory={members:DirectoryMember[];next:string|null;query:string;cursor:string|null};
-type Page={code:string;automationEnabled?:boolean;giveawaysEnabled?:boolean;couponFilter?:string;offersEnabled?:boolean;levelsEnabled?:boolean;levelProgress?:ReturnType<typeof workRewardLevelProgress>;campaignDrafts?:boolean;view?:string;filter?:string;truncated?:boolean;directory?:Directory;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
+type Page={code:string;readDenial?:string;writeDenial?:string;automationEnabled?:boolean;giveawaysEnabled?:boolean;couponFilter?:string;offersEnabled?:boolean;levelsEnabled?:boolean;levelProgress?:ReturnType<typeof workRewardLevelProgress>;campaignDrafts?:boolean;view?:string;filter?:string;truncated?:boolean;directory?:Directory;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
   profile?:Awaited<ReturnType<typeof readWorkRewardsCustomerProfile>>;applying?:boolean;latest_revision?:number;can_write?:boolean;current_balance?:number|null};
 const headers={"cache-control":"private, no-store","x-content-type-options":"nosniff"};
 const json=<T extends {code:string}>(data:T)=>Response.json(data,{headers});
@@ -54,15 +54,17 @@ export async function loader({request,context}:LoaderFunctionArgs){
     authenticate:()=>workShopify(env).authenticate.admin(request)});
   const db=env.JILL_ORDER_DESK_WORK_DB;
   const grant=await readWorkMerchantPermission({db,session,action:"rewards.journal.read"});
-  if(grant.allowed!==true||!("role" in grant)||grant.role!=="owner")return json({code:"access_denied"});
+  if(grant.allowed!==true||!("role" in grant)||grant.role!=="owner")
+    return json({code:"access_denied",readDenial:grant.allowed===true?"forbidden":grant.code});
   const params=new URL(request.url).searchParams;
   const write=await readWorkMerchantPermission({db,session,action:"rewards.journal.write"});
   const can_write=write.allowed===true&&"role" in write&&write.role==="owner";
+  const writeDenial=can_write?undefined:write.allowed===true?"forbidden":write.code;
   const applying=workRewardsWallet(env as Parameters<typeof workRewardsWallet>[0]).enabled&&can_write;
   if(params.get("view")==="activity"){
     const filter=params.get("status")??"all";
     const activity=await readWorkRewardActivity({db,session,enabled:true,filter});
-    return json({...activity,view:"activity",filter});
+    return json({...activity,view:"activity",filter,writeDenial});
   }
   const campaignDrafts=workRewardCampaignEnabled(env);
   const levelsEnabled=workRewardLevelsEnabled(env);
@@ -71,7 +73,7 @@ export async function loader({request,context}:LoaderFunctionArgs){
   const giveawaysEnabled=workRewardGiveawaysEnabled(env);
   const id=params.get("member");
   if(!id){
-    try{return json({code:"lookup",can_write,applying,campaignDrafts,levelsEnabled,offersEnabled,giveawaysEnabled,automationEnabled,directory:await loadDirectory(admin,params)});}
+    try{return json({code:"lookup",can_write,applying,writeDenial,campaignDrafts,levelsEnabled,offersEnabled,giveawaysEnabled,automationEnabled,directory:await loadDirectory(admin,params)});}
     catch(error){return json({code:error instanceof Error&&error.message==="invalid_search"?
       "invalid_search":"source_unavailable"});}
   }
@@ -90,7 +92,7 @@ export async function loader({request,context}:LoaderFunctionArgs){
     const levelProgress=levels?.code==="ready"&&profile?
       workRewardLevelProgress(levels.levels,profile.lifetimeEarned):null;
     return json({...history,member,title:verified.title,current_balance:verified.balance,profile,couponFilter,levelProgress,levelsEnabled,
-      can_write,editing:before===undefined&&can_write,applying});
+      can_write,writeDenial,editing:before===undefined&&can_write,applying});
   }catch{return json({code:"source_unavailable"});}
 }
 
@@ -159,6 +161,36 @@ const messages:Record<string,string>={
   history_capacity:"The wallet’s adjustment history is full.",
   invalid_reversal:"Only an applied adjustment without an existing reversal can be reversed.",
 };
+const accessDetails:Record<string,{title:string;guidance:string}>={
+  insufficient_shopify_permissions:{
+    title:"Shopify customer access is missing",
+    guidance:"Check your online permissions in HQ Settings. Rewards needs Customers access (read_customers). If customer access was just granted, sign back into Shopify Admin and reopen JILL HQ — WORK.",
+  },
+  forbidden:{
+    title:"Rewards requires the bound WORK Owner",
+    guidance:"Open JILL HQ — WORK in Shopify Admin as the store Owner and check Owner verification in HQ Settings.",
+  },
+  unauthenticated:{
+    title:"Your Shopify staff session could not be verified",
+    guidance:"Sign back into Shopify Admin and reopen JILL HQ — WORK to start a new online session.",
+  },
+  authority_unavailable:{
+    title:"HQ could not verify the WORK Owner binding",
+    guidance:"Check Owner verification in HQ Settings. If Settings also cannot verify the Owner, contact the HQ maintainer.",
+  },
+};
+function RewardsAccess({reason,readOnly=false}:{reason?:string;readOnly?:boolean}){
+  const detail=accessDetails[reason??""]??{
+    title:"Rewards access could not be verified",
+    guidance:"Open HQ Settings to verify the current Shopify Owner session. Contact the HQ maintainer if access still fails.",
+  };
+  return <section className="jill-rewards__access" aria-label="Rewards access status">
+    <s-banner tone={readOnly?"warning":"critical"} heading={readOnly?"Rewards is read-only":detail.title}>
+      <s-text>{detail.guidance}</s-text>
+    </s-banner>
+    <Link className="jill-inbox__back" to="/app/access">Open HQ Settings</Link>
+  </section>;
+}
 export default function WorkRewards(){
   const data=useLoaderData<typeof loader>() as Page;
   const fetcher=useFetcher<Result>();
@@ -182,15 +214,17 @@ export default function WorkRewards(){
   };
   return <s-page heading="JILL HQ — Rewards" inlineSize="large"><s-section>
     <main className="jill-workspace__main">
-      <nav aria-label="Rewards">
-        <Link to="/app/rewards">Members</Link>{" · "}
-        <Link to="/app/rewards?view=activity">Adjustment activity</Link>
-        {data.automationEnabled&&<>{" · "}<Link to="/app/rewards/automation">Automation</Link></>}
-        {data.giveawaysEnabled&&<>{" · "}<Link to="/app/rewards/giveaways">Giveaways</Link></>}
-        {data.offersEnabled&&<>{" · "}<Link to="/app/rewards/offers">Offers</Link></>}
-        {data.levelsEnabled&&<>{" · "}<Link to="/app/rewards/levels">Levels</Link></>}
-        {data.campaignDrafts&&<>{" · "}<Link to="/app/rewards/campaigns">Campaigns</Link></>}
+      <nav aria-label="Rewards" className="jill-rewards__navigation">
+        <Link to="/app/rewards" aria-current={data.view!=="activity"?"page":undefined}>Members</Link>
+        <Link to="/app/rewards?view=activity" aria-current={data.view==="activity"?"page":undefined}>Adjustment activity</Link>
+        {data.automationEnabled&&<Link to="/app/rewards/automation">Automation</Link>}
+        {data.giveawaysEnabled&&<Link to="/app/rewards/giveaways">Giveaways</Link>}
+        {data.offersEnabled&&<Link to="/app/rewards/offers">Offers</Link>}
+        {data.levelsEnabled&&<Link to="/app/rewards/levels">Levels</Link>}
+        {data.campaignDrafts&&<Link to="/app/rewards/campaigns">Campaigns</Link>}
       </nav>
+      {data.code==="access_denied"?<RewardsAccess reason={data.readDenial}/>:<>
+      {data.writeDenial&&<RewardsAccess reason={data.writeDenial} readOnly/>}
       {data.view==="activity"&&<section aria-labelledby="rewards-activity">
         <h2 id="rewards-activity">Adjustment activity</h2>
         <Form method="get" action="/app/rewards" className="jill-inbox__selection-bar">
@@ -341,6 +375,7 @@ export default function WorkRewards(){
       </>}
       {data.can_write&&<WorkRewardsBulk directorySelection={directorySelection} applying={data.applying===true} disabled={busy||pending!==null}/>}
       </section>
+      </>}
     </main>
   </s-section></s-page>;
 }
