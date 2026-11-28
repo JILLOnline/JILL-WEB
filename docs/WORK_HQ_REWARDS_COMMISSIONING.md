@@ -329,3 +329,28 @@ shopify app deploy --config work --no-input --no-build --no-release --version wo
 
 Retain current traffic and `jill-hq-work-9`. Verify all new provider IDs
 and unchanged allocations before any separate activation approval.
+
+### Verified combined staging
+
+- HQ v75 `606b17ae-f417-49b8-a765-2627ce0f86a4` is inactive.
+  HQ v74 remains at 100%. All 40 existing bindings and runtime were
+  preserved. Only the three planned flags and the scheduled handler
+  were added.
+- Gateway v21 `bae844d9-b7c4-4356-85f1-55c87095d655` is inactive.
+  Gateway v20 remains at 100%. All 12 existing bindings, runtime, and
+  handlers were preserved. Only the giveaway publication flag was added.
+- Shopify `work-giveaways-d81e9b56`
+  `gid://shopify/Version/1270351134721` is unreleased.
+  `jill-hq-work-9` remains active. The upload used the checked linked
+  configuration and the pinned native build for all three extensions.
+- WORK D1 applied only proposals 0024–0026 at ledger entries 20–22.
+  Four expected tables were read back and foreign-key checks passed.
+  Fresh recovery bookmark
+  `00000185-00000000-00005131-37c07b4522d35fe0f1326c1ba7cb7ea0`.
+
+Before coordinated activation, refresh the store-side authenticated
+installation record for `gid://shopify/AppInstallation/738058829959`.
+The Dev CLI readback proves the app and versions, and the signed store
+readback is separate. Cron and financial execution remain separately
+gated. Prize claims source at `d0ac99f7) and proposal 0027 are outside
+these staged versions.

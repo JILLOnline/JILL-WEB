@@ -201,10 +201,15 @@ adds a directly paged outstanding-exception query and gate-controlled
 retry of the original award from the automation screen. SQLite, typecheck,
 and canary build passed. Authenticated Shopify CLI now verifies active app version
 `jill-hq-work-9`, with a matching linked configuration and native
-Shopify extension build from pinned source. The combined staging approval
-is ready. [Merchant giveaway participation history](https://github.com/JILLOnline/JILL-WEB/commit/71a405e500728dd02e79296a25fa576a800c8e2d)
+Shopify extension build from pinned source. Combined staging is verified: HQ v75, gateway v21, Shopify unreleased
+version `1270351134721`, and proposals 0024–0026 applied. All three
+active versions remain unchanged. Store-side installation readback
+remains before activation. [Merchant giveaway participation history](https://github.com/JILLOnline/JILL-WEB/commit/71a405e500728dd02e79296a25fa576a800c8e2d)
 adds paged entrants, draw and fulfillment status, and links to Customer 360.
 It remains outside the staged release source.
+[My JILL prize claims](https://github.com/JILLOnline/JILL-WEB/commit/d0ac99f71c11faa287e3541a05743cfb78a8bbb5)
+record a verified winner’s claim and expose it to the merchant in HQ.
+The claim gate and proposal 0027 remain outside the staged package.
 
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.
