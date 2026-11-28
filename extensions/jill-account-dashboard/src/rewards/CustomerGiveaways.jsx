@@ -15,10 +15,13 @@ export default function CustomerGiveaways({customerId}){
     return ()=>{active=false;};
   },[customerId,refresh]);
   if(state?.customerId!==customerId||!state?.items?.length)return null;
+  const unclaimed=state.items.filter(item=>item.can_claim).length;
   const date=value=>new Date(value).toLocaleDateString();
   return <s-section>
     <s-stack direction="block" gap="base">
       <s-heading>Giveaways and entries</s-heading>
+      {unclaimed>0&&<s-banner tone="success">{unclaimed===1?
+        'You won a giveaway. Claim your prize below.':'You have '+unclaimed+' giveaway prizes to claim.'}</s-banner>}
       {error&&<s-banner tone="warning">{error}</s-banner>}
       {state.items.map(item=><s-box key={item.id} padding="base" border="base base solid">
         <s-stack direction="block" gap="small-100">
@@ -26,7 +29,8 @@ export default function CustomerGiveaways({customerId}){
           <s-text>{item.prize}</s-text>
           <s-text>Entries close {date(item.closes_at)}</s-text>
           {item.entered_at&&<s-text>Entered {date(item.entered_at)}</s-text>}
-          {item.drawn_at&&<s-badge tone="success">{item.fulfilled_at?'Prize fulfilled':'Winner'}</s-badge>}
+          {item.drawn_at&&<s-badge tone="success">{item.points_reversed_at?'Points reversed':item.points_applied_at?'Points added to wallet':
+            item.points_queued_at?'Points pending':item.fulfilled_at?'Prize fulfilled':'Winner'}</s-badge>}
           {item.claimed_at&&<s-text>Prize claim received {date(item.claimed_at)}</s-text>}
           {item.can_claim&&<s-button disabled={busy} onClick={async()=>{
             setBusy(true);

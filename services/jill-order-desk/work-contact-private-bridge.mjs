@@ -80,6 +80,8 @@ export async function handleWorkContactPrivateBridge({
    claimsEnabled:path==='/jill-reward-giveaways'&&env.JILL_WORK_REWARD_GIVEAWAY_CLAIMS_ENABLED==='true',
    productReceiptsEnabled:path==='/jill-reward-giveaways'&&env.JILL_WORK_REWARD_GIVEAWAY_CLAIMS_ENABLED==='true'&&
     env.JILL_WORK_REWARD_GIVEAWAY_PRODUCT_RECEIPTS_ENABLED==='true',
+   pointAwardsEnabled:path==='/jill-reward-giveaways'&&env.JILL_WORK_REWARD_GIVEAWAY_CLAIMS_ENABLED==='true'&&
+    env.JILL_WORK_REWARD_GIVEAWAY_POINT_AWARDS_ENABLED==='true',
    shopifyAppSecret:env.SHOPIFY_API_SECRET,
    includeActivity:path==="/jill-contact-account"&&env.JILL_WORK_CONTACT_ACTIVITY_ENABLED==="true",
    db:env.JILL_ORDER_DESK_WORK_DB,

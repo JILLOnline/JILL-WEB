@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
-import {executeWorkRewardAdjustment} from '../services/jill-order-desk/work-reward-adjustment-journal.mjs';
+import {executeWorkRewardAdjustment,recordWorkRewardAdjustment} from '../services/jill-order-desk/work-reward-adjustment-journal.mjs';
 import {verifyWorkRewardProductPrize} from '../services/jill-order-desk/app-home/app/rewards-product-prize.server.ts';
 import {handleWorkCustomerGiveaways} from '../backend/work-customer-giveaways.mjs';
 import {listWorkRewardGiveaways,readWorkRewardGiveawayEntries,runDueWorkRewardGiveawayDraws,runWorkRewardGiveaway} from '../services/jill-order-desk/work-reward-giveaways.mjs';
@@ -35,10 +35,10 @@ const token=member=>{
     sub:member,dest:'jill-work.myshopify.com',iat:second,nbf:second,exp:second+120,jti:'fixture-1'});
   return data+'.'+createHmac('sha256',secret).update(data).digest('base64url');
 };
-const call=async(member,command,enabled=true,claimsEnabled=false,productReceiptsEnabled=false)=>{
+const call=async(member,command,enabled=true,claimsEnabled=false,productReceiptsEnabled=false,pointAwardsEnabled=false)=>{
   const request=new Request('https://work.example/jill-reward-giveaways',{method:'POST',
     headers:{Authorization:'Bearer '+token(member),'Content-Type':'application/json'},body:JSON.stringify(command)});
-  return (await handleWorkCustomerGiveaways({request,enabled,claimsEnabled,productReceiptsEnabled,db,now,shopifyAppSecret:secret})).json();
+  return (await handleWorkCustomerGiveaways({request,enabled,claimsEnabled,productReceiptsEnabled,pointAwardsEnabled,db,now,shopifyAppSecret:secret})).json();
 };
 const id=crypto.randomUUID();
 const merchant=(input,publicationEnabled=false)=>runWorkRewardGiveaway({db,input:{id,...input},now,publicationEnabled,
@@ -119,6 +119,11 @@ const result=await listWorkRewardGiveaways({db,pointAwardsEnabled:true,
   authorize:async()=>({allowed:true,role:'owner',staffId:'42'})});
 assert.equal(result.giveaways.find(row=>row.id===pointsId).winners[0].operation_id,award.operation_id);
 assert.equal(sqlite.prepare('SELECT count(*) AS count FROM jill_work_reward_adjustment_applications').get().count,0);
+const queuedView=(await call(m1,{action:'list'},true,true,false,true)).giveaways.find(row=>row.id===pointsId);
+assert.equal(queuedView.points_queued_at,closes);
+assert.equal(queuedView.points_applied_at,null);
+assert.equal(queuedView.operation_id,undefined);
+assert.equal((await call(m2,{action:'list'},true,true,false,true)).giveaways.some(row=>row.id===pointsId),false);
 const apply=async enabled=>executeWorkRewardAdjustment({db,enabled,operationId:award.operation_id,
   authorize:async()=>({allowed:true,role:'owner',staffId:'42'}),applyWallet:async entry=>{
     assert.equal(entry.delta,12);
@@ -130,6 +135,17 @@ assert.equal((await apply(true)).code,'already_applied');
 assert.equal((await listWorkRewardGiveaways({db,pointAwardsEnabled:true,
   authorize:async()=>({allowed:true,role:'owner',staffId:'42'})})).giveaways.find(row=>row.id===pointsId)
   .winners[0].applied_at,'2026-11-28T15:00:00.000Z');
+const appliedView=(await call(m1,{action:'list'},true,true,false,true)).giveaways.find(row=>row.id===pointsId);
+assert.equal(appliedView.points_applied_at,'2026-11-28T15:00:00.000Z');
+assert.equal(appliedView.points_reversed_at,null);
+const authOwner=async()=>({allowed:true,role:'owner',staffId:'42'});
+const reversalId='jill:work:reward:'+crypto.randomUUID();
+assert.equal((await recordWorkRewardAdjustment({db,enabled:true,now,authorize:authOwner,verifyMember:async()=>true,
+  input:{member_id:m1,operation_id:reversalId,expected_revision:1,delta:-12,reverses:award.operation_id,reason:'Prize reversal'}})).code,'recorded');
+assert.equal((await executeWorkRewardAdjustment({db,enabled:true,operationId:reversalId,authorize:authOwner,
+  applyWallet:async()=>({code:'applied',balance_after:10,applied_at:'2026-11-28T15:01:00.000Z'})})).code,'applied');
+const reversedView=(await call(m1,{action:'list'},true,true,false,true)).giveaways.find(row=>row.id===pointsId);
+assert.equal(reversedView.points_reversed_at,'2026-11-28T15:01:00.000Z');
 const productId=crypto.randomUUID();
 const variant='gid://shopify/ProductVariant/456',order='gid://shopify/Order/789';
 const line={quantity:1,currentQuantity:1,variant:{id:variant},discountedUnitPriceAfterAllDiscountsSet:{shopMoney:{amount:'0.00'}}};
