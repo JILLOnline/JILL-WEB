@@ -5,6 +5,7 @@ import {listWorkRewardGiveaways,runWorkRewardGiveaway}
   from '../services/jill-order-desk/work-reward-giveaways.mjs';
 
 const sql=new DatabaseSync(':memory:');
+sql.exec('PRAGMA foreign_keys=ON');
 sql.exec(readFileSync(new URL('../services/jill-order-desk/reward-proposals/0023_work_reward_giveaways.sql',import.meta.url),'utf8'));
 let loseAck=false,time=1000;
 const db={prepare(statement){
@@ -33,15 +34,33 @@ time=2000;
 assert.equal((await run(create)).code,'created');
 assert.equal((await run({action:'enter',member},{verifyMember:async()=>{throw Error('source unavailable');}})).code,'entered');
 assert.equal((await run({action:'enter',member:'gid://shopify/Customer/124'})).code,'entry_closed');
-assert.equal((await run({action:'fulfill'})).code,'winner_required');
+assert.equal((await run({action:'fulfill',member})).code,'winner_required');
 loseAck=true;
 assert.equal((await run({action:'draw'})).code,'unconfirmed');
-assert.deepEqual(await run({action:'draw'}),{code:'drawn',winner:member});
-assert.equal((await run({action:'fulfill'})).code,'fulfilled');
+assert.deepEqual(await run({action:'draw'}),{code:'drawn',winners:[member]});
+assert.equal((await run({action:'fulfill',member})).code,'fulfilled');
 time=2500;
-assert.equal((await run({action:'fulfill'})).code,'fulfilled');
+assert.equal((await run({action:'fulfill',member})).code,'fulfilled');
 const listed=await listWorkRewardGiveaways(owner);
 assert.equal(listed.giveaways[0].entries,1);
-assert.equal(listed.giveaways[0].fulfilled_at,2000);
-assert.equal(listed.giveaways[0].winner,member);
+assert.equal(listed.giveaways[0].winners[0].fulfilled_at,2000);
+assert.equal(listed.giveaways[0].winners[0].member_id,member);
+const id2=crypto.randomUUID();
+const second=(input,extra={})=>runWorkRewardGiveaway({...owner,...extra,input:{id:id2,...input}});
+assert.equal((await second({...create,opens_at:3000,closes_at:4000,winner_count:2,required_tag:'VIP',
+  prize_kind:'points',prize_reference:'25'})).code,'created');
+assert.equal((await second({action:'enter',member})).code,'entry_not_open');
+time=3000;
+assert.equal((await second({action:'enter',member},{verifyMember:async()=>['regular']})).code,'ineligible');
+for(const id of ['123','124','125']){
+  assert.equal((await second({action:'enter',member:'gid://shopify/Customer/'+id},
+    {verifyMember:async()=>['vip']})).code,'entered');
+}
+time=4000;
+const firstDraw=await second({action:'draw'});
+assert.equal(firstDraw.winners.length,2);
+assert.equal(new Set(firstDraw.winners).size,2);
+assert.deepEqual(await second({action:'draw'}),firstDraw);
+assert.equal((await second({action:'fulfill',member:firstDraw.winners[0]})).code,'prize_execution_disabled');
+assert.throws(()=>sql.exec('DELETE FROM jill_work_reward_giveaway_draw'),/immutable/);
 console.log('PASS Giveaways: verified entries, cutoff, one stable winner, idempotent fulfillment and lost-response recovery.');

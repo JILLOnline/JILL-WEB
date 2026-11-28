@@ -8,10 +8,13 @@ import {listWorkRewardGiveaways,runWorkRewardGiveaway,workRewardGiveawaysEnabled
   from "../../../work-reward-giveaways.mjs";
 import "../visuals/styles/screens/hq-request-management.css";
 
-type Giveaway={id:string;name:string;prize:string;closes_at:number;entries:number;winner:string|null;fulfilled_at:number|null};
+type Winner={member_id:string;drawn_at:number;fulfilled_at:number|null};
+type Giveaway={id:string;name:string;prize:string;opens_at:number;closes_at:number;entries:number;
+  required_tag:string;winner_count:number;prize_kind:string;prize_reference:string;winners:Winner[]};
 type Page={code:string;giveaways?:Giveaway[];selected?:Giveaway;now?:number;directory?:Awaited<ReturnType<typeof loadDirectory>>};
-type Command={id:string;action:"create";name:string;prize:string;closes_at:number}|
-  {id:string;action:"enter";member:string}|{id:string;action:"draw"|"fulfill"};
+type Command={id:string;action:"create";name:string;prize:string;opens_at:number;closes_at:number;
+  required_tag:string;winner_count:number;prize_kind:string;prize_reference:string}|
+  {id:string;action:"enter"|"fulfill";member:string}|{id:string;action:"draw"};
 const endpoint="/app/rewards/giveaways";
 const json=(model:object)=>Response.json(model,{headers:{"cache-control":"private, no-store"}});
 function authenticate({request,context}:LoaderFunctionArgs|ActionFunctionArgs){
@@ -29,7 +32,7 @@ export async function loader(args:LoaderFunctionArgs){
   const params=new URL(args.request.url).searchParams;
   const selected=(model.giveaways as Giveaway[]).find(item=>item.id===params.get("giveaway"));
   const now=Date.now();
-  const directory=selected&&selected.closes_at>now?await loadDirectory(admin,params).catch(()=>undefined):undefined;
+  const directory=selected&&selected.opens_at<=now&&selected.closes_at>now?await loadDirectory(admin,params).catch(()=>undefined):undefined;
   return json({...model,selected,now,directory});
 }
 
@@ -43,10 +46,10 @@ export async function action(args:ActionFunctionArgs){
   try{input=await readBoundedCommand(request);}catch{return json({code:"invalid_giveaway"});}
   return json(await runWorkRewardGiveaway({db:env.JILL_ORDER_DESK_WORK_DB,session,input,
     verifyMember:async (id:string)=>{
-      const response=await admin.graphql("query WorkGiveawayEntrant($id: ID!) { customer(id: $id) { id } }",{variables:{id}});
+      const response=await admin.graphql("query WorkGiveawayEntrant($id: ID!) { customer(id: $id) { id tags } }",{variables:{id}});
       if(!response.ok)return false;
-      const result=await response.json() as {errors?:unknown[];data?:{customer?:{id:string}}};
-      return !result.errors?.length&&result.data?.customer?.id===id;
+      const result=await response.json() as {errors?:unknown[];data?:{customer?:{id:string;tags:string[]}}};
+      return !result.errors?.length&&result.data?.customer?.id===id?result.data.customer.tags:false;
     },
   }));
 }
@@ -55,6 +58,8 @@ const messages:Record<string,string>={
   created:"Giveaway created.",entered:"Entry confirmed.",drawn:"Winner confirmed.",
   fulfilled:"Prize fulfillment recorded.",no_entries:"There are no eligible entries.",
   invalid_giveaway:"Check the giveaway name, prize, and closing time.",
+  ineligible:"This customer does not meet the giveaway eligibility rule.",entry_not_open:"This giveaway has not opened.",
+  prize_execution_disabled:"Prize execution is disabled.",
   entry_closed:"Entries have closed.",still_open:"The drawing opens after entry closes.",
   member_unverified:"Shopify could not verify this customer.",
   unconfirmed:"The operation could not be confirmed. Retry the original submission.",
@@ -63,6 +68,8 @@ export default function WorkRewardsGiveaways(){
   const data=useLoaderData<typeof loader>() as Page;
   const fetcher=useFetcher<{code:string}>();
   const [showCreate,setShowCreate]=useState(false);
+  const [copy,setCopy]=useState<Giveaway|null>(null);
+  const [prizeKind,setPrizeKind]=useState("manual");
   const [pending,setPending]=useState<Command|null>(null);
   const handled=useRef<typeof fetcher.data>(undefined);
   const busy=fetcher.state!=="idle";
@@ -82,18 +89,30 @@ export default function WorkRewardsGiveaways(){
     <main className="jill-workspace__main">
       <Link to="/app/rewards">Rewards members</Link>
       {data.code!=="ready"?<p role="status">Giveaways are unavailable.</p>:<>
-        {!showCreate&&<button type="button" disabled={locked} onClick={()=>setShowCreate(true)}>New giveaway</button>}
+        {!showCreate&&<button type="button" disabled={locked} onClick={()=>{setCopy(null);setPrizeKind("manual");setShowCreate(true);}}>New giveaway</button>}
         {showCreate&&<form onSubmit={event=>{
           event.preventDefault();
           if(locked)return;
           const values=new FormData(event.currentTarget);
           submit({id:crypto.randomUUID(),action:"create",name:String(values.get("name")),
-            prize:String(values.get("prize")),closes_at:Date.parse(String(values.get("close"))+"Z")});
+            prize:String(values.get("prize")),opens_at:Date.parse(String(values.get("open"))+"Z"),
+            required_tag:String(values.get("tag")??""),winner_count:Number(values.get("winners")),
+            prize_kind:prizeKind,prize_reference:String(values.get("reference")??""),closes_at:Date.parse(String(values.get("close"))+"Z")});
         }}>
           <fieldset className="jill-inbox__selection-bar" disabled={locked}>
             <legend>Create giveaway</legend>
-            <label>Name <input name="name" required maxLength={100}/></label>
-            <label>Prize <input name="prize" required maxLength={240}/></label>
+            <label>Name <input name="name" required maxLength={100} defaultValue={copy?(copy.name+" copy").slice(0,100):""}/></label>
+            <label>Prize description <input name="prize" required maxLength={240} defaultValue={copy?.prize}/></label>
+            <label>Prize type <select value={prizeKind} onChange={event=>setPrizeKind(event.target.value)}>
+              <option value="manual">Manual</option><option value="points">Points</option><option value="product">Shopify product</option>
+            </select></label>
+            {prizeKind!=="manual"&&<label>{prizeKind==="points"?"Prize points":"Shopify product variant ID"}
+              <input key={prizeKind} name="reference" required maxLength={60}
+                defaultValue={copy?.prize_kind===prizeKind?copy.prize_reference:""}/>
+            </label>}
+            <label>Required Shopify tag <input name="tag" maxLength={100} defaultValue={copy?.required_tag}/></label>
+            <label>Number of winners <input name="winners" type="number" min={1} max={20} defaultValue={copy?.winner_count??1}/></label>
+            <label>Entries open (UTC) <input name="open" type="datetime-local" required/></label>
             <label>Entries close (UTC) <input name="close" type="datetime-local" required/></label>
             <button type="submit">Create giveaway</button>
             <button type="button" onClick={()=>setShowCreate(false)}>Cancel</button>
@@ -103,21 +122,25 @@ export default function WorkRewardsGiveaways(){
         {pending&&!busy&&<button type="button" onClick={()=>submit(pending)}>Retry original submission</button>}
         {data.giveaways?.length?<ul>{data.giveaways.map(item=><li key={item.id}>
           <Link to={"?"+new URLSearchParams({giveaway:item.id})}>{item.name}</Link>
-          {" · "}{item.entries} entries · {item.fulfilled_at?"Fulfilled":item.winner?"Winner selected":
-            item.closes_at>(data.now??0)?"Entries open":"Entries closed"}
+          {" · "}{item.entries} entries · {item.winners.length?item.winners.length+" drawn":
+            item.opens_at>(data.now??0)?"Scheduled":item.closes_at>(data.now??0)?"Entries open":"Entries closed"}
         </li>)}</ul>:<p>No giveaways created.</p>}
         {selected&&<section aria-label="Giveaway details">
           <h2>{selected.name}</h2>
           <p>Prize {selected.prize}</p>
-          {selected.winner?<><p><Link to={"/app/rewards?"+new URLSearchParams({member:selected.winner,view:"profile"})}>
-            Open winner profile
-          </Link></p>
-          {!selected.fulfilled_at&&<button type="button" disabled={locked} onClick={()=>{
-            if(confirm("Confirm the prize has been delivered?"))submit({id:selected.id,action:"fulfill"});
-          }}>Mark prize fulfilled</button>}</>:selected.closes_at<=(data.now??0)?
+          <button type="button" disabled={locked||showCreate} onClick={()=>{
+            setCopy(selected);setPrizeKind(selected.prize_kind);setShowCreate(true);
+          }}>Duplicate giveaway</button>
+          {selected.winners.length?<ul>{selected.winners.map(winner=><li key={winner.member_id}>
+            <Link to={"/app/rewards?"+new URLSearchParams({member:winner.member_id,view:"profile"})}>Open winner profile</Link>
+            {" · "}{winner.fulfilled_at?"Fulfilled":selected.prize_kind==="manual"?"Pending fulfillment":"Prize execution disabled"}
+            {!winner.fulfilled_at&&selected.prize_kind==="manual"&&<button type="button" disabled={locked} onClick={()=>{
+              if(confirm("Confirm the prize has been delivered?"))submit({id:selected.id,action:"fulfill",member:winner.member_id});
+            }}>Mark prize fulfilled</button>}
+          </li>)}</ul>:selected.closes_at<=(data.now??0)?
             <button type="button" disabled={locked||!selected.entries} onClick={()=>{
-              if(confirm("Draw one winner from the recorded entries?"))submit({id:selected.id,action:"draw"});
-            }}>Draw winner</button>:<>
+              if(confirm("Draw winners from the recorded entries?"))submit({id:selected.id,action:"draw"});
+            }}>Draw winners</button>:selected.opens_at>(data.now??0)?<p>Entries are scheduled.</p>:<>
             <Form method="get" action={endpoint} className="jill-inbox__selection-bar">
               <input type="hidden" name="giveaway" value={selected.id}/>
               <label>Search Shopify customers <input type="search" name="q" maxLength={120}
