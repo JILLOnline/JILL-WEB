@@ -199,8 +199,12 @@ release artifact.
 [Campaign exception recovery](https://github.com/JILLOnline/JILL-WEB/commit/63cbff1c690bb2dc752510de6c6f6211ffc4947e)
 adds a directly paged outstanding-exception query and gate-controlled
 retry of the original award from the automation screen. SQLite, typecheck,
-and canary build passed. Shopify CLI still requests authorization and
-has not produced the linked WORK config or live app-version readback.
+and canary build passed. Authenticated Shopify CLI now verifies active app version
+`jill-hq-work-9`, with a matching linked configuration and native
+Shopify extension build from pinned source. The combined staging approval
+is ready. [Merchant giveaway participation history](https://github.com/JILLOnline/JILL-WEB/commit/71a405e500728dd02e79296a25fa576a800c8e2d)
+adds paged entrants, draw and fulfillment status, and links to Customer 360.
+It remains outside the staged release source.
 
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.

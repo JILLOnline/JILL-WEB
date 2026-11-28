@@ -291,3 +291,41 @@ Request a separate combined activation after readback of the three new
 provider IDs. The proposed cron remains a separate schedule change after
 signed customer and merchant acceptance. Wallet and prize execution
 remain disabled throughout this package.
+
+### Authenticated Shopify staging pin
+
+Authenticated Shopify CLI readback confirms JILL HQ — WORK app
+`gid://shopify/App/433779736577`, client `f8e1ebdbae84490dc8ea5b133637e6c0`,
+active version `jill-hq-work-9` (`gid://shopify/Version/1201397760001`)
+with description “My JILL conversation layout”. This is the app rollback
+pin. The linked configuration resolves to `jill-work.myshopify.com` and
+matches a fresh provider-linked configuration field for field. The WORK
+store installation `gid://shopify/AppInstallation/738058829959` comes
+from the prior authenticated store connector receipt. This CLI readback
+verifies the app and active app version but does not query the store
+installation record directly.
+
+Built the three existing extensions with Shopify CLI 4.9.5 and Shopify
+UI Extensions 2026.7.4 from the isolated pinned source `d81e9b56`, using
+the linked config unchanged. The native build is in
+`.worktrees/work-shopify-staging-d81e9b56`. Its artifact manifest SHA-256
+is `9a52c6fb8b8bb3f9748a2dce8bc791b23618fb85d1e5a36368bcbaf278ad7ffd`.
+Linked config SHA-256 is
+`1af833cba940afd639883944e84296c833377ffaf73d16e9f077fd313ef11d98`.
+
+| Extension | UID |
+| --- | --- |
+| My JILL | `2f093e56-265e-4263-57fc-eb7b7a8a3f49ccd3b19a` |
+| Coupons | `dfb3e6f0-162d-b114-19a1-d854706d0d45166f43aa` |
+| JILL Settings | `923e30e6-dbf9-f48a-57a6-0dbd1ab57763f55ebbde` |
+
+The exact combined staging request covers inactive HQ and gateway uploads
+from the above manifests, D1 proposals 0024–0026 only, and this Shopify
+unreleased upload from the verified staging directory:
+
+```sh
+shopify app deploy --config work --no-input --no-build --no-release --version work-giveaways-d81e9b56
+```
+
+Retain current traffic and `jill-hq-work-9`. Verify all new provider IDs
+and unchanged allocations before any separate activation approval.
