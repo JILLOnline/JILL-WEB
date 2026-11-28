@@ -221,6 +221,11 @@ are pinned for subsequent review. No staged artifacts were changed.
 [My JILL prize activity](https://github.com/JILLOnline/JILL-WEB/commit/004f3097b95a74e5c7149f08dd4880a9733138b6)
 shows actionable claim alerts and signed pending, applied and reversed
 points states without exposing internal operation IDs.
+[Rewards access repair](https://github.com/JILLOnline/JILL-WEB/commit/95a6bf135d849b21ef8df1dbd2e030921d23529f)
+matches Shopify's online customer scope implication and adds actionable
+denial UI. Owner D1 binding exists. Signed Settings readback of the
+affected session remains pending. Local v74 hotfix is built and pinned;
+v74 and staged v75 are untouched.
 
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.

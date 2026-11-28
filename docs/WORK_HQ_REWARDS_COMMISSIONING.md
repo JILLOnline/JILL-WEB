@@ -392,3 +392,28 @@ Independent flags are `JILL_WORK_REWARD_GIVEAWAY_CLAIMS_ENABLED`,
 `JILL_WORK_REWARD_GIVEAWAY_PRODUCT_RECEIPTS_ENABLED`. The product
 receipt read requires signed Shopify `read_orders` and `read_customers`
 access. Wallet execution requires separate approval.
+
+### Rewards access repair candidate
+
+WORK D1 has the correct Owner authority row and an unexpired SDK session
+keyed to the bound Owner. The linked Shopify config requests customer
+read and write. This is metadata evidence, separate from the exact
+denied browser session and the app installation's current granted scopes.
+
+The v74 permission implementation required a literal `read_customers`
+entry for both Rewards journal actions. Shopify SDK scope semantics
+recognize corresponding write scope as having read access. The repair
+accepts verified online Admin `write_customers` for this customer-read
+requirement and retains the Owner, shop, online identity, and permission
+checks. Rewards also displays the specific denial and a Settings link.
+Signed Settings readback is needed to confirm which failure affected
+the browser session.
+
+A v74-based repair is pinned at `95a6bf135d849b21ef8df1dbd2e030921d23529f`,
+local package `.worktrees/work-hq-rewards-access-95a6bf13`, dist manifest
+SHA-256 `4ffa6ac7c67327d987747c8d8e1bffd1dc6ed45de261b603999374985936b236`.
+It preserves v74 configuration and needs no migration. Authorization
+fixtures, mobile/desktop Chromium, typecheck, build and dry run passed.
+The combined development branch contains the same repair at `c2f1f62e`.
+Staged v75 remains unchanged and does not include this repair. Keep the
+repair in the next HQ traffic candidate.
