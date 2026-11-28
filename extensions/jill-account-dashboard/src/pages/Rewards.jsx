@@ -1,3 +1,4 @@
+import CustomerGiveaways from "../rewards/CustomerGiveaways.jsx";
 import {useEffect,useState} from 'preact/hooks';
 import {loadPublicPromotions,parsePersonalWallet} from '../../../../shared/customer-coupons.mjs';
 import {loadCustomerAccountStorefront,REWARDS_REFRESH_MS} from '../../../../shared/rewards.mjs';
@@ -98,6 +99,8 @@ export default function Rewards({onNavigate}) {
           </s-stack>
         </s-section>
       )}
+      {store==='https://jill-work.myshopify.com'&&hasVerifiedLedger&&!error&&
+        <CustomerGiveaways key={customer.id} customerId={customer.id}/>}
       <s-section>
         <s-stack direction="block" gap="base">
           <s-heading>Storewide offers</s-heading>

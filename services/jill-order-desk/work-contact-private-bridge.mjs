@@ -14,7 +14,12 @@ import {persistWorkCustomerContactReply}
 import {readWorkContactConversationV2}
  from '../../backend/work-contact-conversation-v2.mjs';
 
+import {handleWorkCustomerGiveaways} from '../../backend/work-customer-giveaways.mjs';
+
 const ROUTES=Object.freeze({
+ '/jill-reward-giveaways':{
+  flag:'JILL_WORK_REWARD_GIVEAWAY_PUBLICATION_ENABLED',
+  handler:handleWorkCustomerGiveaways},
  '/jill-custom-order-proxy/contact':{
   flag:'JILL_WORK_CONTACT_INTAKE_ENABLED',
   handler:handleWorkContactTicketIntake},

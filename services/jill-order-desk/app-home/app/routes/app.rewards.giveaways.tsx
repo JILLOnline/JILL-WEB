@@ -11,10 +11,12 @@ import "../visuals/styles/screens/hq-request-management.css";
 type Winner={member_id:string;drawn_at:number;fulfilled_at:number|null};
 type Giveaway={id:string;name:string;prize:string;opens_at:number;closes_at:number;entries:number;
   required_tag:string;winner_count:number;prize_kind:string;prize_reference:string;winners:Winner[]};
-type Page={code:string;giveaways?:Giveaway[];selected?:Giveaway;now?:number;directory?:Awaited<ReturnType<typeof loadDirectory>>};
+type Page={code:string;canPublish?:boolean;giveaways?:Giveaway[];selected?:Giveaway;now?:number;directory?:Awaited<ReturnType<typeof loadDirectory>>};
 type Command={id:string;action:"create";name:string;prize:string;opens_at:number;closes_at:number;
   required_tag:string;winner_count:number;prize_kind:string;prize_reference:string}|
-  {id:string;action:"enter"|"fulfill";member:string}|{id:string;action:"draw"};
+  {id:string;action:"enter"|"fulfill";member:string}|{id:string;action:"draw"|"publish"};
+const publicationEnabled=(env:{JILL_WORK_REWARD_GIVEAWAY_PUBLICATION_ENABLED?:string})=>
+  env.JILL_WORK_REWARD_GIVEAWAY_PUBLICATION_ENABLED==="true";
 const endpoint="/app/rewards/giveaways";
 const json=(model:object)=>Response.json(model,{headers:{"cache-control":"private, no-store"}});
 function authenticate({request,context}:LoaderFunctionArgs|ActionFunctionArgs){
@@ -33,7 +35,7 @@ export async function loader(args:LoaderFunctionArgs){
   const selected=(model.giveaways as Giveaway[]).find(item=>item.id===params.get("giveaway"));
   const now=Date.now();
   const directory=selected&&selected.opens_at<=now&&selected.closes_at>now?await loadDirectory(admin,params).catch(()=>undefined):undefined;
-  return json({...model,selected,now,directory});
+  return json({...model,selected,now,directory,canPublish:publicationEnabled(env as Parameters<typeof publicationEnabled>[0])});
 }
 
 export async function action(args:ActionFunctionArgs){
@@ -45,6 +47,7 @@ export async function action(args:ActionFunctionArgs){
   let input;
   try{input=await readBoundedCommand(request);}catch{return json({code:"invalid_giveaway"});}
   return json(await runWorkRewardGiveaway({db:env.JILL_ORDER_DESK_WORK_DB,session,input,
+    publicationEnabled:publicationEnabled(env as Parameters<typeof publicationEnabled>[0]),
     verifyMember:async (id:string)=>{
       const response=await admin.graphql("query WorkGiveawayEntrant($id: ID!) { customer(id: $id) { id tags } }",{variables:{id}});
       if(!response.ok)return false;
@@ -55,6 +58,7 @@ export async function action(args:ActionFunctionArgs){
 }
 
 const messages:Record<string,string>={
+  published:"Published to My JILL.",publication_unavailable:"Customer entry requires an open-eligibility giveaway with a future closing time.",
   created:"Giveaway created.",entered:"Entry confirmed.",drawn:"Winner confirmed.",
   fulfilled:"Prize fulfillment recorded.",no_entries:"There are no eligible entries.",
   invalid_giveaway:"Check the giveaway name, prize, and closing time.",
@@ -128,6 +132,10 @@ export default function WorkRewardsGiveaways(){
         {selected&&<section aria-label="Giveaway details">
           <h2>{selected.name}</h2>
           <p>Prize {selected.prize}</p>
+          {data.canPublish&&!selected.required_tag&&selected.closes_at>(data.now??0)&&
+            <button type="button" disabled={locked} onClick={()=>{
+              if(confirm("Publish this giveaway to signed-in My JILL customers?"))submit({id:selected.id,action:"publish"});
+            }}>Publish to My JILL</button>}
           <button type="button" disabled={locked||showCreate} onClick={()=>{
             setCopy(selected);setPrizeKind(selected.prize_kind);setShowCreate(true);
           }}>Duplicate giveaway</button>

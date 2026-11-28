@@ -220,6 +220,11 @@ export async function handleCloudflareCustomOrderWork(request,env) {
   }
   // A separate signed Shopify Customer Account JWT is the ONLY owner
   // authority for My JILL Contact Requests. No D1 binding exists here.
+  if(pathname==='/jill-reward-giveaways'){
+    if(env?.JILL_WORK_REWARD_GIVEAWAY_PUBLICATION_ENABLED!=='true')
+      return reply(503,{ok:false,code:'not_connected'});
+    return forwardContactToPrivateHq(request,env);
+  }
   if(pathname==='/jill-contact-account'){
     if(env?.JILL_WORK_CONTACT_ACCOUNT_ENABLED!=='true')
       return handleWorkContactAccountRead({request,enabled:false});

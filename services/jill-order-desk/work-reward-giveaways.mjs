@@ -37,10 +37,10 @@ export async function listWorkRewardGiveaways({db,session,authorize=readWorkMerc
 }
 
 export async function runWorkRewardGiveaway({
-  db,session,input,verifyMember,authorize=readWorkMerchantPermission,now=Date.now,
+  db,session,input,verifyMember,publicationEnabled=false,authorize=readWorkMerchantPermission,now=Date.now,
 }){
   const {id,action,member}=input??{};
-  if(typeof id!=='string'||!ID.test(id)||!['create','enter','draw','fulfill'].includes(action))
+  if(typeof id!=='string'||!ID.test(id)||!['create','enter','draw','fulfill','publish'].includes(action))
     return {code:'invalid_giveaway'};
   try{
     const actor=await owner(db,session,'rewards.journal.write',authorize);
@@ -72,6 +72,15 @@ export async function runWorkRewardGiveaway({
       return {code:matches(await read())?'created':'operation_conflict'};
     }
     if(!row)return {code:'invalid_giveaway'};
+    if(action==='publish'){
+      if(!publicationEnabled)return {code:'access_denied'};
+      const published=()=>db.prepare('SELECT published_at FROM jill_work_reward_giveaway_publication WHERE giveaway_id=?').bind(id).first();
+      if(await published())return {code:'published'};
+      if(row.required_tag||row.closes_at<=time)return {code:'publication_unavailable'};
+      await db.prepare('INSERT INTO jill_work_reward_giveaway_publication (giveaway_id,published_at,actor) '+
+        'VALUES (?,?,?) ON CONFLICT DO NOTHING').bind(id,time,actor).run();
+      return await published()?{code:'published'}:{code:'unconfirmed'};
+    }
     if(action==='enter'){
       if(typeof member!=='string'||!MEMBER.test(member))return {code:'member_unverified'};
       const entrant=()=>db.prepare('SELECT entered_at FROM jill_work_reward_giveaway_entries WHERE giveaway_id=? AND member_id=?')
