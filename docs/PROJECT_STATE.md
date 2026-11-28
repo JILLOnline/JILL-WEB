@@ -214,6 +214,10 @@ The claim gate and proposal 0027 remain outside the staged package.
 atomically queues one canonical Rewards intent per claimed winner,
 replays the original receipt, and shows the applied wallet receipt in HQ.
 Proposal 0028 and the prize gate remain outside staged versions.
+[Shopify product prize receipts](https://github.com/JILLOnline/JILL-WEB/commit/1cf65afed190b411afc5288afad22dc8338541bf)
+verify a fulfilled, zero-price Shopify prize line for the claimed
+winner and expose the verified state in My JILL. Proposals 0027–0029
+are pinned for subsequent review. No staged artifacts were changed.
 
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.

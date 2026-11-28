@@ -371,3 +371,24 @@ connector or an authenticated Shopify Owner session. The 2026-10-19
 installation record remains historical. D1 readback found zero intents
 and zero application receipts for the signed journal acceptance marker.
 Signed store and journal verification are pending.
+
+### Subsequent prize release inputs
+
+Source `1cf65afed190b411afc5288afad22dc8338541bf` adds Shopify
+product fulfillment verification for an existing order created after
+a winning customer claimed the prize. It records one immutable receipt
+and shows fulfillment in My JILL. The workflow does not create or ship
+an order. The exact local migration sequence passed SQLite checks
+through 0029. None of these proposals belong to the staged trio.
+
+| Proposal | SHA-256 |
+| --- | --- |
+| `0027_work_reward_giveaway_claim.sql` | `05b1d03d56fa472109bdb50f496661bd9270184c6c13a84de3fcbe36114e95a5` |
+| `0028_work_reward_giveaway_point_awards.sql` | `e536414bc52d3e813e684529a93b613cbc3eef5dfd2075272b8ea6ad8e30de89` |
+| `0029_work_reward_giveaway_product_receipts.sql` | `e6ae9ced18e182c7643719a87d2abb94c2f402739f96003c5fa79f83b9b302a2` |
+
+Independent flags are `JILL_WORK_REWARD_GIVEAWAY_CLAIMS_ENABLED`,
+`JILL_WORK_REWARD_GIVEAWAY_POINT_AWARDS_ENABLED`, and
+`JILL_WORK_REWARD_GIVEAWAY_PRODUCT_RECEIPTS_ENABLED`. The product
+receipt read requires signed Shopify `read_orders` and `read_customers`
+access. Wallet execution requires separate approval.
