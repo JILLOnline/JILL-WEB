@@ -1,3 +1,4 @@
+import {runScheduledWorkRewardAutomation,workRewardAutomationEnabled} from "../../work-reward-automation.mjs";
 import {runDueWorkRewardGiveawayDraws,workRewardGiveawayAutomaticDrawEnabled} from "../../work-reward-giveaways.mjs";
 import {createRequestHandler} from "react-router";
 import {WorkerEntrypoint} from "cloudflare:workers";
@@ -46,10 +47,11 @@ function unavailable(code:string,status=503) {
 
 export default {
   async scheduled(_controller:ScheduledController,env:Env){
-    const result=await runDueWorkRewardGiveawayDraws({
-      db:env.JILL_ORDER_DESK_WORK_DB,enabled:workRewardGiveawayAutomaticDrawEnabled(env),
-    });
-    if(result.code==="source_unavailable")throw Error("giveaway_automatic_draw_unavailable");
+    if(!workRewardGiveawayAutomaticDrawEnabled(env))return;
+    const db=env.JILL_ORDER_DESK_WORK_DB;
+    const result=workRewardAutomationEnabled(env)?await runScheduledWorkRewardAutomation({db}):
+      await runDueWorkRewardGiveawayDraws({db,enabled:true});
+    if(result.code!=="processed")throw Error("giveaway_automatic_draw_unavailable");
   },
   async fetch(request:Request,env:Env,ctx:ExecutionContext) {
     // The Worker may ONLY serve its exact stage-pinned Cloudflare hostname.

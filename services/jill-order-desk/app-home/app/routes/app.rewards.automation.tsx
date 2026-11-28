@@ -1,0 +1,87 @@
+import {useState} from "react";
+import {Link,useFetcher,useLoaderData,type ActionFunctionArgs,type LoaderFunctionArgs} from "react-router";
+import {workShopify} from "../shopify.server";
+import {readBoundedCommand} from "../rewards-command.server";
+import {authenticateWorkAdminOnce} from "../../../work-admin-auth-once.mjs";
+import {readWorkRewardAutomation,retryWorkRewardAutomation,workRewardAutomationEnabled}
+  from "../../../work-reward-automation.mjs";
+import {workRewardGiveawayAutomaticDrawEnabled} from "../../../work-reward-giveaways.mjs";
+import {readWorkRewardCampaignDistributions,workRewardCampaignDistributionEnabled} from "../../../work-reward-campaigns.mjs";
+import "../visuals/styles/screens/hq-request-management.css";
+
+type Run={id:string;source:string;outcome:string|null;examined:number|null;started_at:number;retryable:boolean};
+type Exception={operation_id:string;exception:string;member_id:string;points:number};
+type Page={code:string;runs?:Run[];exceptions?:Exception[];campaigns?:boolean;campaignReportUnavailable?:boolean;canRetry?:boolean};
+const endpoint="/app/rewards/automation";
+const json=(value:object)=>Response.json(value,{headers:{"cache-control":"private, no-store"}});
+function authenticate({request,context}:LoaderFunctionArgs|ActionFunctionArgs){
+  return authenticateWorkAdminOnce<{session:unknown}>({scope:context.cloudflare,
+    authenticate:()=>workShopify(context.cloudflare.env).authenticate.admin(request)});
+}
+
+export async function loader(args:LoaderFunctionArgs){
+  const env=args.context.cloudflare.env;
+  if(!workRewardAutomationEnabled(env))return json({code:"not_enabled"});
+  const {session}=await authenticate(args);
+  const db=env.JILL_ORDER_DESK_WORK_DB;
+  const history=await readWorkRewardAutomation({db,session});
+  if(history.code!=="ready")return json(history);
+  const campaigns=workRewardCampaignDistributionEnabled(env);
+  const report=campaigns?await readWorkRewardCampaignDistributions({db,session}):null;
+  const exceptions=(report?.distributions as Exception[]|undefined)?.filter(row=>row.exception);
+  return json({...history,exceptions,campaigns,campaignReportUnavailable:campaigns&&report?.code!=="ready",
+    canRetry:workRewardGiveawayAutomaticDrawEnabled(env)});
+}
+
+export async function action(args:ActionFunctionArgs){
+  const {request,context}=args;
+  const env=context.cloudflare.env;
+  if(!workRewardAutomationEnabled(env)||!workRewardGiveawayAutomaticDrawEnabled(env)||request.method!=="POST"||
+    request.headers.get("origin")!==new URL(request.url).origin)return json({code:"access_denied"});
+  const {session}=await authenticate(args);
+  let input;
+  try{input=await readBoundedCommand(request);}catch{return json({code:"invalid_operation"});}
+  return json(await retryWorkRewardAutomation({db:env.JILL_ORDER_DESK_WORK_DB,session,input,enabled:true}));
+}
+
+export default function RewardsAutomation(){
+  const page=useLoaderData<typeof loader>() as Page;
+  const fetcher=useFetcher<{code:string}>();
+  const [pending,setPending]=useState<{id:string;retry_of:string}|null>(null);
+  const busy=fetcher.state!=="idle";
+  const uncertain=fetcher.data?.code==="unconfirmed";
+  const submit=(command:NonNullable<typeof pending>)=>{
+    setPending(command);
+    fetcher.submit(command,{method:"POST",action:endpoint,encType:"application/json"});
+  };
+  return <s-page heading="Rewards automation" inlineSize="large"><s-section>
+    <main className="jill-workspace__main">
+      <Link to="/app/rewards">Rewards members</Link>
+      {page.code!=="ready"?<p role="status">Automation history is unavailable.</p>:<>
+        <h2>Job history</h2>
+        {fetcher.data&&<p role="status">{fetcher.data.code==="processed"?"Retry completed.":
+          uncertain?"Retry could not be confirmed. Retry the original submission.":"The retry did not complete."}</p>}
+        {uncertain&&pending&&page.canRetry&&<button type="button" disabled={busy} onClick={()=>submit(pending)}>
+          Retry original submission
+        </button>}
+        {page.runs?.length?<ul>{page.runs.map(run=><li key={run.id}>
+          <strong>Giveaway drawing</strong>{" · "}{run.source==="retry"?"Manual retry":"Scheduled"}
+          {" · "}<time dateTime={new Date(run.started_at).toISOString()}>{new Date(run.started_at).toLocaleString()}</time>
+          {" · "}{run.outcome==="processed"?"Completed":run.outcome==="source_unavailable"?"Failed":"Awaiting result"}
+          {run.examined!==null&&" · "+run.examined+" giveaways checked"}
+          {page.canRetry&&run.retryable&&<button type="button" disabled={busy||uncertain}
+            onClick={()=>submit({id:crypto.randomUUID(),retry_of:run.id})}>Retry drawing job</button>}
+        </li>)}</ul>:<p>No scheduled jobs have run.</p>}
+        {page.campaigns&&<section aria-label="Campaign exceptions">
+          <h2>Recent campaign exceptions</h2>
+          <Link to="/app/rewards/campaigns">Review and retry campaign awards</Link>
+          {page.campaignReportUnavailable?<p>Campaign exceptions are unavailable.</p>:page.exceptions?.length?
+            <ul>{page.exceptions.map(item=><li key={item.operation_id}>{item.points} points{" · "}
+              {item.exception.replaceAll("_"," ")}{" · "}
+              <Link to={"/app/rewards?"+new URLSearchParams({member:item.member_id})}>Open member journal</Link>
+            </li>)}</ul>:<p>No exceptions in the recent campaign report.</p>}
+        </section>}
+      </>}
+    </main>
+  </s-section></s-page>;
+}
