@@ -15,13 +15,51 @@ async function owner(db,session,action,authorize){
     String(grant.staffId):null;
 }
 
-export async function listWorkRewardGiveaways({db,session,authorize=readWorkMerchantPermission}){
+export function workRewardGiveawayAutomaticDrawEnabled(env){
+  return workRewardGiveawaysEnabled(env)&&env.JILL_WORK_REWARD_GIVEAWAY_PUBLICATION_ENABLED==='true'&&
+    env.JILL_WORK_REWARD_GIVEAWAY_AUTOMATIC_DRAW_ENABLED==='true';
+}
+
+function drawStatement(db,id,time,automatic){
+  const schedule=automatic?'AND EXISTS (SELECT 1 FROM jill_work_reward_giveaway_automatic_draw a '+
+    'JOIN jill_work_reward_giveaway_publication p USING (giveaway_id) WHERE a.giveaway_id=g.id AND a.disabled_at IS NULL) ':'';
+  return db.prepare('INSERT INTO jill_work_reward_giveaway_draw (giveaway_id,member_id,drawn_at) '+
+    'SELECT e.giveaway_id,e.member_id,? FROM jill_work_reward_giveaway_entries e '+
+    'JOIN jill_work_reward_giveaways g ON g.id=e.giveaway_id WHERE g.id=? AND g.closes_at<=? '+schedule+
+    'AND NOT EXISTS (SELECT 1 FROM jill_work_reward_giveaway_draw WHERE giveaway_id=g.id) '+
+    'ORDER BY random() LIMIT (SELECT winner_count FROM jill_work_reward_giveaways WHERE id=?)')
+    .bind(time,id,time,id);
+}
+
+export async function runDueWorkRewardGiveawayDraws({db,enabled=false,now=Date.now}){
+  if(!enabled)return {code:'not_enabled'};
+  try{
+    const at=now();
+    const due=await db.prepare('SELECT g.id FROM jill_work_reward_giveaway_automatic_draw a '+
+      'JOIN jill_work_reward_giveaway_publication p USING (giveaway_id) '+
+      'JOIN jill_work_reward_giveaways g ON g.id=a.giveaway_id WHERE g.closes_at<=? AND a.disabled_at IS NULL '+
+      'AND NOT EXISTS (SELECT 1 FROM jill_work_reward_giveaway_draw WHERE giveaway_id=g.id) '+
+      'AND EXISTS (SELECT 1 FROM jill_work_reward_giveaway_entries WHERE giveaway_id=g.id) '+
+      'ORDER BY g.closes_at,g.id LIMIT 25').bind(at).all();
+    if(!due.success)return {code:'source_unavailable'};
+    for(const row of due.results)await drawStatement(db,row.id,at,true).run();
+    return {code:'processed',examined:due.results.length};
+  }catch{return {code:'source_unavailable'};}
+}
+
+export async function listWorkRewardGiveaways({db,session,automaticDrawEnabled=false,authorize=readWorkMerchantPermission}){
   try{
     if(!await owner(db,session,'rewards.journal.read',authorize))return {code:'access_denied'};
     const result=await db.prepare('SELECT g.*,(SELECT COUNT(*) FROM jill_work_reward_giveaway_entries e '+
       'WHERE e.giveaway_id=g.id) AS entries FROM jill_work_reward_giveaways g ORDER BY g.closes_at DESC,g.id LIMIT 100').all();
     if(!result.success)return {code:'source_unavailable'};
     const rows=result.results;
+    const config=automaticDrawEnabled?await db.prepare(
+      'SELECT giveaway_id,disabled_at FROM jill_work_reward_giveaway_automatic_draw'
+    ).all():null;
+    if(config&&!config.success)return {code:'source_unavailable'};
+    const scheduling=new Map(config?.results.map(row=>[row.giveaway_id,row.disabled_at===null?'enabled':'disabled']));
+
     const draws=await db.prepare('SELECT d.giveaway_id,d.member_id,d.drawn_at,f.fulfilled_at FROM jill_work_reward_giveaway_draw d '+
       'LEFT JOIN jill_work_reward_giveaway_fulfillment f USING (giveaway_id,member_id) WHERE d.giveaway_id IN '+
       '(SELECT id FROM jill_work_reward_giveaways ORDER BY closes_at DESC,id LIMIT 100) ORDER BY d.member_id').all();
@@ -32,15 +70,15 @@ export async function listWorkRewardGiveaways({db,session,authorize=readWorkMerc
       winners.push(winner);
       byId.set(winner.giveaway_id,winners);
     }
-    return {code:'ready',giveaways:rows.map(row=>({...row,winners:byId.get(row.id)??[]}))};
+    return {code:'ready',giveaways:rows.map(row=>({...row,winners:byId.get(row.id)??[],automatic_draw:scheduling.get(row.id)??null}))};
   }catch{return {code:'source_unavailable'};}
 }
 
 export async function runWorkRewardGiveaway({
-  db,session,input,verifyMember,publicationEnabled=false,authorize=readWorkMerchantPermission,now=Date.now,
+  db,session,input,verifyMember,publicationEnabled=false,automaticDrawEnabled=false,authorize=readWorkMerchantPermission,now=Date.now,
 }){
   const {id,action,member}=input??{};
-  if(typeof id!=='string'||!ID.test(id)||!['create','enter','draw','fulfill','publish'].includes(action))
+  if(typeof id!=='string'||!ID.test(id)||!['create','enter','draw','fulfill','publish','enable_auto_draw','disable_auto_draw'].includes(action))
     return {code:'invalid_giveaway'};
   try{
     const actor=await owner(db,session,'rewards.journal.write',authorize);
@@ -81,6 +119,23 @@ export async function runWorkRewardGiveaway({
         'VALUES (?,?,?) ON CONFLICT DO NOTHING').bind(id,time,actor).run();
       return await published()?{code:'published'}:{code:'unconfirmed'};
     }
+    if(action==='enable_auto_draw'||action==='disable_auto_draw'){
+      if(!automaticDrawEnabled)return {code:'access_denied'};
+      const configured=()=>db.prepare('SELECT enabled_at,disabled_at FROM jill_work_reward_giveaway_automatic_draw WHERE giveaway_id=?')
+        .bind(id).first();
+      if(action==='disable_auto_draw'){
+        await db.prepare('UPDATE jill_work_reward_giveaway_automatic_draw SET disabled_at=? '+
+          'WHERE giveaway_id=? AND disabled_at IS NULL').bind(time,id).run();
+        return {code:(await configured())?.disabled_at?'automatic_draw_disabled':'automatic_draw_unavailable'};
+      }
+      const previous=await configured();
+      if(previous)return {code:previous.disabled_at?'automatic_draw_disabled':'automatic_draw_enabled'};
+      await db.prepare('INSERT INTO jill_work_reward_giveaway_automatic_draw (giveaway_id,enabled_at,actor) '+
+        'SELECT g.id,?,? FROM jill_work_reward_giveaways g JOIN jill_work_reward_giveaway_publication p ON p.giveaway_id=g.id '+
+        'WHERE g.id=? AND g.closes_at>? ON CONFLICT DO NOTHING').bind(time,actor,id,time).run();
+      const current=await configured();
+      return {code:current?.disabled_at?'automatic_draw_disabled':current?'automatic_draw_enabled':'automatic_draw_unavailable'};
+    }
     if(action==='enter'){
       if(typeof member!=='string'||!MEMBER.test(member))return {code:'member_unverified'};
       const entrant=()=>db.prepare('SELECT entered_at FROM jill_work_reward_giveaway_entries WHERE giveaway_id=? AND member_id=?')
@@ -101,10 +156,7 @@ export async function runWorkRewardGiveaway({
     }
     if(action==='draw'){
       if(row.closes_at>time)return {code:'still_open'};
-      await db.prepare('INSERT INTO jill_work_reward_giveaway_draw (giveaway_id,member_id,drawn_at) '+
-        'SELECT e.giveaway_id,e.member_id,? FROM jill_work_reward_giveaway_entries e WHERE e.giveaway_id=? '+
-        'AND NOT EXISTS (SELECT 1 FROM jill_work_reward_giveaway_draw WHERE giveaway_id=?) '+
-        'ORDER BY random() LIMIT ?').bind(time,id,id,row.winner_count).run();
+      await drawStatement(db,id,time,false).run();
       const winners=await db.prepare('SELECT member_id FROM jill_work_reward_giveaway_draw WHERE giveaway_id=? ORDER BY member_id')
         .bind(id).all();
       if(!winners.success)return {code:'unconfirmed'};

@@ -1,3 +1,4 @@
+import {runDueWorkRewardGiveawayDraws,workRewardGiveawayAutomaticDrawEnabled} from "../../work-reward-giveaways.mjs";
 import {createRequestHandler} from "react-router";
 import {WorkerEntrypoint} from "cloudflare:workers";
 import {handleWorkContactPrivateBridge}
@@ -44,6 +45,12 @@ function unavailable(code:string,status=503) {
 }
 
 export default {
+  async scheduled(_controller:ScheduledController,env:Env){
+    const result=await runDueWorkRewardGiveawayDraws({
+      db:env.JILL_ORDER_DESK_WORK_DB,enabled:workRewardGiveawayAutomaticDrawEnabled(env),
+    });
+    if(result.code==="source_unavailable")throw Error("giveaway_automatic_draw_unavailable");
+  },
   async fetch(request:Request,env:Env,ctx:ExecutionContext) {
     // The Worker may ONLY serve its exact stage-pinned Cloudflare hostname.
     // Neither spoofed Host headers nor LIVE app URLs may change OAuth origin.

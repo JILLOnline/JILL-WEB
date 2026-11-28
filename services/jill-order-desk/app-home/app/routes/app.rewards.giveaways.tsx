@@ -4,17 +4,17 @@ import {workShopify} from "../shopify.server";
 import {loadDirectory} from "../rewards-directory.server";
 import {readBoundedCommand} from "../rewards-command.server";
 import {authenticateWorkAdminOnce} from "../../../work-admin-auth-once.mjs";
-import {listWorkRewardGiveaways,runWorkRewardGiveaway,workRewardGiveawaysEnabled}
+import {listWorkRewardGiveaways,runWorkRewardGiveaway,workRewardGiveawaysEnabled,workRewardGiveawayAutomaticDrawEnabled}
   from "../../../work-reward-giveaways.mjs";
 import "../visuals/styles/screens/hq-request-management.css";
 
 type Winner={member_id:string;drawn_at:number;fulfilled_at:number|null};
 type Giveaway={id:string;name:string;prize:string;opens_at:number;closes_at:number;entries:number;
-  required_tag:string;winner_count:number;prize_kind:string;prize_reference:string;winners:Winner[]};
-type Page={code:string;canPublish?:boolean;giveaways?:Giveaway[];selected?:Giveaway;now?:number;directory?:Awaited<ReturnType<typeof loadDirectory>>};
+  required_tag:string;winner_count:number;prize_kind:string;prize_reference:string;winners:Winner[];automatic_draw:"enabled"|"disabled"|null};
+type Page={code:string;automaticDrawEnabled?:boolean;canPublish?:boolean;giveaways?:Giveaway[];selected?:Giveaway;now?:number;directory?:Awaited<ReturnType<typeof loadDirectory>>};
 type Command={id:string;action:"create";name:string;prize:string;opens_at:number;closes_at:number;
   required_tag:string;winner_count:number;prize_kind:string;prize_reference:string}|
-  {id:string;action:"enter"|"fulfill";member:string}|{id:string;action:"draw"|"publish"};
+  {id:string;action:"enter"|"fulfill";member:string}|{id:string;action:"draw"|"publish"|"enable_auto_draw"|"disable_auto_draw"};
 const publicationEnabled=(env:{JILL_WORK_REWARD_GIVEAWAY_PUBLICATION_ENABLED?:string})=>
   env.JILL_WORK_REWARD_GIVEAWAY_PUBLICATION_ENABLED==="true";
 const endpoint="/app/rewards/giveaways";
@@ -29,13 +29,14 @@ export async function loader(args:LoaderFunctionArgs){
   const env=args.context.cloudflare.env;
   if(!workRewardGiveawaysEnabled(env))return json({code:"not_enabled"});
   const {session,admin}=await authenticate(args);
-  const model=await listWorkRewardGiveaways({db:env.JILL_ORDER_DESK_WORK_DB,session});
+  const automaticDrawEnabled=workRewardGiveawayAutomaticDrawEnabled(env);
+  const model=await listWorkRewardGiveaways({db:env.JILL_ORDER_DESK_WORK_DB,session,automaticDrawEnabled});
   if(model.code!=="ready")return json(model);
   const params=new URL(args.request.url).searchParams;
   const selected=(model.giveaways as Giveaway[]).find(item=>item.id===params.get("giveaway"));
   const now=Date.now();
   const directory=selected&&selected.opens_at<=now&&selected.closes_at>now?await loadDirectory(admin,params).catch(()=>undefined):undefined;
-  return json({...model,selected,now,directory,canPublish:publicationEnabled(env as Parameters<typeof publicationEnabled>[0])});
+  return json({...model,selected,now,directory,automaticDrawEnabled,canPublish:publicationEnabled(env as Parameters<typeof publicationEnabled>[0])});
 }
 
 export async function action(args:ActionFunctionArgs){
@@ -47,6 +48,7 @@ export async function action(args:ActionFunctionArgs){
   let input;
   try{input=await readBoundedCommand(request);}catch{return json({code:"invalid_giveaway"});}
   return json(await runWorkRewardGiveaway({db:env.JILL_ORDER_DESK_WORK_DB,session,input,
+    automaticDrawEnabled:workRewardGiveawayAutomaticDrawEnabled(env),
     publicationEnabled:publicationEnabled(env as Parameters<typeof publicationEnabled>[0]),
     verifyMember:async (id:string)=>{
       const response=await admin.graphql("query WorkGiveawayEntrant($id: ID!) { customer(id: $id) { id tags } }",{variables:{id}});
@@ -59,6 +61,9 @@ export async function action(args:ActionFunctionArgs){
 
 const messages:Record<string,string>={
   published:"Published to My JILL.",publication_unavailable:"Customer entry requires an open-eligibility giveaway with a future closing time.",
+  automatic_draw_enabled:"Automatic drawing is scheduled.",
+  automatic_draw_disabled:"Automatic drawing is canceled.",
+  automatic_draw_unavailable:"Publish the giveaway and enable automatic drawing before entries close.",
   created:"Giveaway created.",entered:"Entry confirmed.",drawn:"Winner confirmed.",
   fulfilled:"Prize fulfillment recorded.",no_entries:"There are no eligible entries.",
   invalid_giveaway:"Check the giveaway name, prize, and closing time.",
@@ -139,6 +144,12 @@ export default function WorkRewardsGiveaways(){
           <button type="button" disabled={locked||showCreate} onClick={()=>{
             setCopy(selected);setPrizeKind(selected.prize_kind);setShowCreate(true);
           }}>Duplicate giveaway</button>
+          {data.automaticDrawEnabled&&selected.winners.length===0&&
+            (selected.automatic_draw==="disabled"?<p>Automatic drawing canceled.</p>:
+              <button type="button" disabled={locked||(!selected.automatic_draw&&selected.closes_at<=(data.now??0))}
+                onClick={()=>submit({id:selected.id,action:selected.automatic_draw?"disable_auto_draw":"enable_auto_draw"})}>
+                {selected.automatic_draw?"Cancel automatic drawing":"Schedule automatic drawing"}
+              </button>)}
           {selected.winners.length?<ul>{selected.winners.map(winner=><li key={winner.member_id}>
             <Link to={"/app/rewards?"+new URLSearchParams({member:winner.member_id,view:"profile"})}>Open winner profile</Link>
             {" · "}{winner.fulfilled_at?"Fulfilled":selected.prize_kind==="manual"?"Pending fulfillment":"Prize execution disabled"}

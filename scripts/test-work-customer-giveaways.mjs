@@ -3,11 +3,12 @@ import {createHmac} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {handleWorkCustomerGiveaways} from '../backend/work-customer-giveaways.mjs';
-import {runWorkRewardGiveaway} from '../services/jill-order-desk/work-reward-giveaways.mjs';
+import {runDueWorkRewardGiveawayDraws,runWorkRewardGiveaway} from '../services/jill-order-desk/work-reward-giveaways.mjs';
 
 const sqlite=new DatabaseSync(':memory:');
 sqlite.exec('PRAGMA foreign_keys=ON');
-for(const file of ['0023_work_reward_giveaways.sql','0024_work_reward_giveaway_publication.sql']){
+for(const file of ['0023_work_reward_giveaways.sql','0024_work_reward_giveaway_publication.sql',
+  '0025_work_reward_giveaway_automatic_draw.sql']){
   sqlite.exec(readFileSync(new URL('../services/jill-order-desk/reward-proposals/'+file,import.meta.url),'utf8'));
 }
 const db={prepare(query){
@@ -53,4 +54,27 @@ assert.equal((await merchant({action:'draw'})).code,'drawn');
 assert.equal((await merchant({action:'fulfill',member:m1})).code,'fulfilled');
 assert.equal((await call(m1,{action:'list'})).giveaways[0].fulfilled_at,close);
 assert.deepEqual((await call(m2,{action:'list'})).giveaways,[]);
-console.log('PASS My JILL Giveaways: publication gate, signed owner isolation, entry replay, cutoff and participation history.');
+const automatic=crypto.randomUUID(),canceled=crypto.randomUUID();
+const future=time+60000;
+const configure=(id,input,enabled=true)=>runWorkRewardGiveaway({db,input:{...input,id},now,
+  automaticDrawEnabled:enabled,publicationEnabled:true,authorize:async()=>({allowed:true,role:'owner',staffId:'42'})});
+for(const id of [automatic,canceled]){
+  assert.equal((await configure(id,{action:'create',name:'Automatic test',prize:'Gift',closes_at:future})).code,'created');
+  assert.equal((await configure(id,{action:'enable_auto_draw'})).code,'automatic_draw_unavailable');
+  assert.equal((await configure(id,{action:'publish'})).code,'published');
+  assert.equal((await configure(id,{action:'enable_auto_draw'},false)).code,'access_denied');
+  assert.equal((await configure(id,{action:'enable_auto_draw'})).code,'automatic_draw_enabled');
+  assert.equal((await call(m1,{action:'enter',id})).code,'entered');
+}
+assert.equal((await configure(canceled,{action:'disable_auto_draw'})).code,'automatic_draw_disabled');
+assert.equal((await configure(canceled,{action:'enable_auto_draw'})).code,'automatic_draw_disabled');
+assert.equal((await runDueWorkRewardGiveawayDraws({db,enabled:true,now})).examined,0);
+time=future;
+assert.equal((await runDueWorkRewardGiveawayDraws({db,enabled:false,now})).code,'not_enabled');
+assert.equal((await runDueWorkRewardGiveawayDraws({db,enabled:true,now})).examined,1);
+assert.equal((await runDueWorkRewardGiveawayDraws({db,enabled:true,now})).examined,0);
+const participation=(await call(m1,{action:'list'})).giveaways;
+assert.equal(participation.find(row=>row.id===automatic).drawn_at,future);
+assert.equal(participation.find(row=>row.id===canceled).drawn_at,null);
+assert.deepEqual(await configure(automatic,{action:'draw'}),{code:'drawn',winners:[m1]});
+console.log('PASS My JILL Giveaways: publication gate, signed owner isolation, entry replay, cutoff, participation history and gated automatic draws.');
