@@ -1,3 +1,4 @@
+import {workRewardGiveawaysEnabled} from "../../../work-reward-giveaways.mjs";
 import {workRewardOffersEnabled} from "../rewards-offers.server";
 import {readWorkRewardLevels,workRewardLevelProgress,workRewardLevelsEnabled} from "../../../work-reward-levels.mjs";
 import {readWorkRewardsCustomerProfile} from "../rewards-customer-profile.server";
@@ -23,7 +24,7 @@ type Command={member_id:string;operation_id:string;expected_revision:number;delt
 type Result={code:string;receipt?:Entry};
 type DirectoryMember={id:string;displayName:string;balance:number|null};
 type Directory={members:DirectoryMember[];next:string|null;query:string;cursor:string|null};
-type Page={code:string;couponFilter?:string;offersEnabled?:boolean;levelsEnabled?:boolean;levelProgress?:ReturnType<typeof workRewardLevelProgress>;campaignDrafts?:boolean;view?:string;filter?:string;truncated?:boolean;directory?:Directory;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
+type Page={code:string;giveawaysEnabled?:boolean;couponFilter?:string;offersEnabled?:boolean;levelsEnabled?:boolean;levelProgress?:ReturnType<typeof workRewardLevelProgress>;campaignDrafts?:boolean;view?:string;filter?:string;truncated?:boolean;directory?:Directory;member?:string;title?:string;entries?:Entry[];next_before?:number|null;editing?:boolean;
   profile?:Awaited<ReturnType<typeof readWorkRewardsCustomerProfile>>;applying?:boolean;latest_revision?:number;can_write?:boolean;current_balance?:number|null};
 const headers={"cache-control":"private, no-store","x-content-type-options":"nosniff"};
 const json=<T extends {code:string}>(data:T)=>Response.json(data,{headers});
@@ -65,9 +66,10 @@ export async function loader({request,context}:LoaderFunctionArgs){
   const campaignDrafts=workRewardCampaignEnabled(env);
   const levelsEnabled=workRewardLevelsEnabled(env);
   const offersEnabled=workRewardOffersEnabled(env);
+  const giveawaysEnabled=workRewardGiveawaysEnabled(env);
   const id=params.get("member");
   if(!id){
-    try{return json({code:"lookup",can_write,applying,campaignDrafts,levelsEnabled,offersEnabled,directory:await loadDirectory(admin,params)});}
+    try{return json({code:"lookup",can_write,applying,campaignDrafts,levelsEnabled,offersEnabled,giveawaysEnabled,directory:await loadDirectory(admin,params)});}
     catch(error){return json({code:error instanceof Error&&error.message==="invalid_search"?
       "invalid_search":"source_unavailable"});}
   }
@@ -181,6 +183,7 @@ export default function WorkRewards(){
       <nav aria-label="Rewards">
         <Link to="/app/rewards">Members</Link>{" · "}
         <Link to="/app/rewards?view=activity">Adjustment activity</Link>
+        {data.giveawaysEnabled&&<>{" · "}<Link to="/app/rewards/giveaways">Giveaways</Link></>}
         {data.offersEnabled&&<>{" · "}<Link to="/app/rewards/offers">Offers</Link></>}
         {data.levelsEnabled&&<>{" · "}<Link to="/app/rewards/levels">Levels</Link></>}
         {data.campaignDrafts&&<>{" · "}<Link to="/app/rewards/campaigns">Campaigns</Link></>}
