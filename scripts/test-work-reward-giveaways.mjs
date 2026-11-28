@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
-import {listWorkRewardGiveaways,runWorkRewardGiveaway}
+import {listWorkRewardGiveaways,readWorkRewardGiveawayEntries,runWorkRewardGiveaway}
   from '../services/jill-order-desk/work-reward-giveaways.mjs';
 
 const sql=new DatabaseSync(':memory:');
@@ -63,4 +63,11 @@ assert.equal(new Set(firstDraw.winners).size,2);
 assert.deepEqual(await second({action:'draw'}),firstDraw);
 assert.equal((await second({action:'fulfill',member:firstDraw.winners[0]})).code,'prize_execution_disabled');
 assert.throws(()=>sql.exec('DELETE FROM jill_work_reward_giveaway_draw'),/immutable/);
+const history=await readWorkRewardGiveawayEntries({...owner,giveawayId:id});
+assert.equal(history.code,'ready');
+assert.equal(history.entries[0].member_id,member);
+assert.equal(history.entries[0].fulfilled_at,2000);
+assert.deepEqual((await readWorkRewardGiveawayEntries({...owner,giveawayId:id,before:member})).entries,[]);
+assert.equal((await readWorkRewardGiveawayEntries({...owner,giveawayId:id,
+  authorize:async()=>({allowed:true,role:'staff',staffId:'43'})})).code,'access_denied');
 console.log('PASS Giveaways: verified entries, cutoff, one stable winner, idempotent fulfillment and lost-response recovery.');

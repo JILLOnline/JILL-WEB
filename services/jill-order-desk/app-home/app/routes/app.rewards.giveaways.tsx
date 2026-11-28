@@ -4,14 +4,14 @@ import {workShopify} from "../shopify.server";
 import {loadDirectory} from "../rewards-directory.server";
 import {readBoundedCommand} from "../rewards-command.server";
 import {authenticateWorkAdminOnce} from "../../../work-admin-auth-once.mjs";
-import {listWorkRewardGiveaways,runWorkRewardGiveaway,workRewardGiveawaysEnabled,workRewardGiveawayAutomaticDrawEnabled}
+import {listWorkRewardGiveaways,readWorkRewardGiveawayEntries,runWorkRewardGiveaway,workRewardGiveawaysEnabled,workRewardGiveawayAutomaticDrawEnabled}
   from "../../../work-reward-giveaways.mjs";
 import "../visuals/styles/screens/hq-request-management.css";
 
 type Winner={member_id:string;drawn_at:number;fulfilled_at:number|null};
 type Giveaway={id:string;name:string;prize:string;opens_at:number;closes_at:number;entries:number;
   required_tag:string;winner_count:number;prize_kind:string;prize_reference:string;winners:Winner[];automatic_draw:"enabled"|"disabled"|null};
-type Page={code:string;automaticDrawEnabled?:boolean;canPublish?:boolean;giveaways?:Giveaway[];selected?:Giveaway;now?:number;directory?:Awaited<ReturnType<typeof loadDirectory>>};
+type Page={code:string;entries?:{member_id:string;entered_at:number;drawn_at:number|null;fulfilled_at:number|null}[];entryNext?:string|null;entriesUnavailable?:boolean;automaticDrawEnabled?:boolean;canPublish?:boolean;giveaways?:Giveaway[];selected?:Giveaway;now?:number;directory?:Awaited<ReturnType<typeof loadDirectory>>};
 type Command={id:string;action:"create";name:string;prize:string;opens_at:number;closes_at:number;
   required_tag:string;winner_count:number;prize_kind:string;prize_reference:string}|
   {id:string;action:"enter"|"fulfill";member:string}|{id:string;action:"draw"|"publish"|"enable_auto_draw"|"disable_auto_draw"};
@@ -36,7 +36,10 @@ export async function loader(args:LoaderFunctionArgs){
   const selected=(model.giveaways as Giveaway[]).find(item=>item.id===params.get("giveaway"));
   const now=Date.now();
   const directory=selected&&selected.opens_at<=now&&selected.closes_at>now?await loadDirectory(admin,params).catch(()=>undefined):undefined;
-  return json({...model,selected,now,directory,automaticDrawEnabled,canPublish:publicationEnabled(env as Parameters<typeof publicationEnabled>[0])});
+  const participants=selected?await readWorkRewardGiveawayEntries({db:env.JILL_ORDER_DESK_WORK_DB,session,
+    giveawayId:selected.id,before:params.get("entry_before")}):null;
+  return json({...model,selected,now,directory,automaticDrawEnabled,entries:participants?.entries,
+    entryNext:participants?.next,entriesUnavailable:selected&&participants?.code!=="ready",canPublish:publicationEnabled(env as Parameters<typeof publicationEnabled>[0])});
 }
 
 export async function action(args:ActionFunctionArgs){
@@ -144,6 +147,17 @@ export default function WorkRewardsGiveaways(){
           <button type="button" disabled={locked||showCreate} onClick={()=>{
             setCopy(selected);setPrizeKind(selected.prize_kind);setShowCreate(true);
           }}>Duplicate giveaway</button>
+          <h3>Participation history</h3>
+          {data.entriesUnavailable?<p>Participation history is unavailable.</p>:data.entries?.length?
+            <ul>{data.entries.map(entry=><li key={entry.member_id}>
+              <Link to={"/app/rewards?"+new URLSearchParams({member:entry.member_id,view:"profile"})}>
+                Customer {entry.member_id.split("/").at(-1)}
+              </Link>{" · "}<time dateTime={new Date(entry.entered_at).toISOString()}>
+                {new Date(entry.entered_at).toLocaleString()}
+              </time>{" · "}{entry.fulfilled_at?"Fulfilled":entry.drawn_at?"Winner":"Entered"}
+            </li>)}</ul>:<p>No entries recorded.</p>}
+          {data.entryNext&&<Link to={"?"+new URLSearchParams({giveaway:selected.id,
+            entry_before:data.entryNext,q:data.directory?.query??""})}>More entries</Link>}
           {data.automaticDrawEnabled&&selected.winners.length===0&&
             (selected.automatic_draw==="disabled"?<p>Automatic drawing canceled.</p>:
               <button type="button" disabled={locked||(!selected.automatic_draw&&selected.closes_at<=(data.now??0))}
