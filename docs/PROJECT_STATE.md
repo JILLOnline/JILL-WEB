@@ -196,6 +196,11 @@ readback. WORK still serves v74.
 [Automation history search](https://github.com/JILLOnline/JILL-WEB/commit/018af017742c4d08a90bb95fa28b2f989c918f54)
 adds status filters and cursor pagination without changing the pinned
 release artifact.
+[Campaign exception recovery](https://github.com/JILLOnline/JILL-WEB/commit/63cbff1c690bb2dc752510de6c6f6211ffc4947e)
+adds a directly paged outstanding-exception query and gate-controlled
+retry of the original award from the automation screen. SQLite, typecheck,
+and canary build passed. Shopify CLI still requests authorization and
+has not produced the linked WORK config or live app-version readback.
 
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.
