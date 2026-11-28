@@ -173,14 +173,16 @@ export async function runWorkRewardGiveaway({
   }catch{return {code:'unconfirmed'};}
 }
 
-/** @param {{db:any,session?:any,giveawayId:string,before?:string|null,authorize?:typeof readWorkMerchantPermission}} options */
-export async function readWorkRewardGiveawayEntries({db,session,giveawayId,before=null,authorize=readWorkMerchantPermission}){
+/** @param {{db:any,session?:any,giveawayId:string,before?:string|null,claimsEnabled?:boolean,authorize?:typeof readWorkMerchantPermission}} options */
+export async function readWorkRewardGiveawayEntries({db,session,giveawayId,before=null,claimsEnabled=false,authorize=readWorkMerchantPermission}){
   if(!ID.test(giveawayId)||(before!==null&&!MEMBER.test(before)))return {code:'invalid_filter'};
   try{
     if(!await owner(db,session,'rewards.journal.read',authorize))return {code:'access_denied'};
-    const result=await db.prepare('SELECT e.member_id,e.entered_at,d.drawn_at,f.fulfilled_at FROM '+
+    const claimColumn=claimsEnabled?',c.claimed_at':'';
+    const claimJoin=claimsEnabled?'LEFT JOIN jill_work_reward_giveaway_claims c USING (giveaway_id,member_id) ':'';
+    const result=await db.prepare('SELECT e.member_id,e.entered_at,d.drawn_at,f.fulfilled_at'+claimColumn+' FROM '+
       'jill_work_reward_giveaway_entries e LEFT JOIN jill_work_reward_giveaway_draw d USING (giveaway_id,member_id) '+
-      'LEFT JOIN jill_work_reward_giveaway_fulfillment f USING (giveaway_id,member_id) '+
+      'LEFT JOIN jill_work_reward_giveaway_fulfillment f USING (giveaway_id,member_id) '+claimJoin+
       'WHERE e.giveaway_id=? AND (? IS NULL OR e.member_id>?) ORDER BY e.member_id LIMIT 51')
       .bind(giveawayId,before,before).all();
     if(!result.success)return {code:'source_unavailable'};

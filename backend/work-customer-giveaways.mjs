@@ -22,12 +22,12 @@ async function readCommand(request){
     }
     const input=JSON.parse(body+decoder.decode());
     if(input?.action==='list'&&Object.keys(input).length===1)return input;
-    return input?.action==='enter'&&Object.keys(input).length===2&&typeof input.id==='string'&&ID.test(input.id)?input:null;
+    return ['enter','claim'].includes(input?.action)&&Object.keys(input).length===2&&typeof input.id==='string'&&ID.test(input.id)?input:null;
   }catch{return null;}
   finally{reader.releaseLock();}
 }
 
-export async function handleWorkCustomerGiveaways({request,enabled=false,shopifyAppSecret,db,now=Date.now}={}){
+export async function handleWorkCustomerGiveaways({request,enabled=false,claimsEnabled=false,shopifyAppSecret,db,now=Date.now}={}){
   if(!enabled)return reply(503,'not_connected');
   if(request?.method==='OPTIONS')return new Response(null,{status:204,headers});
   if(request?.method!=='POST')return reply(405,'method_not_allowed');
@@ -40,6 +40,22 @@ export async function handleWorkCustomerGiveaways({request,enabled=false,shopify
   const input=await readCommand(request);
   if(!input)return reply(400,'invalid_request');
   try{
+    if(input.action==='claim'){
+      if(!claimsEnabled)return reply(503,'claim_unavailable');
+      const receipt=()=>db.prepare('SELECT claimed_at FROM jill_work_reward_giveaway_claims WHERE giveaway_id=? AND member_id=?')
+        .bind(input.id,member).first();
+      const existing=await receipt();
+      if(existing)return reply(200,'claimed',{customer_id:member,id:input.id,claimed_at:existing.claimed_at});
+      await db.prepare('INSERT INTO jill_work_reward_giveaway_claims (giveaway_id,member_id,claimed_at) '+
+        'SELECT d.giveaway_id,d.member_id,? FROM jill_work_reward_giveaway_draw d '+
+        'JOIN jill_work_reward_giveaway_publication p USING (giveaway_id) '+
+        'LEFT JOIN jill_work_reward_giveaway_fulfillment f USING (giveaway_id,member_id) '+
+        'WHERE d.giveaway_id=? AND d.member_id=? AND f.fulfilled_at IS NULL ON CONFLICT DO NOTHING')
+        .bind(now(),input.id,member).run();
+      const saved=await receipt();
+      return saved?reply(200,'claimed',{customer_id:member,id:input.id,claimed_at:saved.claimed_at}):
+        reply(409,'claim_unavailable');
+    }
     if(input.action==='enter'){
       const entry=()=>db.prepare('SELECT entered_at FROM jill_work_reward_giveaway_entries WHERE giveaway_id=? AND member_id=?')
         .bind(input.id,member).first();
@@ -55,15 +71,17 @@ export async function handleWorkCustomerGiveaways({request,enabled=false,shopify
       return saved?reply(200,'entered',{customer_id:member,id:input.id,entered_at:saved.entered_at}):reply(409,'entry_unavailable');
     }
     const at=now();
-    const result=await db.prepare('SELECT g.id,g.name,g.prize,g.opens_at,g.closes_at,e.entered_at,d.drawn_at,f.fulfilled_at '+
+    const claimColumn=claimsEnabled?',c.claimed_at':'';
+    const claimJoin=claimsEnabled?'LEFT JOIN jill_work_reward_giveaway_claims c ON c.giveaway_id=d.giveaway_id AND c.member_id=d.member_id ':'';
+    const result=await db.prepare('SELECT g.id,g.name,g.prize,g.opens_at,g.closes_at,e.entered_at,d.drawn_at,f.fulfilled_at'+claimColumn+' '+
       'FROM jill_work_reward_giveaway_publication p JOIN jill_work_reward_giveaways g ON g.id=p.giveaway_id '+
       'LEFT JOIN jill_work_reward_giveaway_entries e ON e.giveaway_id=g.id AND e.member_id=? '+
       'LEFT JOIN jill_work_reward_giveaway_draw d ON d.giveaway_id=e.giveaway_id AND d.member_id=e.member_id '+
       'LEFT JOIN jill_work_reward_giveaway_fulfillment f ON f.giveaway_id=d.giveaway_id AND f.member_id=d.member_id '+
-      "WHERE (g.required_tag='' AND g.closes_at>?) OR e.entered_at IS NOT NULL ORDER BY g.closes_at DESC,g.id LIMIT 100")
+      claimJoin+"WHERE (g.required_tag='' AND g.closes_at>?) OR e.entered_at IS NOT NULL ORDER BY g.closes_at DESC,g.id LIMIT 100")
       .bind(member,at).all();
     if(!result.success)return reply(503,'source_unavailable');
-    return reply(200,'ready',{customer_id:member,giveaways:result.results.map(row=>({...row,can_enter:
+    return reply(200,'ready',{customer_id:member,giveaways:result.results.map(row=>({...row,can_claim:claimsEnabled&&row.drawn_at!==null&&row.claimed_at===null&&row.fulfilled_at===null,can_enter:
       row.entered_at===null&&row.opens_at<=at&&at<row.closes_at}))});
   }catch{return reply(503,'source_unavailable');}
 }

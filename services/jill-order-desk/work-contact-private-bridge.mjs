@@ -76,7 +76,9 @@ export async function handleWorkContactPrivateBridge({
   return denied(503,'source_unavailable');
  try{
   return await route.handler({
-   request,enabled:true,shopifyAppSecret:env.SHOPIFY_API_SECRET,
+   request,enabled:true,
+   claimsEnabled:path==='/jill-reward-giveaways'&&env.JILL_WORK_REWARD_GIVEAWAY_CLAIMS_ENABLED==='true',
+   shopifyAppSecret:env.SHOPIFY_API_SECRET,
    includeActivity:path==="/jill-contact-account"&&env.JILL_WORK_CONTACT_ACTIVITY_ENABLED==="true",
    db:env.JILL_ORDER_DESK_WORK_DB,
    // The only permitted caller is the bound gateway, which has a

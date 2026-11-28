@@ -27,6 +27,18 @@ export default function CustomerGiveaways({customerId}){
           <s-text>Entries close {date(item.closes_at)}</s-text>
           {item.entered_at&&<s-text>Entered {date(item.entered_at)}</s-text>}
           {item.drawn_at&&<s-badge tone="success">{item.fulfilled_at?'Prize fulfilled':'Winner'}</s-badge>}
+          {item.claimed_at&&<s-text>Prize claim received {date(item.claimed_at)}</s-text>}
+          {item.can_claim&&<s-button disabled={busy} onClick={async()=>{
+            setBusy(true);
+            setError('');
+            try{
+              const result=await requestWorkRewardGiveaways({sessionToken,customerId,command:{action:'claim',id:item.id}});
+              if(result?.code!=='claimed')throw Error('claim_unconfirmed');
+              setState(previous=>previous?.customerId!==customerId?previous:{...previous,items:previous.items.map(row=>
+                row.id===item.id?{...row,claimed_at:result.claimed_at,can_claim:false}:row)});
+            }catch{setError('Prize claim could not be confirmed. Try again.');}
+            finally{setBusy(false);setRefresh(value=>value+1);}
+          }}>Claim prize</s-button>}
           {item.can_enter&&<s-button disabled={busy} onClick={async()=>{
             setBusy(true);
             setError('');

@@ -11,7 +11,7 @@ import "../visuals/styles/screens/hq-request-management.css";
 type Winner={member_id:string;drawn_at:number;fulfilled_at:number|null};
 type Giveaway={id:string;name:string;prize:string;opens_at:number;closes_at:number;entries:number;
   required_tag:string;winner_count:number;prize_kind:string;prize_reference:string;winners:Winner[];automatic_draw:"enabled"|"disabled"|null};
-type Page={code:string;entries?:{member_id:string;entered_at:number;drawn_at:number|null;fulfilled_at:number|null}[];entryNext?:string|null;entriesUnavailable?:boolean;automaticDrawEnabled?:boolean;canPublish?:boolean;giveaways?:Giveaway[];selected?:Giveaway;now?:number;directory?:Awaited<ReturnType<typeof loadDirectory>>};
+type Page={code:string;entries?:{member_id:string;entered_at:number;claimed_at?:number|null;drawn_at:number|null;fulfilled_at:number|null}[];entryNext?:string|null;entriesUnavailable?:boolean;automaticDrawEnabled?:boolean;canPublish?:boolean;giveaways?:Giveaway[];selected?:Giveaway;now?:number;directory?:Awaited<ReturnType<typeof loadDirectory>>};
 type Command={id:string;action:"create";name:string;prize:string;opens_at:number;closes_at:number;
   required_tag:string;winner_count:number;prize_kind:string;prize_reference:string}|
   {id:string;action:"enter"|"fulfill";member:string}|{id:string;action:"draw"|"publish"|"enable_auto_draw"|"disable_auto_draw"};
@@ -37,7 +37,8 @@ export async function loader(args:LoaderFunctionArgs){
   const now=Date.now();
   const directory=selected&&selected.opens_at<=now&&selected.closes_at>now?await loadDirectory(admin,params).catch(()=>undefined):undefined;
   const participants=selected?await readWorkRewardGiveawayEntries({db:env.JILL_ORDER_DESK_WORK_DB,session,
-    giveawayId:selected.id,before:params.get("entry_before")}):null;
+    giveawayId:selected.id,before:params.get("entry_before"),
+    claimsEnabled:(env as {JILL_WORK_REWARD_GIVEAWAY_CLAIMS_ENABLED?:string}).JILL_WORK_REWARD_GIVEAWAY_CLAIMS_ENABLED==="true"}):null;
   return json({...model,selected,now,directory,automaticDrawEnabled,entries:participants?.entries,
     entryNext:participants?.next,entriesUnavailable:selected&&participants?.code!=="ready",canPublish:publicationEnabled(env as Parameters<typeof publicationEnabled>[0])});
 }
@@ -154,7 +155,7 @@ export default function WorkRewardsGiveaways(){
                 Customer {entry.member_id.split("/").at(-1)}
               </Link>{" · "}<time dateTime={new Date(entry.entered_at).toISOString()}>
                 {new Date(entry.entered_at).toLocaleString()}
-              </time>{" · "}{entry.fulfilled_at?"Fulfilled":entry.drawn_at?"Winner":"Entered"}
+              </time>{" · "}{entry.fulfilled_at?"Fulfilled":entry.claimed_at?"Claim received":entry.drawn_at?"Winner":"Entered"}
             </li>)}</ul>:<p>No entries recorded.</p>}
           {data.entryNext&&<Link to={"?"+new URLSearchParams({giveaway:selected.id,
             entry_before:data.entryNext,q:data.directory?.query??""})}>More entries</Link>}
