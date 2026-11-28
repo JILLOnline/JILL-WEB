@@ -218,6 +218,9 @@ Proposal 0028 and the prize gate remain outside staged versions.
 verify a fulfilled, zero-price Shopify prize line for the claimed
 winner and expose the verified state in My JILL. Proposals 0027–0029
 are pinned for subsequent review. No staged artifacts were changed.
+[My JILL prize activity](https://github.com/JILLOnline/JILL-WEB/commit/004f3097b95a74e5c7149f08dd4880a9733138b6)
+shows actionable claim alerts and signed pending, applied and reversed
+points states without exposing internal operation IDs.
 
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.
