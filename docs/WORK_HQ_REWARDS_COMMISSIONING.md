@@ -2,7 +2,7 @@
 
 Targets are WORK shop `jill-work.myshopify.com`, Worker
 `jill-order-desk-canary-work`, and D1 `3f17c186-c794-4e00-8f20-017191373a19`.
-Version 73 serves WORK with the journal enabled and wallet execution disabled.
+Version 74 serves WORK with the journal enabled and wallet execution disabled.
 
 | Candidate | Pin |
 | --- | --- |
@@ -57,15 +57,18 @@ database readiness. Signed acceptance requires the Owner Shopify session
 to record and reload a test intent and confirm an unchanged balance.
 D1 verification checks that the test intent has no application receipt.
 
-After signed acceptance, request approval to upload an inactive successor
-to v73 changing only `JILL_WORK_HQ_REWARD_APPLY_ENABLED=true`. Read back
-its exact version, bindings and unchanged traffic. The following approval
-must pin that ID at 100%, retain v73 at 0% for journal-only rollback, and
-explicitly authorize changing `JILL_WORK_REWARD_ADJUSTMENTS_ENABLED` on
-Apps Script v7 to true. Use a designated WORK test customer to verify grant,
-deduction, reversal and original-operation recovery with canonical balance
-readback. Roll back by disabling the Apps Script property and restoring v73
-at 100%. Keep numeric Apps Script version 6 available for code rollback.
+After signed acceptance, request approval to upload the inactive
+wallet-execution candidate rebased on v74. Its sole change is
+`JILL_WORK_HQ_REWARD_APPLY_ENABLED=true`. Local package
+`.worktrees/work-hq-wallet-v74-execution`, dist manifest SHA-256
+`c32ca20dee4864a8766585d06900d670b198a1307c3945e187320c6e2de3ca5b`.
+The manifest diff changes only Wrangler configuration and the dry run
+passed. Read back the exact new version, inherited secrets and unchanged
+traffic. Subsequent execution approval must pin the new ID at 100%,
+retain v74 at 0%, and explicitly authorize enabling
+`JILL_WORK_REWARD_ADJUSTMENTS_ENABLED` on Apps Script v7. Verify on a
+designated WORK test customer. Roll back by disabling Apps Script execution
+and restoring v74 at 100%. Retain Apps Script v6 for code rollback.
 
 ## Database procedure used
 
@@ -192,15 +195,17 @@ present and the foreign-key check returned no violations. The fresh
 pre-migration bookmark is
 `0000017e-00000000-00005131-ef7bcca791cc401a73903f26126812db`.
 
-Deployment `f473a28b-c58e-4ff6-97f0-c89a476f37e5` remains v73 at 100%.
-Public health confirmed v73 and database readiness after migration.
-Request explicit approval to move v74 to 100% and v73
-`a2d9415f-0b21-4d9b-8772-f427b1a50782` to 0% on
-`jill-order-desk-canary-work`. Rollback restores v73 traffic and retains
-the additive schema. Wallet execution, giveaway publication and prize
-execution stay disabled.
+Owner-approved deployment `4b1a0d61-3c82-45ff-8739-c52b4cae2a32`
+serves v74 `5996e440-2b68-488b-b3ea-4ff8b7b1df37` at 100% and retains v73
+`a2d9415f-0b21-4d9b-8772-f427b1a50782` at 0%. Public health confirmed
+the v74 runtime and database readiness. Rollback restores v73 traffic and
+retains the additive schema. Wallet execution, giveaway publication and
+prize execution stay disabled.
 
 My JILL giveaway entry and participation history are source-only at
 `ecd3d8c3`. The customer workflow uses the existing WORK gateway and
 Customer Account session proof. Publication requires proposal 0024 and
 separate HQ and gateway activation. The v74 artifact excludes this work.
+
+Automatic drawing is source-only at `c4b31010`, gated by publication,
+per-giveaway opt-in, proposal 0025, and an independently approved cron.
