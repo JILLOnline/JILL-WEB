@@ -3,13 +3,14 @@ import {createHmac} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
 import {executeWorkRewardAdjustment} from '../services/jill-order-desk/work-reward-adjustment-journal.mjs';
+import {verifyWorkRewardProductPrize} from '../services/jill-order-desk/app-home/app/rewards-product-prize.server.ts';
 import {handleWorkCustomerGiveaways} from '../backend/work-customer-giveaways.mjs';
 import {listWorkRewardGiveaways,readWorkRewardGiveawayEntries,runDueWorkRewardGiveawayDraws,runWorkRewardGiveaway} from '../services/jill-order-desk/work-reward-giveaways.mjs';
 
 const sqlite=new DatabaseSync(':memory:');
 sqlite.exec('PRAGMA foreign_keys=ON');
 for(const file of ['0017_work_reward_adjustment_journal.sql','0023_work_reward_giveaways.sql','0024_work_reward_giveaway_publication.sql',
-  '0025_work_reward_giveaway_automatic_draw.sql','0027_work_reward_giveaway_claim.sql','0028_work_reward_giveaway_point_awards.sql']){
+  '0025_work_reward_giveaway_automatic_draw.sql','0027_work_reward_giveaway_claim.sql','0028_work_reward_giveaway_point_awards.sql','0029_work_reward_giveaway_product_receipts.sql']){
   sqlite.exec(readFileSync(new URL('../services/jill-order-desk/reward-proposals/'+file,import.meta.url),'utf8'));
 }
 let loseAwardAck=false;
@@ -34,10 +35,10 @@ const token=member=>{
     sub:member,dest:'jill-work.myshopify.com',iat:second,nbf:second,exp:second+120,jti:'fixture-1'});
   return data+'.'+createHmac('sha256',secret).update(data).digest('base64url');
 };
-const call=async(member,command,enabled=true,claimsEnabled=false)=>{
+const call=async(member,command,enabled=true,claimsEnabled=false,productReceiptsEnabled=false)=>{
   const request=new Request('https://work.example/jill-reward-giveaways',{method:'POST',
     headers:{Authorization:'Bearer '+token(member),'Content-Type':'application/json'},body:JSON.stringify(command)});
-  return (await handleWorkCustomerGiveaways({request,enabled,claimsEnabled,db,now,shopifyAppSecret:secret})).json();
+  return (await handleWorkCustomerGiveaways({request,enabled,claimsEnabled,productReceiptsEnabled,db,now,shopifyAppSecret:secret})).json();
 };
 const id=crypto.randomUUID();
 const merchant=(input,publicationEnabled=false)=>runWorkRewardGiveaway({db,input:{id,...input},now,publicationEnabled,
@@ -129,4 +130,37 @@ assert.equal((await apply(true)).code,'already_applied');
 assert.equal((await listWorkRewardGiveaways({db,pointAwardsEnabled:true,
   authorize:async()=>({allowed:true,role:'owner',staffId:'42'})})).giveaways.find(row=>row.id===pointsId)
   .winners[0].applied_at,'2026-11-28T15:00:00.000Z');
+const productId=crypto.randomUUID();
+const variant='gid://shopify/ProductVariant/456',order='gid://shopify/Order/789';
+const line={quantity:1,currentQuantity:1,variant:{id:variant},discountedUnitPriceAfterAllDiscountsSet:{shopMoney:{amount:'0.00'}}};
+const shopify={id:order,processedAt:new Date(time+60000).toISOString(),customer:{id:m1},cancelledAt:null,displayFulfillmentStatus:'FULFILLED',
+  lineItems:{nodes:[line],pageInfo:{hasNextPage:false}}};
+const admin=model=>({graphql:async()=>Response.json({data:{order:model}})});
+const proof={orderId:order,memberId:m1,variantId:variant,notBefore:time};
+assert.equal(await verifyWorkRewardProductPrize(admin(shopify),proof),true);
+assert.equal(await verifyWorkRewardProductPrize(admin(shopify),{...proof,notBefore:time+60001}),false);
+assert.equal(await verifyWorkRewardProductPrize(admin({...shopify,customer:{id:m2}}),proof),false);
+assert.equal(await verifyWorkRewardProductPrize(admin({...shopify,cancelledAt:'2026-11-28T00:00:00Z'}),proof),false);
+assert.equal(await verifyWorkRewardProductPrize(admin({...shopify,lineItems:{...shopify.lineItems,
+  nodes:[{...line,discountedUnitPriceAfterAllDiscountsSet:{shopMoney:{amount:'5.00'}}}]}}),proof),false);
+const verify=(input,model=shopify)=>runWorkRewardGiveaway({db,now,productReceiptsEnabled:true,publicationEnabled:true,
+  input:{id:productId,...input},verifyProductOrder:target=>verifyWorkRewardProductPrize(admin(model),target),
+  authorize:async()=>({allowed:true,role:'owner',staffId:'42'})});
+const productClose=time+60000;
+assert.equal((await verify({action:'create',name:'Product draw',prize:'Gift',prize_kind:'product',
+  prize_reference:variant,closes_at:productClose})).code,'created');
+assert.equal((await verify({action:'publish'})).code,'published');
+assert.equal((await call(m1,{action:'enter',id:productId})).code,'entered');
+time=productClose;
+assert.equal((await verify({action:'draw'})).code,'drawn');
+const checkOrder={action:'verify_product_order',member:m1,order_id:order};
+assert.equal((await verify(checkOrder)).code,'claim_required');
+assert.equal((await call(m1,{action:'claim',id:productId},true,true)).code,'claimed');
+assert.equal((await verify(checkOrder,{...shopify,displayFulfillmentStatus:'UNFULFILLED'})).code,'order_unverified');
+assert.equal((await verify(checkOrder)).code,'product_fulfilled');
+assert.equal((await verify(checkOrder,null)).code,'product_fulfilled');
+assert.equal((await verify({...checkOrder,order_id:'gid://shopify/Order/790'})).code,'operation_conflict');
+const myJill=(await call(m1,{action:'list'},true,true,true)).giveaways.find(row=>row.id===productId);
+assert.equal(myJill.fulfilled_at,productClose);
+assert.equal(myJill.order_id,undefined);
 console.log('PASS My JILL Giveaways: publication gate, signed owner isolation, entry replay, cutoff, participation history gated automatic draws and canonical prize award receipts.');

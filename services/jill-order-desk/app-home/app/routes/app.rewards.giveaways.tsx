@@ -1,19 +1,21 @@
+import {verifyWorkRewardProductPrize} from "../rewards-product-prize.server";
 import {useEffect,useRef,useState} from "react";
 import {Form,Link,useFetcher,useLoaderData,type ActionFunctionArgs,type LoaderFunctionArgs} from "react-router";
 import {workShopify} from "../shopify.server";
 import {loadDirectory} from "../rewards-directory.server";
 import {readBoundedCommand} from "../rewards-command.server";
 import {authenticateWorkAdminOnce} from "../../../work-admin-auth-once.mjs";
-import {listWorkRewardGiveaways,readWorkRewardGiveawayEntries,runWorkRewardGiveaway,workRewardGiveawaysEnabled,workRewardGiveawayAutomaticDrawEnabled,workRewardGiveawayPointAwardsEnabled}
+import {listWorkRewardGiveaways,readWorkRewardGiveawayEntries,runWorkRewardGiveaway,workRewardGiveawaysEnabled,workRewardGiveawayAutomaticDrawEnabled,workRewardGiveawayPointAwardsEnabled,workRewardGiveawayProductReceiptsEnabled}
   from "../../../work-reward-giveaways.mjs";
 import "../visuals/styles/screens/hq-request-management.css";
 
-type Winner={claimed_at?:number|null;applied_at?:string|null;operation_id?:string|null;member_id:string;drawn_at:number;fulfilled_at:number|null};
+type Winner={product_order_id?:string|null;claimed_at?:number|null;applied_at?:string|null;operation_id?:string|null;member_id:string;drawn_at:number;fulfilled_at:number|null};
 type Giveaway={id:string;name:string;prize:string;opens_at:number;closes_at:number;entries:number;
   required_tag:string;winner_count:number;prize_kind:string;prize_reference:string;winners:Winner[];automatic_draw:"enabled"|"disabled"|null};
-type Page={code:string;pointAwardsEnabled?:boolean;entries?:{member_id:string;entered_at:number;claimed_at?:number|null;drawn_at:number|null;fulfilled_at:number|null}[];entryNext?:string|null;entriesUnavailable?:boolean;automaticDrawEnabled?:boolean;canPublish?:boolean;giveaways?:Giveaway[];selected?:Giveaway;now?:number;directory?:Awaited<ReturnType<typeof loadDirectory>>};
+type Page={code:string;productReceiptsEnabled?:boolean;pointAwardsEnabled?:boolean;entries?:{member_id:string;entered_at:number;claimed_at?:number|null;drawn_at:number|null;fulfilled_at:number|null}[];entryNext?:string|null;entriesUnavailable?:boolean;automaticDrawEnabled?:boolean;canPublish?:boolean;giveaways?:Giveaway[];selected?:Giveaway;now?:number;directory?:Awaited<ReturnType<typeof loadDirectory>>};
 type Command={id:string;action:"create";name:string;prize:string;opens_at:number;closes_at:number;
   required_tag:string;winner_count:number;prize_kind:string;prize_reference:string}|
+  {id:string;action:"verify_product_order";member:string;order_id:string}|
   {id:string;action:"enter"|"fulfill"|"queue_points";member:string}|{id:string;action:"draw"|"publish"|"enable_auto_draw"|"disable_auto_draw"};
 const publicationEnabled=(env:{JILL_WORK_REWARD_GIVEAWAY_PUBLICATION_ENABLED?:string})=>
   env.JILL_WORK_REWARD_GIVEAWAY_PUBLICATION_ENABLED==="true";
@@ -31,7 +33,8 @@ export async function loader(args:LoaderFunctionArgs){
   const {session,admin}=await authenticate(args);
   const automaticDrawEnabled=workRewardGiveawayAutomaticDrawEnabled(env);
   const pointAwardsEnabled=workRewardGiveawayPointAwardsEnabled(env);
-  const model=await listWorkRewardGiveaways({db:env.JILL_ORDER_DESK_WORK_DB,session,automaticDrawEnabled,pointAwardsEnabled});
+  const productReceiptsEnabled=workRewardGiveawayProductReceiptsEnabled(env);
+  const model=await listWorkRewardGiveaways({db:env.JILL_ORDER_DESK_WORK_DB,session,automaticDrawEnabled,pointAwardsEnabled,productReceiptsEnabled});
   if(model.code!=="ready")return json(model);
   const params=new URL(args.request.url).searchParams;
   const selected=(model.giveaways as Giveaway[]).find(item=>item.id===params.get("giveaway"));
@@ -40,7 +43,7 @@ export async function loader(args:LoaderFunctionArgs){
   const participants=selected?await readWorkRewardGiveawayEntries({db:env.JILL_ORDER_DESK_WORK_DB,session,
     giveawayId:selected.id,before:params.get("entry_before"),
     claimsEnabled:(env as {JILL_WORK_REWARD_GIVEAWAY_CLAIMS_ENABLED?:string}).JILL_WORK_REWARD_GIVEAWAY_CLAIMS_ENABLED==="true"}):null;
-  return json({...model,selected,now,directory,automaticDrawEnabled,pointAwardsEnabled,entries:participants?.entries,
+  return json({...model,selected,now,directory,automaticDrawEnabled,pointAwardsEnabled,productReceiptsEnabled,entries:participants?.entries,
     entryNext:participants?.next,entriesUnavailable:selected&&participants?.code!=="ready",canPublish:publicationEnabled(env as Parameters<typeof publicationEnabled>[0])});
 }
 
@@ -55,6 +58,8 @@ export async function action(args:ActionFunctionArgs){
   return json(await runWorkRewardGiveaway({db:env.JILL_ORDER_DESK_WORK_DB,session,input,
     automaticDrawEnabled:workRewardGiveawayAutomaticDrawEnabled(env),
     pointAwardsEnabled:workRewardGiveawayPointAwardsEnabled(env),
+    productReceiptsEnabled:workRewardGiveawayProductReceiptsEnabled(env),
+    verifyProductOrder:(target:Parameters<typeof verifyWorkRewardProductPrize>[1])=>verifyWorkRewardProductPrize(admin,target),
     publicationEnabled:publicationEnabled(env as Parameters<typeof publicationEnabled>[0]),
     verifyMember:async (id:string)=>{
       const response=await admin.graphql("query WorkGiveawayEntrant($id: ID!) { customer(id: $id) { id tags } }",{variables:{id}});
@@ -71,6 +76,9 @@ const messages:Record<string,string>={
   automatic_draw_disabled:"Automatic drawing is canceled.",
   automatic_draw_unavailable:"Publish the giveaway and enable automatic drawing before entries close.",
   points_queued:"Points prize queued in the wallet journal.",claim_required:"The winner must claim the prize in My JILL first.",
+  product_fulfilled:"Shopify product prize fulfillment verified.",
+  order_unverified:"Shopify did not verify this order as a fulfilled, zero-price prize for the winner.",
+  invalid_order:"Enter a valid Shopify order ID.",
   created:"Giveaway created.",entered:"Entry confirmed.",drawn:"Winner confirmed.",
   fulfilled:"Prize fulfillment recorded.",no_entries:"There are no eligible entries.",
   invalid_giveaway:"Check the giveaway name, prize, and closing time.",
@@ -170,15 +178,27 @@ export default function WorkRewardsGiveaways(){
               </button>)}
           {selected.winners.length?<ul>{selected.winners.map(winner=><li key={winner.member_id}>
             <Link to={"/app/rewards?"+new URLSearchParams({member:winner.member_id,view:"profile"})}>Open winner profile</Link>
-            {" · "}{winner.applied_at?"Points applied":winner.operation_id?"Points queued":
+            {" · "}{winner.product_order_id?"Shopify fulfillment verified":winner.applied_at?"Points applied":winner.operation_id?"Points queued":
               winner.fulfilled_at?"Fulfilled":selected.prize_kind==="manual"?"Pending fulfillment":
               selected.prize_kind==="points"&&data.pointAwardsEnabled?
-                winner.claimed_at?"Ready to queue":"Awaiting winner claim":"Prize execution disabled"}
+                winner.claimed_at?"Ready to queue":"Awaiting winner claim":
+                selected.prize_kind==="product"&&data.productReceiptsEnabled?"Awaiting Shopify verification":"Prize execution disabled"}
             {selected.prize_kind==="points"&&data.pointAwardsEnabled&&winner.claimed_at&&!winner.operation_id&&
               <button type="button" disabled={locked} onClick={()=>{
                 if(confirm("Queue "+selected.prize_reference+" points for this winner?"))
                   submit({id:selected.id,action:"queue_points",member:winner.member_id});
               }}>Queue points prize</button>}
+            {selected.prize_kind==="product"&&data.productReceiptsEnabled&&!winner.product_order_id&&
+              <form onSubmit={event=>{
+                event.preventDefault();
+                if(locked)return;
+                const id=String(new FormData(event.currentTarget).get("order")??"").trim();
+                const order_id=/^[1-9][0-9]{0,19}$/.test(id)?"gid://shopify/Order/"+id:id;
+                submit({id:selected.id,action:"verify_product_order",member:winner.member_id,order_id});
+              }}>
+                <label>Shopify order ID <input name="order" required maxLength={60} disabled={locked}/></label>
+                <button type="submit" disabled={locked}>Verify Shopify fulfillment</button>
+              </form>}
             {!winner.fulfilled_at&&selected.prize_kind==="manual"&&<button type="button" disabled={locked} onClick={()=>{
               if(confirm("Confirm the prize has been delivered?"))submit({id:selected.id,action:"fulfill",member:winner.member_id});
             }}>Mark prize fulfilled</button>}

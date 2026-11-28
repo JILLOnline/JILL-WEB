@@ -27,7 +27,7 @@ async function readCommand(request){
   finally{reader.releaseLock();}
 }
 
-export async function handleWorkCustomerGiveaways({request,enabled=false,claimsEnabled=false,shopifyAppSecret,db,now=Date.now}={}){
+export async function handleWorkCustomerGiveaways({request,enabled=false,claimsEnabled=false,productReceiptsEnabled=false,shopifyAppSecret,db,now=Date.now}={}){
   if(!enabled)return reply(503,'not_connected');
   if(request?.method==='OPTIONS')return new Response(null,{status:204,headers});
   if(request?.method!=='POST')return reply(405,'method_not_allowed');
@@ -73,12 +73,16 @@ export async function handleWorkCustomerGiveaways({request,enabled=false,claimsE
     const at=now();
     const claimColumn=claimsEnabled?',c.claimed_at':'';
     const claimJoin=claimsEnabled?'LEFT JOIN jill_work_reward_giveaway_claims c ON c.giveaway_id=d.giveaway_id AND c.member_id=d.member_id ':'';
-    const result=await db.prepare('SELECT g.id,g.name,g.prize,g.opens_at,g.closes_at,e.entered_at,d.drawn_at,f.fulfilled_at'+claimColumn+' '+
+    const fulfilled=productReceiptsEnabled?'COALESCE(f.fulfilled_at,pr.verified_at) AS fulfilled_at':'f.fulfilled_at';
+    const productJoin=productReceiptsEnabled?
+      'LEFT JOIN jill_work_reward_giveaway_product_receipts pr ON pr.giveaway_id=d.giveaway_id AND pr.member_id=d.member_id ':'';
+    const result=await db.prepare('SELECT g.id,g.name,g.prize,g.opens_at,g.closes_at,e.entered_at,d.drawn_at,'+
+      fulfilled+claimColumn+' '+
       'FROM jill_work_reward_giveaway_publication p JOIN jill_work_reward_giveaways g ON g.id=p.giveaway_id '+
       'LEFT JOIN jill_work_reward_giveaway_entries e ON e.giveaway_id=g.id AND e.member_id=? '+
       'LEFT JOIN jill_work_reward_giveaway_draw d ON d.giveaway_id=e.giveaway_id AND d.member_id=e.member_id '+
       'LEFT JOIN jill_work_reward_giveaway_fulfillment f ON f.giveaway_id=d.giveaway_id AND f.member_id=d.member_id '+
-      claimJoin+"WHERE (g.required_tag='' AND g.closes_at>?) OR e.entered_at IS NOT NULL ORDER BY g.closes_at DESC,g.id LIMIT 100")
+      claimJoin+productJoin+"WHERE (g.required_tag='' AND g.closes_at>?) OR e.entered_at IS NOT NULL ORDER BY g.closes_at DESC,g.id LIMIT 100")
       .bind(member,at).all();
     if(!result.success)return reply(503,'source_unavailable');
     return reply(200,'ready',{customer_id:member,giveaways:result.results.map(row=>({...row,can_claim:claimsEnabled&&row.drawn_at!==null&&row.claimed_at===null&&row.fulfilled_at===null,can_enter:
