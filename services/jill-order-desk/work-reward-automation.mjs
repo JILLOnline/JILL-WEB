@@ -58,17 +58,39 @@ export async function retryWorkRewardAutomation({db,session,input,enabled=false,
   }catch{return {code:'unconfirmed'};}
 }
 
-export async function readWorkRewardAutomation({db,session,now=Date.now,authorize=readWorkMerchantPermission}){
+/** @param {{db:any,session?:any,now?:()=>number,authorize?:typeof readWorkMerchantPermission,search?:string,status?:string,beforeId?:string|null}} options */
+export async function readWorkRewardAutomation({db,session,now=Date.now,authorize=readWorkMerchantPermission,
+  search='',status='all',beforeId=null}){
+  if(typeof search!=='string'||search.length>100||
+    !['all','processed','source_unavailable','interrupted','running'].includes(status)||
+    (beforeId!==null&&(typeof beforeId!=='string'||!ID.test(beforeId))))return {code:'invalid_filter'};
   try{
     if(!await owner(db,session,'rewards.journal.read',authorize))return {code:'access_denied'};
-    const logs=await db.prepare(reportSql+
-      'ORDER BY r.started_at DESC,r.id LIMIT 100').all();
-    if(!logs.success)return {code:'source_unavailable'};
-    const retried=new Set(logs.results.map(row=>row.retry_of));
+    const term=search.trim().toLowerCase();
     const time=now();
-    return {code:'ready',runs:logs.results.map(row=>({...row,
-      retryable:!retried.has(row.id)&&(row.outcome==='source_unavailable'||
-        (row.outcome===null&&row.started_at<=time-retryAfter)),
-    }))};
+    const cutoff=time-retryAfter;
+    const state="CASE WHEN s.outcome IS NOT NULL THEN s.outcome WHEN r.started_at<=? THEN 'interrupted' ELSE 'running' END";
+    const logs=await db.prepare(reportSql+
+      "WHERE (?='all' OR ("+state+")=?) AND (?='' OR instr(lower(r.id||' '||r.job||' '||r.source||' '||"+
+      "COALESCE(r.retry_of,'')),?)>0 OR instr('giveaway drawing',?)>0) "+
+      'AND (? IS NULL OR (r.started_at,r.id)<(SELECT started_at,id FROM jill_work_reward_automation_runs WHERE id=?)) '+
+      'ORDER BY r.started_at DESC,r.id DESC LIMIT 101').bind(status,cutoff,status,term,term,term,beforeId,beforeId).all();
+    if(!logs.success)return {code:'source_unavailable'};
+    const rows=logs.results.slice(0,100);
+    const eligible=rows.filter(row=>row.outcome==='source_unavailable'||(row.outcome===null&&row.started_at<=cutoff));
+    const retried=new Set();
+    for(let offset=0;offset<eligible.length;offset+=25){
+      const ids=eligible.slice(offset,offset+25).map(row=>row.id);
+      const result=await db.prepare('SELECT retry_of FROM jill_work_reward_automation_runs WHERE retry_of IN ('+
+        ids.map(()=>'?').join(',')+')').bind(...ids).all();
+      if(!result.success)return {code:'source_unavailable'};
+      for(const entry of result.results)retried.add(entry.retry_of);
+    }
+    return {code:'ready',search,status,next:logs.results.length>100?rows.at(-1).id:null,
+      runs:rows.map(row=>({...row,
+        interrupted:row.outcome===null&&row.started_at<=cutoff,
+        retryable:!retried.has(row.id)&&(row.outcome==='source_unavailable'||
+          (row.outcome===null&&row.started_at<=cutoff)),
+      }))};
   }catch{return {code:'source_unavailable'};}
 }

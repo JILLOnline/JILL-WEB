@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {Link,useFetcher,useLoaderData,type ActionFunctionArgs,type LoaderFunctionArgs} from "react-router";
+import {Form,Link,useFetcher,useLoaderData,type ActionFunctionArgs,type LoaderFunctionArgs} from "react-router";
 import {workShopify} from "../shopify.server";
 import {readBoundedCommand} from "../rewards-command.server";
 import {authenticateWorkAdminOnce} from "../../../work-admin-auth-once.mjs";
@@ -9,9 +9,9 @@ import {workRewardGiveawayAutomaticDrawEnabled} from "../../../work-reward-givea
 import {readWorkRewardCampaignDistributions,workRewardCampaignDistributionEnabled} from "../../../work-reward-campaigns.mjs";
 import "../visuals/styles/screens/hq-request-management.css";
 
-type Run={id:string;source:string;outcome:string|null;examined:number|null;started_at:number;retryable:boolean};
+type Run={id:string;source:string;outcome:string|null;examined:number|null;started_at:number;retryable:boolean;interrupted:boolean};
 type Exception={operation_id:string;exception:string;member_id:string;points:number};
-type Page={code:string;runs?:Run[];exceptions?:Exception[];campaigns?:boolean;campaignReportUnavailable?:boolean;canRetry?:boolean};
+type Page={code:string;search?:string;status?:string;next?:string|null;runs?:Run[];exceptions?:Exception[];campaigns?:boolean;campaignReportUnavailable?:boolean;canRetry?:boolean};
 const endpoint="/app/rewards/automation";
 const json=(value:object)=>Response.json(value,{headers:{"cache-control":"private, no-store"}});
 function authenticate({request,context}:LoaderFunctionArgs|ActionFunctionArgs){
@@ -24,7 +24,9 @@ export async function loader(args:LoaderFunctionArgs){
   if(!workRewardAutomationEnabled(env))return json({code:"not_enabled"});
   const {session}=await authenticate(args);
   const db=env.JILL_ORDER_DESK_WORK_DB;
-  const history=await readWorkRewardAutomation({db,session});
+  const params=new URL(args.request.url).searchParams;
+  const history=await readWorkRewardAutomation({db,session,search:params.get("q")??"",
+    status:params.get("status")??"all",beforeId:params.get("before")});
   if(history.code!=="ready")return json(history);
   const campaigns=workRewardCampaignDistributionEnabled(env);
   const report=campaigns?await readWorkRewardCampaignDistributions({db,session}):null;
@@ -59,6 +61,15 @@ export default function RewardsAutomation(){
       <Link to="/app/rewards">Rewards members</Link>
       {page.code!=="ready"?<p role="status">Automation history is unavailable.</p>:<>
         <h2>Job history</h2>
+        <Form method="get" action={endpoint} className="jill-inbox__selection-bar">
+          <label>Search jobs <input name="q" type="search" maxLength={100} key={page.search} defaultValue={page.search}/></label>
+          <label>Execution status <select name="status" key={page.status} defaultValue={page.status}>
+            <option value="all">All</option><option value="processed">Completed</option>
+            <option value="source_unavailable">Failed</option><option value="interrupted">Interrupted</option>
+            <option value="running">Running</option>
+          </select></label>
+          <button type="submit">Filter</button>
+        </Form>
         {fetcher.data&&<p role="status">{fetcher.data.code==="processed"?"Retry completed.":
           uncertain?"Retry could not be confirmed. Retry the original submission.":"The retry did not complete."}</p>}
         {uncertain&&pending&&page.canRetry&&<button type="button" disabled={busy} onClick={()=>submit(pending)}>
@@ -67,11 +78,14 @@ export default function RewardsAutomation(){
         {page.runs?.length?<ul>{page.runs.map(run=><li key={run.id}>
           <strong>Giveaway drawing</strong>{" · "}{run.source==="retry"?"Manual retry":"Scheduled"}
           {" · "}<time dateTime={new Date(run.started_at).toISOString()}>{new Date(run.started_at).toLocaleString()}</time>
-          {" · "}{run.outcome==="processed"?"Completed":run.outcome==="source_unavailable"?"Failed":"Awaiting result"}
+          {" · "}{run.outcome==="processed"?"Completed":run.outcome==="source_unavailable"?"Failed":run.interrupted?"Interrupted":"Awaiting result"}
           {run.examined!==null&&" · "+run.examined+" giveaways checked"}
           {page.canRetry&&run.retryable&&<button type="button" disabled={busy||uncertain}
             onClick={()=>submit({id:crypto.randomUUID(),retry_of:run.id})}>Retry drawing job</button>}
         </li>)}</ul>:<p>No scheduled jobs have run.</p>}
+        {page.next&&<Link to={"?"+new URLSearchParams({q:page.search??"",status:page.status??"all",before:page.next})}>
+          Older jobs
+        </Link>}
         {page.campaigns&&<section aria-label="Campaign exceptions">
           <h2>Recent campaign exceptions</h2>
           <Link to="/app/rewards/campaigns">Review and retry campaign awards</Link>
