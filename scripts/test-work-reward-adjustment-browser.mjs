@@ -19,6 +19,7 @@ const assets=await build({
       path:'/app/rewards',
       loader:({request})=>{
         const params=new URL(request.url).searchParams;
+        if(params.has('denial'))return {code:'access_denied',readDenial:params.get('denial')};
         if(params.get('view')==='activity')return {code:'activity_ready',view:'activity',
           filter:params.get('status')||'all',entries:entries.filter(x=>params.get('status')!=='applied'||x.applied_at)};
         if(params.has('member'))return {code:'ready',member,title:'Fixture member',entries:[...entries],editing:true,
@@ -79,6 +80,7 @@ const assets=await build({
       },
       Component:Rewards,
     }],{initialEntries:['/app/rewards']});
+    window.rewardRouter=router;
     createRoot(document.getElementById('app')).render(<RouterProvider router={router}/>);
   `},bundle:true,write:false,outdir:'unused',jsx:'automatic',
   plugins:[{name:'isolate-server',setup(plugin){
@@ -152,6 +154,12 @@ try{
     assert.deepEqual(await page.evaluate(()=>[window.recordSizes,window.applySizes]),[[10,2],[10,2]]);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     assert.deepEqual(errors,[]);
+    await page.evaluate(()=>window.rewardRouter.navigate('/app/rewards?denial=insufficient_shopify_permissions'));
+    await page.locator('s-banner[heading="Shopify customer access is missing"]').waitFor();
+    await page.getByText(/Rewards needs Customers access/).waitFor();
+    assert.equal(await page.getByRole('link',{name:'Open HQ Settings'}).getAttribute('href'),'/app/access');
+    assert.equal(await page.getByRole('link',{name:'Members',exact:true}).getAttribute('aria-current'),'page');
+    assert.equal(await page.getByLabel('Search members').count(),0);
     await page.close();
   }
   console.log('PASS HQ Rewards at 390 and 1440 px: current balance, single adjustment/reversal, automatic 10+2 record and apply chunks.');
