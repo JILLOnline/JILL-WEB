@@ -180,3 +180,27 @@ unchanged traffic. Retain v73 for rollback. Leave the additive schema
 and receipts in place during a runtime rollback. Traffic activation requires
 its own approval after provider readback. Wallet application, giveaway
 publication and prize execution are outside this scope.
+
+## Consolidated provider readback
+
+The approved artifact is inactive as version 74
+`5996e440-2b68-488b-b3ea-4ff8b7b1df37`. Provider readback preserved all
+34 v73 bindings, including inherited secrets, and matched runtime and
+handlers. Exactly the six listed bindings were added. WORK D1 applied
+0018–0023 as ledger entries 14–19. All 19 expected schema objects were
+present and the foreign-key check returned no violations. The fresh
+pre-migration bookmark is
+`0000017e-00000000-00005131-ef7bcca791cc401a73903f26126812db`.
+
+Deployment `f473a28b-c58e-4ff6-97f0-c89a476f37e5` remains v73 at 100%.
+Public health confirmed v73 and database readiness after migration.
+Request explicit approval to move v74 to 100% and v73
+`a2d9415f-0b21-4d9b-8772-f427b1a50782` to 0% on
+`jill-order-desk-canary-work`. Rollback restores v73 traffic and retains
+the additive schema. Wallet execution, giveaway publication and prize
+execution stay disabled.
+
+My JILL giveaway entry and participation history are source-only at
+`ecd3d8c3`. The customer workflow uses the existing WORK gateway and
+Customer Account session proof. Publication requires proposal 0024 and
+separate HQ and gateway activation. The v74 artifact excludes this work.

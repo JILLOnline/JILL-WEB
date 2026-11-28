@@ -174,11 +174,13 @@ open. Campaign proposals 0020–0021 remain separate from WORK commissioning.
 adds a revisioned HQ policy editor and Customer 360 qualification from
 Shopify lifetime points. SQLite and Chromium at 390/1440 passed. Proposal
 0022 and its feature gate remain outside version 73.
-The [next consolidated candidate](https://github.com/JILLOnline/JILL-WEB/commit/31a75d3b1c9da4584d735bfd264038a7e614cd34)
-includes HQ offer browsing, customer coupon filters, and scheduled giveaways with tag eligibility, immutable multi-winner draws and manual fulfillment tracking. Its
-local WORK package combines the management and Rewards changes, schema
-0018–0023 and six feature gates. SQLite sequencing and Wrangler
-dry run passed. See the commissioning record for the candidate pins.
+The [consolidated candidate](https://github.com/JILLOnline/JILL-WEB/commit/31a75d3b1c9da4584d735bfd264038a7e614cd34)
+is verified inactive as v74 `5996e440-2b68-488b-b3ea-4ff8b7b1df37`.
+WORK applied migrations 0018–0023 as ledger entries 14–19. All expected
+schema objects passed readback and foreign-key checks. Version 73 remains
+healthy at 100% and is the rollback pin for v74.
+[My JILL giveaway entry and history](https://github.com/JILLOnline/JILL-WEB/commit/ecd3d8c3cd72c97f46d4a158ba826911fb1f3b39)
+are source-only behind separate publication gates and proposal 0024.
 
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.
