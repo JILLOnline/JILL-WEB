@@ -259,7 +259,7 @@ Gateway package `.worktrees/work-giveaways-gateway-v20-recovered`:
 - Built manifest SHA-256 `e4f3666384ab2ab24e3db7ef5af5514cf21ae8ecbcfb6bca6824118cf1f97c68`.
 - `services/custom-order-cloudflare/wrangler.release.toml` SHA-256 `0f617cfc4b45f0bfb8e12787103a3f54b438f1d12053b49c9105cb725f3356b0`.
 - Inactive upload dry run and bounded forwarding fixture passed. Preserve
-  the existing eleven bindings, including three secret bindings, the
+  the existing twelve bindings, including three secret bindings, the
   existing limiter namespace and the named HQ service. Add only
   `JILL_WORK_REWARD_GIVEAWAY_PUBLICATION_ENABLED=true`. Keep gateway v20
   serving and retain it for rollback.
