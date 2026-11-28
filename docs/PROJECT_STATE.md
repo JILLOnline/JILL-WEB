@@ -189,8 +189,13 @@ and cron approval. SQLite and the canary build passed.
 [HQ automation history](https://github.com/JILLOnline/JILL-WEB/commit/d81e9b56e16f002440124fa5e94374880e52fc8f)
 adds scheduled draw outcomes, Owner retries and campaign wallet exception links.
 The next consolidated local HQ artifact and isolated proposals 0024–0026
-are pinned in the commissioning record. Gateway and My JILL release pins
-remain pending. WORK still serves v74.
+are pinned in the commissioning record. Gateway v20 source was recovered from its provider source map and a
+minimal successor plus the My JILL local extension builds are pinned.
+Shopify Owner CLI authorization is pending for app-version rollback
+readback. WORK still serves v74.
+[Automation history search](https://github.com/JILLOnline/JILL-WEB/commit/018af017742c4d08a90bb95fa28b2f989c918f54)
+adds status filters and cursor pagination without changing the pinned
+release artifact.
 
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.

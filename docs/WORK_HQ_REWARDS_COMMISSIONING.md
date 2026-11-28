@@ -239,3 +239,55 @@ opt-ins. Account extension and gateway provider/version readback remain
 before a combined activation request. Wallet and prize execution remain
 separate. Rollback restores the previous Worker and app versions and
 preserves the additive schema and receipts.
+
+### Paired gateway and My JILL staging
+
+The WORK gateway serves version 20
+`4937581a-7f2d-4749-96ca-1a20774295e1` at 100% under deployment
+`3a66dfc7-23d9-4023-973f-821d35225b24`. It is also the latest uploaded
+version. Provider script-content readback contained the 16 bundled
+source modules with their original source content. The reconstructed
+release candidate preserves those modules and adds only the guarded
+giveaway route from `d81e9b56` to `handler.mjs`. This reconstruction
+preserves the running gateway behavior, including the provider-only
+differences from the development checkout. Cloudflare readback confirmed
+workers.dev enabled and previews disabled.
+
+Gateway package `.worktrees/work-giveaways-gateway-v20-recovered`:
+
+- Original source manifest SHA-256 `450010a1850cf2348893c8de50b74570f6e2c0d1f4b2c47addb33951ddcf0844`.
+- Built manifest SHA-256 `e4f3666384ab2ab24e3db7ef5af5514cf21ae8ecbcfb6bca6824118cf1f97c68`.
+- `services/custom-order-cloudflare/wrangler.release.toml` SHA-256 `0f617cfc4b45f0bfb8e12787103a3f54b438f1d12053b49c9105cb725f3356b0`.
+- Inactive upload dry run and bounded forwarding fixture passed. Preserve
+  the existing eleven bindings, including three secret bindings, the
+  existing limiter namespace and the named HQ service. Add only
+  `JILL_WORK_REWARD_GIVEAWAY_PUBLICATION_ENABLED=true`. Keep gateway v20
+  serving and retain it for rollback.
+
+My JILL package `.worktrees/work-giveaways-my-jill-d81e9b56`:
+local extension builds and manifests hash to
+`8d6aa8c8ad970439fbb0c736c9cbd300ec919a2a1faca21d6717a4151825ff53`.
+All three existing target/UID guards passed. The Shopify provider build
+must use the exact linked WORK app `433779736577`, client
+`f8e1ebdbae84490dc8ea5b133637e6c0`, and source `d81e9b56`.
+A local build is not a Shopify app version. The Owner CLI authorization
+is required to read the live app version, preserve its linked config
+and pin its rollback version. Use the existing CLI and deploy with
+`--no-release` after successful readback and explicit staging approval.
+
+Proposed grouped staging approval, after the Shopify target and current
+version have been read back:
+
+1. Inactively upload only the pinned HQ and gateway artifacts. Preserve
+   v74 HQ traffic and v20 gateway traffic.
+2. Apply only proposals 0024–0026 to WORK D1
+   `3f17c186-c794-4e00-8f20-017191373a19`, using the pinned SQL and a fresh
+   recovery bookmark.
+3. Upload an unreleased Shopify WORK app version for the pinned source
+   using the linked WORK config, preserving existing scopes and app
+   settings. Verify installed app rollback and all existing extension UIDs.
+
+Request a separate combined activation after readback of the three new
+provider IDs. The proposed cron remains a separate schedule change after
+signed customer and merchant acceptance. Wallet and prize execution
+remain disabled throughout this package.
