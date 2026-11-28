@@ -9,6 +9,11 @@ export function workRewardGiveawaysEnabled(env){
   return workRewardJournalEnabled(env)&&env.JILL_WORK_HQ_REWARD_GIVEAWAYS_ENABLED==='true';
 }
 
+export function workRewardGiveawayPointAwardsEnabled(env){
+  return workRewardGiveawaysEnabled(env)&&env.JILL_WORK_REWARD_GIVEAWAY_CLAIMS_ENABLED==='true'&&
+    env.JILL_WORK_REWARD_GIVEAWAY_POINT_AWARDS_ENABLED==='true';
+}
+
 async function owner(db,session,action,authorize){
   const grant=await authorize({db,session,action});
   return grant?.allowed===true&&grant.role==='owner'&&/^[1-9][0-9]{0,19}$/.test(grant.staffId)?
@@ -47,7 +52,7 @@ export async function runDueWorkRewardGiveawayDraws({db,enabled=false,now=Date.n
   }catch{return {code:'source_unavailable'};}
 }
 
-export async function listWorkRewardGiveaways({db,session,automaticDrawEnabled=false,authorize=readWorkMerchantPermission}){
+export async function listWorkRewardGiveaways({db,session,automaticDrawEnabled=false,pointAwardsEnabled=false,authorize=readWorkMerchantPermission}){
   try{
     if(!await owner(db,session,'rewards.journal.read',authorize))return {code:'access_denied'};
     const result=await db.prepare('SELECT g.*,(SELECT COUNT(*) FROM jill_work_reward_giveaway_entries e '+
@@ -60,8 +65,13 @@ export async function listWorkRewardGiveaways({db,session,automaticDrawEnabled=f
     if(config&&!config.success)return {code:'source_unavailable'};
     const scheduling=new Map(config?.results.map(row=>[row.giveaway_id,row.disabled_at===null?'enabled':'disabled']));
 
-    const draws=await db.prepare('SELECT d.giveaway_id,d.member_id,d.drawn_at,f.fulfilled_at FROM jill_work_reward_giveaway_draw d '+
-      'LEFT JOIN jill_work_reward_giveaway_fulfillment f USING (giveaway_id,member_id) WHERE d.giveaway_id IN '+
+    const awardColumns=pointAwardsEnabled?',p.operation_id,a.applied_at,c.claimed_at':'';
+    const awardJoins=pointAwardsEnabled?'LEFT JOIN jill_work_reward_giveaway_claims c USING (giveaway_id,member_id) '+
+      'LEFT JOIN jill_work_reward_giveaway_point_awards p USING (giveaway_id,member_id) '+
+      "LEFT JOIN jill_work_reward_adjustment_applications a ON a.shop='jill-work.myshopify.com' AND a.operation_id=p.operation_id ":'';
+    const draws=await db.prepare('SELECT d.giveaway_id,d.member_id,d.drawn_at,f.fulfilled_at'+awardColumns+
+      ' FROM jill_work_reward_giveaway_draw d '+
+      'LEFT JOIN jill_work_reward_giveaway_fulfillment f USING (giveaway_id,member_id) '+awardJoins+'WHERE d.giveaway_id IN '+
       '(SELECT id FROM jill_work_reward_giveaways ORDER BY closes_at DESC,id LIMIT 100) ORDER BY d.member_id').all();
     if(!draws.success)return {code:'source_unavailable'};
     const byId=new Map();
@@ -75,10 +85,10 @@ export async function listWorkRewardGiveaways({db,session,automaticDrawEnabled=f
 }
 
 export async function runWorkRewardGiveaway({
-  db,session,input,verifyMember,publicationEnabled=false,automaticDrawEnabled=false,authorize=readWorkMerchantPermission,now=Date.now,
+  db,session,input,verifyMember,publicationEnabled=false,automaticDrawEnabled=false,pointAwardsEnabled=false,authorize=readWorkMerchantPermission,now=Date.now,
 }){
   const {id,action,member}=input??{};
-  if(typeof id!=='string'||!ID.test(id)||!['create','enter','draw','fulfill','publish','enable_auto_draw','disable_auto_draw'].includes(action))
+  if(typeof id!=='string'||!ID.test(id)||!['create','enter','draw','fulfill','publish','enable_auto_draw','disable_auto_draw','queue_points'].includes(action))
     return {code:'invalid_giveaway'};
   try{
     const actor=await owner(db,session,'rewards.journal.write',authorize);
@@ -96,7 +106,7 @@ export async function runWorkRewardGiveaway({
       const validReference=prizeKind==='manual'?reference==='':prizeKind==='points'?(
         typeof reference==='string'&&/^[1-9][0-9]{0,5}$/.test(reference)
       ):prizeKind==='product'&&typeof reference==='string'&&/^gid:\/\/shopify\/ProductVariant\/[1-9][0-9]{0,19}$/.test(reference);
-      if(!name||!prize||!Number.isSafeInteger(opens)||opens<=0||!Number.isSafeInteger(closes)||closes<=opens||
+      if(!name||/[\u0000-\u001f\u007f]/.test(name)||!prize||!Number.isSafeInteger(opens)||opens<=0||!Number.isSafeInteger(closes)||closes<=opens||
         typeof (input.required_tag??'')!=='string'||(input.required_tag??'').trim().length>100||
         !Number.isInteger(winnerCount)||winnerCount<1||winnerCount>20||!validReference)return {code:'invalid_giveaway'};
       const matches=record=>record?.actor===actor&&record.name===name&&record.prize===prize&&record.closes_at===closes&&
@@ -166,6 +176,21 @@ export async function runWorkRewardGiveaway({
     const winner=await db.prepare('SELECT drawn_at FROM jill_work_reward_giveaway_draw WHERE giveaway_id=? AND member_id=?')
       .bind(id,member).first();
     if(!winner)return {code:'winner_required'};
+    if(action==='queue_points'){
+      if(!pointAwardsEnabled||row.prize_kind!=='points')return {code:'prize_execution_disabled'};
+      const award=()=>db.prepare('SELECT operation_id FROM jill_work_reward_giveaway_point_awards WHERE giveaway_id=? AND member_id=?')
+        .bind(id,member).first();
+      const existing=await award();
+      if(existing)return {code:'points_queued',operation_id:existing.operation_id};
+      const operation='jill:work:reward:'+crypto.randomUUID();
+      await db.prepare('INSERT INTO jill_work_reward_giveaway_point_awards '+
+        '(giveaway_id,member_id,operation_id,points,actor,queued_at) '+
+        'SELECT g.id,c.member_id,?,CAST(g.prize_reference AS INTEGER),?,? FROM jill_work_reward_giveaway_claims c '+
+        "JOIN jill_work_reward_giveaways g ON g.id=c.giveaway_id WHERE g.id=? AND c.member_id=? AND g.prize_kind='points' "+
+        'ON CONFLICT DO NOTHING').bind(operation,actor,time,id,member).run();
+      const saved=await award();
+      return saved?{code:'points_queued',operation_id:saved.operation_id}:{code:'claim_required'};
+    }
     if(row.prize_kind!=='manual')return {code:'prize_execution_disabled'};
     await db.prepare('INSERT INTO jill_work_reward_giveaway_fulfillment (giveaway_id,member_id,fulfilled_at,actor) '+
       'VALUES (?,?,?,?) ON CONFLICT DO NOTHING').bind(id,member,time,actor).run();

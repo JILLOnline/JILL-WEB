@@ -2,17 +2,24 @@ import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {DatabaseSync} from 'node:sqlite';
+import {executeWorkRewardAdjustment} from '../services/jill-order-desk/work-reward-adjustment-journal.mjs';
 import {handleWorkCustomerGiveaways} from '../backend/work-customer-giveaways.mjs';
-import {readWorkRewardGiveawayEntries,runDueWorkRewardGiveawayDraws,runWorkRewardGiveaway} from '../services/jill-order-desk/work-reward-giveaways.mjs';
+import {listWorkRewardGiveaways,readWorkRewardGiveawayEntries,runDueWorkRewardGiveawayDraws,runWorkRewardGiveaway} from '../services/jill-order-desk/work-reward-giveaways.mjs';
 
 const sqlite=new DatabaseSync(':memory:');
 sqlite.exec('PRAGMA foreign_keys=ON');
-for(const file of ['0023_work_reward_giveaways.sql','0024_work_reward_giveaway_publication.sql',
-  '0025_work_reward_giveaway_automatic_draw.sql','0027_work_reward_giveaway_claim.sql']){
+for(const file of ['0017_work_reward_adjustment_journal.sql','0023_work_reward_giveaways.sql','0024_work_reward_giveaway_publication.sql',
+  '0025_work_reward_giveaway_automatic_draw.sql','0027_work_reward_giveaway_claim.sql','0028_work_reward_giveaway_point_awards.sql']){
   sqlite.exec(readFileSync(new URL('../services/jill-order-desk/reward-proposals/'+file,import.meta.url),'utf8'));
 }
+let loseAwardAck=false;
 const db={prepare(query){
-  const bind=(...args)=>({first:async()=>sqlite.prepare(query).get(...args),run:async()=>sqlite.prepare(query).run(...args),
+  const bind=(...args)=>({first:async()=>sqlite.prepare(query).get(...args),run:async()=>{
+    sqlite.prepare(query).run(...args);
+    if(loseAwardAck&&query.startsWith('INSERT INTO jill_work_reward_giveaway_point_awards')){
+      loseAwardAck=false;throw Error('lost response');
+    }
+  },
     all:async()=>({success:true,results:sqlite.prepare(query).all(...args)})});
   return {...bind(),bind};
 }};
@@ -87,4 +94,39 @@ const participation=(await call(m1,{action:'list'})).giveaways;
 assert.equal(participation.find(row=>row.id===automatic).drawn_at,future);
 assert.equal(participation.find(row=>row.id===canceled).drawn_at,null);
 assert.deepEqual(await configure(automatic,{action:'draw'}),{code:'drawn',winners:[m1]});
-console.log('PASS My JILL Giveaways: publication gate, signed owner isolation, entry replay, cutoff, participation history and gated automatic draws.');
+const pointsId=crypto.randomUUID();
+const action=(input,pointAwardsEnabled=true)=>runWorkRewardGiveaway({db,now,pointAwardsEnabled,publicationEnabled:true,
+  input:{id:pointsId,...input},authorize:async()=>({allowed:true,role:'owner',staffId:'42'})});
+const closes=time+60000;
+assert.equal((await action({action:'create',name:'Points draw',prize:'12 points',prize_kind:'points',
+  prize_reference:'12',closes_at:closes})).code,'created');
+assert.equal((await action({action:'publish'})).code,'published');
+assert.equal((await call(m1,{action:'enter',id:pointsId})).code,'entered');
+time=closes;
+assert.equal((await action({action:'draw'})).code,'drawn');
+assert.equal((await action({action:'queue_points',member:m1})).code,'claim_required');
+assert.equal((await call(m1,{action:'claim',id:pointsId},true,true)).code,'claimed');
+assert.equal((await action({action:'queue_points',member:m1},false)).code,'prize_execution_disabled');
+loseAwardAck=true;
+assert.equal((await action({action:'queue_points',member:m1})).code,'unconfirmed');
+const award=await action({action:'queue_points',member:m1});
+assert.equal(award.code,'points_queued');
+assert.deepEqual(await action({action:'queue_points',member:m1}),award);
+assert.equal(sqlite.prepare('SELECT delta FROM jill_work_reward_adjustments WHERE operation_id=?').get(award.operation_id).delta,12);
+assert.equal(sqlite.prepare('SELECT count(*) AS count FROM jill_work_reward_adjustments').get().count,1);
+const result=await listWorkRewardGiveaways({db,pointAwardsEnabled:true,
+  authorize:async()=>({allowed:true,role:'owner',staffId:'42'})});
+assert.equal(result.giveaways.find(row=>row.id===pointsId).winners[0].operation_id,award.operation_id);
+assert.equal(sqlite.prepare('SELECT count(*) AS count FROM jill_work_reward_adjustment_applications').get().count,0);
+const apply=async enabled=>executeWorkRewardAdjustment({db,enabled,operationId:award.operation_id,
+  authorize:async()=>({allowed:true,role:'owner',staffId:'42'}),applyWallet:async entry=>{
+    assert.equal(entry.delta,12);
+    return {code:'applied',balance_after:22,applied_at:'2026-11-28T15:00:00.000Z'};
+  }});
+assert.equal((await apply(false)).code,'wallet_not_enabled');
+assert.equal((await apply(true)).code,'applied');
+assert.equal((await apply(true)).code,'already_applied');
+assert.equal((await listWorkRewardGiveaways({db,pointAwardsEnabled:true,
+  authorize:async()=>({allowed:true,role:'owner',staffId:'42'})})).giveaways.find(row=>row.id===pointsId)
+  .winners[0].applied_at,'2026-11-28T15:00:00.000Z');
+console.log('PASS My JILL Giveaways: publication gate, signed owner isolation, entry replay, cutoff, participation history gated automatic draws and canonical prize award receipts.');
