@@ -186,6 +186,11 @@ are source-only behind separate publication gates and proposal 0024.
 [Gated automatic giveaway drawing](https://github.com/JILLOnline/JILL-WEB/commit/c4b31010b91488c85e762467caf1f3e51967074e)
 shares the immutable manual draw receipts and awaits proposal 0025
 and cron approval. SQLite and the canary build passed.
+[HQ automation history](https://github.com/JILLOnline/JILL-WEB/commit/d81e9b56e16f002440124fa5e94374880e52fc8f)
+adds scheduled draw outcomes, Owner retries and campaign wallet exception links.
+The next consolidated local HQ artifact and isolated proposals 0024–0026
+are pinned in the commissioning record. Gateway and My JILL release pins
+remain pending. WORK still serves v74.
 
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.

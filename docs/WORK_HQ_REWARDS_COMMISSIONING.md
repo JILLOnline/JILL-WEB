@@ -209,3 +209,33 @@ separate HQ and gateway activation. The v74 artifact excludes this work.
 
 Automatic drawing is source-only at `c4b31010`, gated by publication,
 per-giveaway opt-in, proposal 0025, and an independently approved cron.
+
+## Next combined giveaway and automation release
+
+Source `d81e9b56e16f002440124fa5e94374880e52fc8f`, local HQ artifact
+`.worktrees/work-hq-consolidated-d81e9b56`, dist manifest SHA-256
+`57ff43bc58e7f2b5f5db9b40132e638f0f9bf3ed0d033fbc3b71aad8f04876e4`.
+The build and inactive upload dry run passed. WORK remains on v74.
+The isolated D1 pending list contains only:
+
+| Proposal | SHA-256 |
+| --- | --- |
+| `0024_work_reward_giveaway_publication.sql` | `eb2bbbf51e246a0c2fed7f896f5c9f45d1b29861931f5397e41c13939851b684` |
+| `0025_work_reward_giveaway_automatic_draw.sql` | `84108d358fdba80084468fd4c21173380d929cce602de1c49ebee0864020da3b` |
+| `0026_work_reward_automation_history.sql` | `7b9d939cccc5d831e03c49e0ffc9ef887bfb9bc1c2ae9f6f19d02b8fe2cb41c3` |
+
+The proposed HQ artifact keeps v74 flags and wallet application OFF,
+and sets `JILL_WORK_REWARD_GIVEAWAY_PUBLICATION_ENABLED`,
+`JILL_WORK_REWARD_GIVEAWAY_AUTOMATIC_DRAW_ENABLED`, and
+`JILL_WORK_HQ_REWARD_AUTOMATION_HISTORY_ENABLED` to true. The only new
+HQ handler is `scheduled`. The artifact carries no Cron Trigger. The
+gateway requires its separately built, pinned successor, existing
+`JILL_WORK_HQ_CONTACT_PRIVATE` named-entrypoint binding, existing rate
+limiter, and the publication flag. Shopify needs a separately pinned My
+JILL WORK extension build. Verify signed entry, isolated participation
+history, and draft visibility before enabling the proposed five-minute
+HQ cron. Individual giveaways require publication and automatic draw
+opt-ins. Account extension and gateway provider/version readback remain
+before a combined activation request. Wallet and prize execution remain
+separate. Rollback restores the previous Worker and app versions and
+preserves the additive schema and receipts.
