@@ -140,9 +140,9 @@ for an incorrect applied entry. Flexible redemption remains gated.
 
 ## Next consolidated HQ development candidate
 
-Source `56ad2b5a80bde1629d78b7198ae1c8c02bdc9ab6`, local package
-`.worktrees/work-hq-consolidated-56ad2b5a`. The packaged dist manifest
-SHA-256 is `5cc19fc94f390aa4fa4f60a44d8217653ea55d5975296e4bd6867e6830b98eed`.
+Source `31a75d3b1c9da4584d735bfd264038a7e614cd34`, local package
+`.worktrees/work-hq-consolidated-31a75d3b`. The packaged dist manifest
+SHA-256 is `fd087bc03e145d037d708e21728c01e307c5943f3c1245961937bc38fc0873ec`.
 The package preserves the active version-73 plaintext bindings and adds
 these flags true in the proposed configuration:
 
@@ -162,10 +162,21 @@ Wallet application remains off. The migration set is as follows.
 | `0020_work_reward_campaign_drafts.sql` | `3ed2eb63fed38c99185d144796174ef39f188228d1ec87bd211d5983c90ab4e7` |
 | `0021_work_reward_campaign_distribution.sql` | `770b2668f14e913f35cd595469eb6cc9a391e148269c99597ba3e6000b6a91ba` |
 | `0022_work_reward_levels.sql` | `3af4578117fb89278e29678a6cdc402256a9066dcd45bb8ca53b2174c842f71c` |
-| `0023_work_reward_giveaways.sql` | `911f4e82b9a1133cb7e65dd450795a54ad2d49391672a218a261a4ad16f72196` |
+| `0023_work_reward_giveaways.sql` | `d0c7b892f8b0244ec3e81a5d51cdbfe06f39691e153ea6514fdcfa53156a0423` |
 
-The exact local SQL sequence passed integrity and foreign-key checks, and
-the Worker passed the inactive upload dry run. Before any scoped approval,
-refresh the active provider baseline, migration ledger and bookmark, and
-review the signed acceptance plan. If the wallet execution release advances
-first, rebase the proposed configuration on its verified provider bindings.
+The exact local SQL sequence passed integrity and foreign-key checks. The
+Worker passed the inactive upload dry run. On 2026-11-28 provider readback
+confirmed v73 at 100%, v70 at 0%, the D1 ledger through 0017, and precisely
+0018–0023 pending from the isolated `wrangler-migrations.json` config.
+Observed recovery bookmark `0000017b-00000000-00005131-7d83b447afd81d4162684bf8d9587186`.
+All existing plaintext bindings match v73.
+
+Scoped approval covers inactive upload of the pinned artifact, preserving
+all v73 bindings and secrets with the six additions above, and applying
+only 0018–0023 using the isolated config and listed hashes. Recheck provider
+traffic and the pending list and take a fresh bookmark before execution.
+Verify uploaded runtime and bindings, migration ledger and schema, and
+unchanged traffic. Retain v73 for rollback. Leave the additive schema
+and receipts in place during a runtime rollback. Traffic activation requires
+its own approval after provider readback. Wallet application, giveaway
+publication and prize execution are outside this scope.

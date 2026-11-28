@@ -174,8 +174,8 @@ open. Campaign proposals 0020–0021 remain separate from WORK commissioning.
 adds a revisioned HQ policy editor and Customer 360 qualification from
 Shopify lifetime points. SQLite and Chromium at 390/1440 passed. Proposal
 0022 and its feature gate remain outside version 73.
-The [next consolidated candidate](https://github.com/JILLOnline/JILL-WEB/commit/56ad2b5a80bde1629d78b7198ae1c8c02bdc9ab6)
-includes HQ offer browsing, customer coupon filters, and giveaway entry, drawing and fulfillment tracking. Its
+The [next consolidated candidate](https://github.com/JILLOnline/JILL-WEB/commit/31a75d3b1c9da4584d735bfd264038a7e614cd34)
+includes HQ offer browsing, customer coupon filters, and scheduled giveaways with tag eligibility, immutable multi-winner draws and manual fulfillment tracking. Its
 local WORK package combines the management and Rewards changes, schema
 0018–0023 and six feature gates. SQLite sequencing and Wrangler
 dry run passed. See the commissioning record for the candidate pins.
