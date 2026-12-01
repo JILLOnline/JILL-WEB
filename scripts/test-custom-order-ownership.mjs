@@ -12,6 +12,7 @@ const slice=(begin,end)=>{
 const source=[
   slice('function jillCustomOrderAccountSummary_','function jillCustomOrderMerchantRead'),
   slice('function jillCustomOrderGatewaySignature_','function jillCustomOrderGatewaySubmissionAllowed_'),
+  slice('function jillWorkHqReadOnlySheet_', 'function jillWorkHqCanonicalList_'),
   slice('/* WORK CUSTOM ORDER OWNERSHIP V1','/* END WORK CUSTOM ORDER OWNERSHIP V1 */')
 ].join('\n');
 class Sheet {
@@ -35,7 +36,8 @@ const owners=new Map();
 const submissions=new Sheet([
   ['submission_id','raw_payload'],
 ]);
-const events=new Sheet([]);
+const eventHeaders=['submission_id','revision'];
+const events=new Sheet([eventHeaders]);
 const spreadsheet={
   getSheetByName:name=>({
     Submissions:submissions,CustomOrderEvents:events,...Object.fromEntries(owners),
@@ -75,8 +77,7 @@ const box={
     getProperty:key=>key==='JILL_CUSTOM_ORDER_GATEWAY_SECRET'?googleSecret:''
   })},
   LockService:{getScriptLock:()=>({waitLock:()=>{},releaseLock:()=>{}})},
-  getSheet_:()=>submissions,
-  jillCustomOrderEventsSheet_:()=>events,
+  JILL_CUSTOM_WORKFLOW:{EVENTS_SHEET:'CustomOrderEvents',HEADERS:eventHeaders},
   jillCustomOrderEventsFor_:(_sheet,id)=>eventMap.get(id)||[],
   findSubmissionRow_:(_sheet,id)=>submissions.rows.findIndex((row,i)=>i>0&&row[0]===id)+1,
   clean_:v=>String(v??'').trim(),
