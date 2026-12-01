@@ -1,6 +1,6 @@
 # JILL-WEB current engineering state
 
-**Checkpoint date:** 2026-11-27 UTC. The GitHub branch
+**Checkpoint date:** 2026-12-01 America/New_York. The GitHub branch
 `jill/work-engineering-continuity-review` is the operational checkpoint for
 all lanes. Start with [AGENTS.md](../AGENTS.md). [Delivery Dashboard #203](https://github.com/JILLOnline/JILL-WEB/issues/203)
 and its milestone issues own scope and acceptance criteria. The
@@ -227,6 +227,57 @@ denial UI. Owner D1 binding exists. Signed Settings readback of the
 affected session remains pending. Local v74 hotfix is built and pinned;
 v74 and staged v75 are untouched.
 
+### Rewards release reconciliation — 2026-12-01
+
+Authenticated Shopify Admin readback on `jill-work.myshopify.com` verified
+installation `gid://shopify/AppInstallation/738058829959` belongs to
+`gid://shopify/App/433779736577` and grants both `read_customers` and
+`write_customers`. The installation gate is satisfied. The affected Owner's
+online scope and signed journal acceptance are still open. The most recent
+recorded Shopify version pins remain active Shopify v9 `1201397760001`
+and unreleased `work-giveaways-d81e9b56` `1270351134721`.
+
+Authenticated Cloudflare deployment readback confirmed HQ v74
+`5996e440-2b68-488b-b3ea-4ff8b7b1df37` at 100% and v73 at 0% under
+`4b1a0d61-3c82-45ff-8739-c52b4cae2a32`. Gateway v20
+`4937581a-7f2d-4749-96ca-1a20774295e1` serves 100% under
+`3a66dfc7-23d9-4023-973f-821d35225b24`. Separate version lookups verified
+inactive HQ v75 `606b17ae-f417-49b8-a765-2627ce0f86a4` and gateway
+v21 `bae844d9-b7c4-4356-85f1-55c87095d655`.
+
+Use [the consolidated release-scope repair](https://github.com/JILLOnline/JILL-WEB/commit/0cfd0716a9235a4d4ba1f4344992853553107291),
+which applies the pinned repair to `d81e9b56` and changes only its six
+authorization, UI and fixture files. Its merchant policy and Owner Settings
+code match the pinned repair. The newer [campaigns and prizes source](https://github.com/JILLOnline/JILL-WEB/commit/c2f1f62e46b47ec4d82d81cdd1b40183aa67cb42)
+also carries the fix and remains outside this release scope.
+
+The release-scope source passed `node scripts/test-jill-merchant-auth.mjs`,
+`node scripts/test-work-reward-automation.mjs`, and
+`node scripts/test-work-reward-wallet-adjustments.mjs`. The HQ canary
+`npm run check` and Wrangler upload dry run passed with the repository
+configuration. That configuration has Rewards journal disabled and is a
+verification build. Packaging for upload must use the approved provider
+binding set. The Rewards mounted browser test passed at 390 and 1440 pixels
+in a fresh headless browser with a Windows path correction in local commit
+`c976ee1d7e252e3cf94a8e69df17b65071bd3ebc` on
+`jill/work-giveaways-rewards-access-verification`, in the persistent
+`JILL-WEB-REWARDS-CONTINUITY` checkout.
+
+Next: request approval to inactively upload the pinned `95a6bf13` HQ hotfix
+with v74 bindings and the same flags, no migrations, and v74 traffic at
+100%. Then verify the uploaded provider ID and request its separate
+activation with v74 as rollback. Run signed Settings readback and record and
+reload a marked journal intent with the Owner, confirming an unchanged
+balance and no application receipt. Replace v75 with a newly pinned
+`0cfd0716` artifact preserving the v75 configuration. Refresh Shopify app
+version readback before requesting coordinated activation with gateway v21
+and the staged My JILL version. Retain the verified repaired HQ baseline,
+gateway v20 and Shopify v9 for rollback. Refresh D1 ledger readback before
+activation. Wallet execution needs a successor built on the repaired HQ
+baseline, signed acceptance and separate financial approval. Cron and prize
+gates remain separate. This checkpoint supersedes the earlier v75
+activation instructions for HQ.
+
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.
 The [reconstructed Archive/Restore candidate](https://github.com/JILLOnline/JILL-WEB/commit/28106ee8a44095ca4183189c39059e8f9b1f16e8)
@@ -251,10 +302,10 @@ health confirmed version 69. Signed Shopify verification remains pending.
 
 | Target | Artifact or version | Evidence | Rollback and remaining gate |
 | --- | --- | --- | --- |
-| WORK Shopify Account app | `JILL HQ — WORK` on `jill-work.myshopify.com`, app ID `433779736577`. Reported installed `jill-hq-work-9`, version `1201397760001`. | [Historical October receipt](evidence/work-app-scope-release-2026-10-19.json) independently verified active `1172776681473` at that time. Current app/version pairing and source identity are unverified. | Link the existing app locally, verify active version and WORK installation, and capture current rollback artifact before preview. Historical artifact IDs are retained evidence. |
-| WORK HQ canary | `jill-order-desk-canary-work`, deployment `1ba2e94e-5562-41e5-9843-bfdc9a5d9d63`. Version `21abf474-95bf-4b0c-8d9f-b75ca2bc9924` at 100%. | Provider allocation and public WORK database health confirmed. | Version `2d184f97-0f10-4f7e-a385-0ce96c091d62` retained at 0%. Owner-signed Requests, Contact and Messages checks pending. |
-| WORK HQ D1 | `jill-order-desk-work`, database `3f17c186-c794-4e00-8f20-017191373a19`. | Provider readback verified 0010–0016, including entries 8–12 for the approved management batch. | Management pre-migration bookmark `00000170-00000000-00005130-c9b260c7c00450bc06d37a6932505340`. Later proposals require separate approval. |
-| WORK gateway | `jill-work-custom-orders-qa`; current deployment was not inspected in this scoped HQ preflight. | [Historical runtime evidence](evidence/work-runtime-owner-2026-10-19.json). | Preserve gateway separation. No gateway operation or customer/source query accompanies the HQ metadata readback. |
+| WORK Shopify Account app | `JILL HQ — WORK` on `jill-work.myshopify.com`, app ID `433779736577`, installation `738058829959`. | [December 1 installation readback](#rewards-release-reconciliation--2026-12-01) verified both Admin customer scopes. | Refresh the recorded Shopify v9 rollback pin and staged My JILL version before coordinated activation. Signed Owner acceptance remains open. |
+| WORK HQ canary | `jill-order-desk-canary-work`, deployment `4b1a0d61-3c82-45ff-8739-c52b4cae2a32`, v74 `5996e440-2b68-488b-b3ea-4ff8b7b1df37` at 100%. | [December 1 authenticated provider readback](#rewards-release-reconciliation--2026-12-01). | v73 at 0%. Stage the pinned authorization repair before signed Rewards acceptance. |
+| WORK HQ D1 | `jill-order-desk-work`, database `3f17c186-c794-4e00-8f20-017191373a19`. | [Commissioning records](WORK_HQ_REWARDS_COMMISSIONING.md) show applied proposals through 0026. | Refresh ledger readback before activation. Later proposals require separate approval. |
+| WORK gateway | `jill-work-custom-orders-qa`, v20 at 100%, v21 inactive. | [December 1 authenticated provider readback](#rewards-release-reconciliation--2026-12-01). | Retain v20 as rollback for coordinated activation. |
 | WORK Google QA | Dedicated detail/search web app v11. | [PR #213](https://github.com/JILLOnline/JILL-WEB/pull/213) records authenticated failure and nonexistent-request readback at that time. Current runtime mapping unverified. | Keep historical v9 source pin. Google preflight and any runtime change remain gated. |
 | WORK storefront | ACCOUNT theme source tracked above. Current deployed theme/version unverified at this checkpoint. | [Theme connections](https://github.com/JILLOnline/JILL-WEB/blob/7e52c97381b3e217fa3e3efd77b086938e95bd6d/docs/architecture/ACCOUNT_THEME_GITHUB_CONNECTIONS.md). | Verify the existing WORK theme and role before any separately authorized release. ACCOUNT is the storefront lane. |
 | LIVE | Protected production. Current theme/App/Worker versions unverified at this checkpoint. | [Release policy](https://github.com/JILLOnline/JILL-WEB/blob/7e52c97381b3e217fa3e3efd77b086938e95bd6d/docs/architecture/RELEASE_POLICY.md). | No changes in this assignment. Require component-specific approval and exact rollback pins. |
