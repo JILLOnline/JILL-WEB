@@ -278,6 +278,26 @@ baseline, signed acceptance and separate financial approval. Cron and prize
 gates remain separate. This checkpoint supersedes the earlier v75
 activation instructions for HQ.
 
+### Inactive authorization repair preflight
+
+The Owner approved an inactive upload of the pinned `95a6bf13` package
+with exact v74 bindings and flags. Provider readback found a pre-existing
+inactive v76 `1e60d7d8-f5e8-4fd1-bc2a-624a68a590f9` tagged
+`rewards-access-95a6bf13`. It preserves all 40 v74 bindings but adds
+three true flags: `JILL_WORK_HQ_REWARD_AUTOMATION_HISTORY_ENABLED`,
+`JILL_WORK_REWARD_GIVEAWAY_AUTOMATIC_DRAW_ENABLED`, and
+`JILL_WORK_REWARD_GIVEAWAY_PUBLICATION_ENABLED`. This version falls
+outside the approved scope and is ineligible for activation here. Runtime
+settings and handlers match, and wallet apply remains false.
+
+The approved package with manifest SHA-256
+`4ffa6ac7c67327d987747c8d8e1bffd1dc6ed45de261b603999374985936b236`
+was unavailable in the current workspace and accessible artifact sources.
+Recover that exact package, or build and separately approve a replacement
+with a fresh checksum and verified v74 binding parity. No upload,
+activation or migration occurred in this preflight. Deployment
+`4b1a0d61-3c82-45ff-8739-c52b4cae2a32` still serves v74 at 100%.
+
 The [Requests release preparation](WORK_HQ_REQUEST_MANAGEMENT_RELEASE_PREPARATION.md)
 records the source-recovery search, migration checksums and rollback sequence.
 The [reconstructed Archive/Restore candidate](https://github.com/JILLOnline/JILL-WEB/commit/28106ee8a44095ca4183189c39059e8f9b1f16e8)
