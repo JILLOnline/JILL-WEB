@@ -339,6 +339,23 @@ The [WORK app guard](../scripts/verify-rewards-work-target.mjs) owns the
 pinned app Client ID and local target checks. Match installed extension
 identity and current artifact receipt independently.
 
+### Rebuilt v74-compatible authorization repair
+
+Rebuilt `95a6bf135d849b21ef8df1dbd2e030921d23529f` in the persistent
+`JILL-WEB-HOTFIX-95a6bf13` worktree. The 71-file dist manifest SHA-256 is
+`ebbc0dc40f95b3bf63b985f51f816f59c2cee168426257ba525b33f95f6fd557`.
+The release Wrangler config SHA-256 is
+`09bf95aeaf2bf2386901bf6c80d35d4dc94c325842edb99a1d453a60c573ef76`.
+Build, typecheck, merchant authorization and Wrangler 4.170.0 upload dry
+run passed. The release configuration matches all 33 v74 plaintext
+values, the WORK D1 database and version metadata binding, and requires
+the five existing secrets by name for inheritance. Secret values were
+not read. Plaintext inheritance is disabled so v76's extra flags cannot
+carry forward. HQ v74 still serves 100% under deployment
+`4b1a0d61-3c82-45ff-8739-c52b4cae2a32`. No upload or migrations took
+place. Request approval for inactive upload of this new manifest, then
+verify provider binding and runtime parity before requesting activation.
+
 ## Local-only work, failures and authorization
 
 - The existing HQ checkout has an uncommitted edit in
