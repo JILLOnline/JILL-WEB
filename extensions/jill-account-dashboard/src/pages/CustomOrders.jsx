@@ -1,5 +1,7 @@
 import {useEffect,useState} from 'preact/hooks';
 import {loadWorkCustomerCustomOrders} from '../../../../shared/customer-custom-orders.mjs';
+import ConversationMessages from './ConversationMessages.jsx';
+import {projectCustomerMessageInbox} from '../../../../shared/custom-order-message-inbox.mjs';
 import RequestConversation from './RequestConversation.jsx';
 import {
   customOrderStatus,customOrderTitle,customOrderShortId,
@@ -22,6 +24,7 @@ export default function CustomOrders() {
       ? shopify.sessionToken : null;
     loadWorkCustomerCustomOrders({sessionToken})
       .then(orders=>{
+        projectCustomerMessageInbox(orders);
         if(active){
           // Keep text and the SAME uncertain operation only for requests in
           // the newly verified account response. Other accounts' drafts go.
@@ -82,6 +85,10 @@ export default function CustomOrders() {
             const current=customOrderStatus(order.status);
             const summary=order.summary;
             const firstEvent=order.timeline[0];
+            const trackingEvents=order.timeline.filter((event,index)=>
+              order.timeline_version!==2||event.kind==='status'||
+              (event.kind==='merchant_message'&&
+                (index===0||event.status!==order.timeline[index-1].status)));
             return (
               <s-box key={order.submission_id}
                 padding="base" background="base" borderRadius="large" border="base base solid">
@@ -135,25 +142,29 @@ export default function CustomOrders() {
                   <s-stack direction="block" gap="small-300">
                     <s-stack direction="inline" justifyContent="space-between" alignItems="center">
                       <s-heading>Tracking history</s-heading>
-                      <s-badge>{order.timeline.length} {order.timeline.length===1?'update':'updates'}</s-badge>
+                      <s-badge>{trackingEvents.length} {trackingEvents.length===1?'update':'updates'}</s-badge>
                     </s-stack>
-                    {order.timeline.map((event,index)=>(
+                    {trackingEvents.map((event,index)=>(
                       <s-grid key={order.submission_id+'-history-'+index}
                         gridTemplateColumns="28px minmax(0, 1fr)" gap="small-300">
                         <s-stack direction="block" alignItems="center" gap="small-100">
                           <s-icon type="check-circle-filled" tone="neutral" size="small-200"/>
-                          {index<order.timeline.length-1 && (
+                          {index<trackingEvents.length-1 && (
                             <s-box inlineSize={1} blockSize={24} border="base base solid"/>
                           )}
                         </s-stack>
                         <s-stack direction="block" gap="small-100">
-                          <s-text type="strong">{event.author==='customer'?'You':event.kind==='merchant_message'?'JILL':customOrderStatus(event.status).label}</s-text>
+                          <s-text type="strong">{customOrderStatus(event.status).label}</s-text>
                           <s-text color="subdued">{customOrderDateTime(event.occurred_at)}</s-text>
-                          {event.note && <s-text>{event.note}</s-text>}
+                          {(order.timeline_version!==2||event.kind==='status')&&event.note&&<s-text>{event.note}</s-text>}
                         </s-stack>
                       </s-grid>
                     ))}
                   </s-stack>
+                  {order.timeline_version===2&&<s-stack direction="block" gap="small-300">
+                    <s-heading>Conversation</s-heading>
+                    <ConversationMessages order={order}/>
+                  </s-stack>}
                   <RequestConversation order={order} draft={drafts[order.submission_id]||{}}
                     onDraftChange={change=>setDrafts(previous=>Object.hasOwn(previous,order.submission_id)?
                       {...previous,[order.submission_id]:{...previous[order.submission_id],...change}}:previous)}
