@@ -109,8 +109,7 @@ export default function ContactRequests({enabled=false,threadEnabled=false,reply
         </s-text>
         <ContactThread ticketId={ticket.ticket_id}
          enabled={enabled===true&&threadEnabled===true}
-         v2Enabled={enabled===true&&threadEnabled===true&&replyEnabled===true&&
-          Object.hasOwn(drafts,ticket.ticket_id)}
+        v2Enabled={enabled===true&&threadEnabled===true}
          draft={Object.hasOwn(drafts,ticket.ticket_id)
           ?drafts[ticket.ticket_id]:{}}
          onDraftChange={(change,meta)=>onDraftsChange(previous=>

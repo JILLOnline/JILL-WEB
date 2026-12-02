@@ -59,7 +59,8 @@ export async function loadWorkCustomerContactTickets({
  // Until the separately certified customer-account route exists, refuse
  // BEFORE reading a session token or making any request.
  if(enabled!==true)return Object.freeze({state:'not_connected',tickets:[]});
- if(!url||typeof sessionToken?.get!=='function'||typeof request!=='function')fail();
+ if(!WORK_CONTACT_ACCOUNT_URL||typeof sessionToken?.get!=='function'||
+   typeof request!=='function')fail();
  if(signal!==undefined&&!(typeof signal.aborted==='boolean'&&
    typeof signal.addEventListener==='function'))fail();
  signal?.throwIfAborted?.();
