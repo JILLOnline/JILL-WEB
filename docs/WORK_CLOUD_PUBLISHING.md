@@ -1,0 +1,21 @@
+# JILL WORK cloud publishing
+
+Release access pending. Deploy from a protected GitHub Actions environment or a managed cloud runner with equivalent secret and ref controls. Use manual dispatch on one protected release ref, read-only GitHub permissions, pinned dependencies and actions, and one concurrency group per surface. A credential-free package verification job must pass before the release job can receive secrets. Publishing from pull request, fork, push, and unreviewed ref events stays disabled.
+
+## One-time owner setup
+
+1. In JILLOnline/JILL-WEB, open Settings > Environments. Create `jill-work-hq` and `jill-work-shopify`. Restrict deployments to the exact reviewed release ref once identified. Enable required reviewers and prevent self-review where supported. Keep credentials at the environment level.
+2. In the **WORK Cloudflare account**, open Account API Tokens > Create Token > Custom. Grant Workers Scripts Edit scoped to that account only. Confirm provider-side account inventory and ownership exclude LIVE and KEEP. Workers Scripts Edit is account-wide. If a protected worker shares the account, keep the publisher disabled until the credentials can be isolated. Store the token as `CLOUDFLARE_API_TOKEN` in `jill-work-hq`. Store the WORK account ID as environment variable `CLOUDFLARE_ACCOUNT_ID`. The current connector readback found four Worker names, each containing WORK and none labeled LIVE or KEEP. Account ownership and authenticated token scope still need verification.
+3. In Shopify Dev Dashboard open the existing WORK app, Settings > App CLI automation token > Manage. Add a service account with **App development** only and select the exact WORK app. Do not grant dev store management. Store its generated token in `jill-work-shopify` as `SHOPIFY_SERVICE_ACCOUNT_TOKEN`. Confirm the app's client ID, Shopify app ID, installed extension UIDs, and WORK-only installations before stage or release. Use a Shopify CLI that supports this token and pin the verified CLI version.
+
+## Required release sequence
+
+Verify token scope and target on read-only calls, record provider version and current allocation, and check the source against the artifact receipt. For HQ run `node scripts/verify-work-hq-release-package.mjs <extracted-package>`. Compare the compiled bindings to active v82: 35 plaintext values, six inherited secret names, D1, version metadata, compatibility and assets settings, default fetch and the named JillContactPrivate fetch. Stage using `wrangler versions upload`, read back the version and the still-active baseline, then activate the exact verified version at 100%. Read back before retrying any uncertain write. Check WORK health, version and allocation after activation. Rollback is an allocation change to the recorded prior version only.
+
+For Shopify, verify the linked WORK config against the active version and installed app first. Build from pinned source, stage with `shopify app deploy --no-release`, and inspect that candidate before `shopify app release`. Read back the active version and use synthetic WORK fixtures for account entry, wallet, Requests, Inbox and notifications. Record the previous Shopify version for rollback. Keep app scopes and extension UIDs stable for visual changes.
+
+## Current checkpoints
+
+- HQ WORK v82 `d24915fb-aad4-4c95-94f1-da0345fc973e` was verified at 100%. Candidate `67597bb8917d55c01ea2d22955756e08af078c6b`, package digest `b4fedba763b77ecf2b737d36bb861b685eff6870a2c295303510456c8833d93c`. Source bundle receipt tip `97ac8b8604de67dddbbc2ca0b521e38d3a7289e2`. Typecheck, canary build, dry-run and focused fixtures passed. Two legacy guards expect inboxStats, already absent in v82.
+- My JILL source `31d7047229a8ae8fa07d985c7932a034f2f2a36e` and Shopify version `1275317583873` are recorded in the Owner handoff. Cloud still needs the exact source bundle and authenticated app-version readback.
+- The Rewards bulk selection checkpoint `3e01b3887fb1882ebb63b46a73139ae20e53a613` and owned reply evidence checkpoint `32cce3e42aef8a0cdf95bee99d23cb45fd78b15d` are separate tested review refs. Compare to exact release source before adoption. Reply alert eligibility, Contact, commerce, Events and storefront keep their feature-specific gates in [Delivery Dashboard #203](https://github.com/JILLOnline/JILL-WEB/issues/203).

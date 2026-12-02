@@ -115,3 +115,5 @@ A task is not complete until:
 `implementation → housekeeping → repository/domain guards → applicable platform validation → contract/failure tests → visual/accessibility/Theme Editor certification when relevant → clean commit → verified checkpoint and durable handoff`
 
 Do not work ahead into unrelated domains.
+
+See [WORK cloud publishing](docs/WORK_CLOUD_PUBLISHING.md) for the HQ candidate and credential isolation gates.
