@@ -25,7 +25,23 @@ export function routeFromEntry(entry) {
     return 'overview';
   }
 }
-export function extensionRoute(route) {
+// A conversation ID is a navigation hint. Each destination rechecks its signed list.
+export function conversationFromEntry(entry) {
+  try {
+    const url=new URL(entry.url);
+    const route=routeFromEntry(entry);
+    const ids=url.searchParams.getAll('conversation');
+    if(route!=='messages'||ids.length===0)return null;
+    // A malformed explicit link must not open the first unrelated thread.
+    return ids.length===1&&validConversationId(route,ids[0])?ids[0]:'';
+  } catch { return null; }
+}
+export function validConversationId(route,id) {
+  if(typeof id!=='string'||['__proto__','constructor','prototype'].includes(id))return false;
+  return route==='messages'&&/^[A-Za-z0-9._:-]{8,128}$/.test(id);
+}
+export function extensionRoute(route,conversationId=null) {
   const item=HUB_ROUTES.find((x)=>x.id===canonicalRoute(route));
-  return 'extension://' + item.path;
+  return 'extension://' + item.path + (validConversationId(item.id,conversationId)
+    ? '?conversation='+encodeURIComponent(conversationId) : '');
 }

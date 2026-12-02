@@ -1020,6 +1020,7 @@ function jillCustomOrderGatewayCustomerList_(e) {
   lock.waitLock(10000);
   try {
     const owners=jillCustomOrderOwnersSheet_(false);
+    if(!owners)throw new Error('Missing canonical ownership ledger.');
     const allOwners=jillCustomOrderOwnerRows_(owners);
     // A manually corrupted index must never allow two different customers
     // to see a single submission. Reject duplicate IDs GLOBALLY.
@@ -1031,8 +1032,10 @@ function jillCustomOrderGatewayCustomerList_(e) {
     if(matches.length>20 ||
        new Set(matches.map(function(row){return row.id;})).size!==matches.length)
       throw new Error('Invalid customer ownership index.');
-    const source=getSheet_();
-    const events=jillCustomOrderEventsSheet_();
+    // A signed read cannot provision or repair missing evidence.
+    const ss=SpreadsheetApp.openById(JILL.SHEET_ID);
+    const source=jillWorkHqReadOnlySheet_(ss,JILL.SHEET_NAME,HEADERS);
+    const events=jillWorkHqReadOnlySheet_(ss,JILL_CUSTOM_WORKFLOW.EVENTS_SHEET,JILL_CUSTOM_WORKFLOW.HEADERS);
     const result=matches.map(function(row){
       const index=findSubmissionRow_(source,row.id);
       if(!index)throw new Error('Owner refers to missing intake.');
@@ -1066,7 +1069,15 @@ function jillCustomOrderPublicThread_(id,history,rawPayload) {
     previous=event.customer_status;
     if(!changed&&!event.public_note)return;
     const customer=event.source==='customer_reply_v1';
+    // Committed reply origin only. The ledger has no current alert policy
+    // or customer-visible withdrawal state. A status note may also be public.
+    const publicReply=!changed && event.submission_id===id && event.source==='merchant' &&
+      event.internal_note==='' && event.evidence_ref==='' &&
+      /^shopify:WORK:staff:[1-9][0-9]*$/.test(event.actor) &&
+      /^jill:hq:message:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(event.event_id) &&
+      typeof event.public_note==='string' && Boolean(event.public_note.trim());
     timeline.push({revision:Number(event.revision),
+      ...(publicReply?{public_reply:true}:{}),
       kind:customer?'customer_reply':event.public_note?'merchant_message':'status',
       author:customer?'customer':event.source==='intake'?'system':'jill',
       status:event.customer_status,note:event.public_note||'',occurred_at:event.occurred_at});

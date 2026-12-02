@@ -84,10 +84,16 @@ export function onlyPublicCustomOrderProjection(orders) {
           throw Error('Invalid public thread event.');
         previous=event.revision;
       }
+      // A future withdrawal must not lose its meaning at this allowlist.
+      // Redact before serialization. Older public histories omit lifecycle.
+      const withheld=Object.hasOwn(event,'reply_lifecycle') && event.reply_lifecycle!=='published';
+      const note=withheld?'':safeText(event.note,500);
       return {
         ...(thread?{revision:event.revision,kind:event.kind,author:event.author}:{}),
+        ...(thread && event.public_reply===true && event.kind==='merchant_message' &&
+          event.author==='jill' && note.trim()?{public_reply:true}:{}),
         status:event.status,
-        note:safeText(event.note,500),
+        note,
         occurred_at:safeDate(event.occurred_at),
       };
     });
