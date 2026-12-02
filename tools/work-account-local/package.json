@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "devDependencies": {
-    "esbuild": "0.28.1",
     "linkedom": "0.18.12",
     "preact": "10.27.1"
   }
