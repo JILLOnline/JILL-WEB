@@ -99,8 +99,18 @@ export async function loadWorkCustomerCustomOrders({
       updated_at:String(item.updated_at||''),
       timeline:item.timeline.map(event=>({
         ...(thread?{revision:event.revision,kind:event.kind,author:event.author}:{}),
+        // All three attestations come from the signed public reader. Older
+        // responses and unknown lifecycle states leave Home alerts suppressed.
+        ...(thread && data.in_app_reply_alerts_enabled===true &&
+          event.public_reply===true && event.reply_lifecycle==='published' &&
+          event.kind==='merchant_message' && event.author==='jill'
+          ?{public_reply_alert:true}:{}),
         status:String(event.status||''),
-        note:String(event.note||'').slice(0,500),
+        // A withdrawn or otherwise nonpublic message cannot leak through
+        // the shared conversation renderer or its last-message preview.
+        note:thread && ['merchant_message','customer_reply'].includes(event.kind) &&
+          Object.hasOwn(event,'reply_lifecycle') && event.reply_lifecycle!=='published'
+          ?'':String(event.note||'').slice(0,500),
         occurred_at:String(event.occurred_at||''),
       })),
     };
