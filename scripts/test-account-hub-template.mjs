@@ -26,7 +26,7 @@ assert.equal(canonicalRoute('__proto__'),'overview');
 const hub=read(root+'hub/AccountHub.jsx');
 const connected=read(root+'hub/ConnectedHub.jsx');
 assert.match(hub,/HUB_ROUTES\.map/);
-assert.equal(extensionRoute('messages','jill:test-1234'),'extension://messages?conversation=jill%3Atest-1234');
+assert.match(hub,/navigation\.navigate\(extensionRoute\(id\)\)/);
 assert.match(hub,/currententrychange/);
 assert.match(hub,/<s-page heading="My JILL"/);
 assert.match(connected,/loadAccountHubSummary\(\)/);

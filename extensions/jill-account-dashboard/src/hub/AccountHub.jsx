@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'preact/hooks';
-import {HUB_ROUTES, canonicalRoute, routeFromEntry, conversationFromEntry, extensionRoute} from './routes.mjs';
+import {HUB_ROUTES, canonicalRoute, routeFromEntry, extensionRoute} from './routes.mjs';
 import Overview from '../pages/Overview.jsx';
 import Rewards from '../pages/Rewards.jsx';
 import Coupons from '../pages/Coupons.jsx';
@@ -12,49 +12,37 @@ import Settings from '../pages/Settings.jsx';
 // The hub is the one Shopify full-page entrypoint. Screen owners and native
 // Shopify account navigation remain unchanged; styling uses platform components.
 export default function AccountHub({accountState = null}) {
-  const currentTarget=()=>{
-    const entry=globalThis.navigation?.currentEntry;
-    return {route:routeFromEntry(entry),conversation:conversationFromEntry(entry)};
-  };
-  const [target,setTarget]=useState(currentTarget);
-  const [visit,setVisit]=useState(0);
-  const {route,conversation}=target;
+  const [route, setRoute] = useState(() => {
+    if (typeof navigation === 'undefined') return 'overview';
+    return routeFromEntry(navigation.currentEntry);
+  });
 
-  useEffect(()=>{
-    const nav=globalThis.navigation;
-    const recheck=()=>{
-      setTarget(currentTarget());
-      setVisit(value=>value+1);
-    };
-    const onVisible=()=>{if(document.visibilityState==='visible')setVisit(value=>value+1);};
-    nav?.addEventListener?.('currententrychange',recheck);
-    document.addEventListener('visibilitychange',onVisible);
-    return ()=>{
-      nav?.removeEventListener?.('currententrychange',recheck);
-      document.removeEventListener('visibilitychange',onVisible);
-    };
-  },[]);
+  useEffect(() => {
+    if (typeof navigation === 'undefined' || !navigation.addEventListener) return;
+    const onChange = () => setRoute(routeFromEntry(navigation.currentEntry));
+    navigation.addEventListener('currententrychange', onChange);
+    return () => navigation.removeEventListener('currententrychange', onChange);
+  }, []);
 
-  const onNavigate=(nextRoute,conversation=null)=>{
-    const route=canonicalRoute(nextRoute);
-    setTarget({route,conversation});
-    try {
-      const nav=globalThis.navigation;
-      if(nav?.navigate){
-        const result=nav.navigate(extensionRoute(route,conversation));
-        result?.catch?.(()=>{});
+  const onNavigate = (nextRoute) => {
+    const id = canonicalRoute(nextRoute);
+    setRoute(id);
+    if (typeof navigation !== 'undefined' && navigation.navigate) {
+      try {
+        const result = navigation.navigate(extensionRoute(id));
+        if (result && typeof result.catch === 'function') result.catch(() => {});
+      } catch {
+        // Never break in-page tabs if Shopify history is unavailable.
       }
-    } catch {
-      // In-page navigation also works when Shopify history is unavailable.
     }
   };
 
   const screen = {
-    overview: <Overview key={visit} accountState={accountState} onNavigate={onNavigate} />,
+    overview: <Overview accountState={accountState} onNavigate={onNavigate} />,
     rewards: <Rewards accountState={accountState} onNavigate={onNavigate} />,
     coupons: <Coupons onNavigate={onNavigate} />,
     'custom-orders': <CustomOrders />,
-    messages: <Messages visit={visit} requestedConversation={conversation} />,
+    messages: <Messages />,
     celebrations: <Celebrations />,
     saved: <SavedPreferences />,
     settings: <Settings onNavigate={onNavigate} />,

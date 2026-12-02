@@ -130,7 +130,7 @@ export function prepareCanary(mode) {
         path.join(dest,'src','hub','routes.mjs'));
       fs.mkdirSync(path.join(dest,'src','pages'),{recursive:true});
       for (const page of ['Overview.jsx','Rewards.jsx','Coupons.jsx','CustomOrders.jsx',
-        'RequestConversation.jsx','ConversationMessages.jsx','Messages.jsx','Celebrations.jsx','SavedPreferences.jsx','Settings.jsx']) {
+        'RequestConversation.jsx','Messages.jsx','Celebrations.jsx','SavedPreferences.jsx','Settings.jsx']) {
         fs.copyFileSync(path.join(base,'src','pages',page),
           path.join(dest,'src','pages',page));
       }
@@ -141,7 +141,7 @@ export function prepareCanary(mode) {
       // Reuse the one canonical Rewards UI and Customer Account transaction
       // transport in the WORK-only hub preview (no copied backend engine).
       fs.mkdirSync(path.join(dest,'src','rewards'),{recursive:true});
-      for (const module of ['RewardsCard.jsx','CustomerGiveaways.jsx','account-transport.mjs']) {
+      for (const module of ['RewardsCard.jsx','account-transport.mjs']) {
         fs.copyFileSync(path.join(base,'src','rewards',module),
           path.join(dest,'src','rewards',module));
       }
@@ -149,7 +149,6 @@ export function prepareCanary(mode) {
       for (const filename of [
         'rewards.mjs','customer-account-api.mjs','customer-coupons.mjs',
         'customer-custom-orders.mjs','custom-order-message-inbox.mjs',
-        'custom-order-conversation-view.mjs','customer-reward-giveaways.mjs',
       ]) {
         fs.copyFileSync(path.join(root,'shared',filename),
           path.join(workdir,'shared',filename));

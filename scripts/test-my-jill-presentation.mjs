@@ -55,7 +55,7 @@ const hub=readFileSync(root+'hub/AccountHub.jsx','utf8');
 const overview=readFileSync(root+'pages/Overview.jsx','utf8');
 for (const expected of [
   'loadWorkCustomerCustomOrders({sessionToken})','customOrderStatus(order.status)',
-  'order.timeline.filter','trackingEvents.map','<ConversationMessages order={order}/>','order.summary','Refresh updates','Tracking history',
+  'order.timeline.map','order.summary','Refresh updates','Tracking history',
   'No requests to show yet','signed-in account','Try again',
 ]) assert.ok(screen.includes(expected),'Missing visual/identity contract: '+expected);
 assert.match(screen,/current\.tone/);
@@ -63,7 +63,7 @@ assert.match(screen,/summary\.date_needed/);
 assert.match(screen,/summary\.items\.map/);
 assert.match(screen,/order\.submission_id/);
 assert.match(hub,/HUB_ROUTES\.map/);
-assert.match(hub,/nav\.navigate\(extensionRoute\(route,conversation\)\)/);
+assert.match(hub,/navigation\.navigate\(extensionRoute\(id\)\)/);
 assert.match(overview,/Custom Orders/);
 for(const [path,source] of [['CustomOrders',screen],['AccountHub',hub]]) {
   assert.doesNotMatch(source,/style=|<style\b|!important|MutationObserver/,
