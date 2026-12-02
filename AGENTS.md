@@ -21,6 +21,19 @@ This is the entry point for people and engineering agents working on JILL-WEB.
    Inspect the existing implementation and test entry points. Reuse proven work
    and run the tests relevant to the change and its integration risk.
 
+## WORK release and owner acceptance
+
+- Start from the exact source mapped to the running WORK release in
+  [the environment registry](docs/PROJECT_STATE.md#environment-and-release-registry).
+  Confirm the current provider allocation or active app version and rollback
+  before staging. Reuse verified release artifacts and existing release paths.
+- Complete each verified change on WORK in the same cycle when the applicable
+  authorization and provider readback are in place. Feature-specific gates
+  remain in force. Keep LIVE and KEEP protected.
+- The Owner handles visual acceptance. Use automated checks without taking over
+  the Owner's PC or browser. Preserve dated evidence and open milestones in
+  [Dashboard #203](https://github.com/JILLOnline/JILL-WEB/issues/203).
+
 ## Checkpoint and handoff
 
 1. Run applicable repository, domain, contract, failure, platform, and visual or

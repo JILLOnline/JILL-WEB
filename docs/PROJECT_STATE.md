@@ -1,12 +1,54 @@
 # JILL-WEB current engineering state
 
-**Checkpoint date:** 2026-12-01 America/New_York. The GitHub branch
+**Checkpoint date:** 2026-12-02 America/New_York. The GitHub branch
 `jill/work-engineering-continuity-review` is the operational checkpoint for
 all lanes. Start with [AGENTS.md](../AGENTS.md). [Delivery Dashboard #203](https://github.com/JILLOnline/JILL-WEB/issues/203)
 and its milestone issues own scope and acceptance criteria. The
 [November 11 handoff](JILL_HQ_MYJILL_COPILOT_PLAN_20261111.md),
 [October integration plan](WORK_UNIFIED_INTEGRATION_MILESTONES_20261023.md),
 and [project context](PROJECT_CONTEXT.md) are dated context.
+
+## December 2 WORK reconciliation
+
+The December 1 provider receipts supersede the older v74, v81, v9 and
+Accounts staging observations for the two running releases. Keep earlier
+records as historical evidence. A fresh Cloudflare read returned HTTP 401
+and a fresh Shopify app-version read was unavailable in this session.
+Verify current WORK allocation and installation before release.
+
+- HQ v82 (`d24915fb-aad4-4c95-94f1-da0345fc973e`) was at 100% on
+  deployment `3f26141b-e146-4d81-9e82-b3822399e1b5`. The Cloudflare
+  version receipt names `ef68617d32e82d1be6b69423644c69a59ce9f0f9`.
+  Verified Git tree `44e0ef1953febc1b05ec66bfbe029f040a0523ca` and
+  the dist manifest SHA-256
+  `e8b8151d178a92c42c061e810da392360303d43cc0575f238e2c8591730991cb`.
+  The local v82 source bundle SHA-256 is
+  `25d70f286cbb3f1f8d1b1c31ba492ee8e823df1849d868c16bc2cfa2f899ccbc`.
+- Shopify WORK listed [version 1275317583873](https://dev.shopify.com/dashboard/169351823/apps/433779736577/versions/1275317583873)
+  active as `work-myjill-notifications-refresh-31d7047`, naming
+  `31d7047229a8ae8fa07d985c7932a034f2f2a36e`. The original local
+  checkout contains tree `2da181640943a4df19a09c59f8a7f097619bcf2f`.
+  Its unpublished branch tip `9b3c3e1027522e72a97883abb7008663e84b61be`
+  adds the AGENTS handoff only. Preserve the existing app and extension IDs.
+- All four review refs below have trees identical to their pre-revert
+  commits. They remain distinct source lines. The signed reply evidence
+  branch includes the staged Accounts changes. The running v82 and
+  `31d7047` source pins remain local.
+- HQ visual source `67597bb8917d55c01ea2d22955756e08af078c6b` is a
+  separate candidate. The handoff reports local recovery
+  `19a3bbb9bbf000caec6707d56bd493b2193bb7fa` matching
+  `97ac8b8604de67dddbbc2ca0b521e38d3a7289e2`. This session cannot
+  access that isolated checkout or the release package. Prior checks
+  passed typecheck, production build, Wrangler dry run and focused
+  mounted tests. Two legacy guards expect `inboxStats`, already absent
+  in v82. Retrieve the existing bundle and package, compare the trees and
+  verify provider access before staging. The Owner handles visual acceptance.
+- Cloud publishing remains reverted at
+  [b6080e77](https://github.com/JILLOnline/JILL-WEB/commit/b6080e772bb7e08a65757f26516e83f1c9c6769a).
+  Its Git tree matches the pre-setup baseline.
+
+See [Dashboard #203](https://github.com/JILLOnline/JILL-WEB/issues/203) for
+scope, release gates and joined acceptance.
 
 ## Objectives and protected behavior
 
@@ -70,7 +112,11 @@ history.
 | --- | --- | --- |
 | HQ | `jill/copilot-hq-myjill-handoff-20261111` | `a29bd559dfc5b1df177da64e297cc6f3a338f230` |
 | HQ Requests editor review | `jill/work-hq-requests-editor-review` | `20b678269e6a77e000d5876f12cd6bf95bd362ed` |
-| HQ Requests Archive/Restore milestone | `jill/work-hq-request-management-m1-20261127` | `3b4a8ff81144f25763121e4b8fa1e30259e42f76` |
+| HQ Requests Archive/Restore milestone | `jill/work-hq-request-management-m1-20261127` | `24b9b37e05f15d236d101dcd36474347d519de2e` |
+| My JILL customer notifications recovery | `jill/myjill-customer-notifications-work` | `c591feca6f3d686cd88dc080b209d0f544fa791a` |
+| Staged Accounts reply alert recovery | `jill/work-accounts-v9-reply-alert-review` | `ef4d83cc0267c4236069ac2c4ec7b881f1e37466` |
+| Signed Accounts reply evidence recovery | `jill/work-account-reply-evidence-review` | `2cdebc91c6725d88fc14d520fd14bc2179b6f2fd` |
+| Rewards bulk review recovery | `jill/work-rewards-bulk-review-selection` | `1703ce3a8445f89583eb6b96ee672ae3cf2bce3b` |
 | My JILL review | `jill/myjill-customer-notifications-review` | `02112d178b2e1525286b472d619cfa3e5abe2a54` |
 | Accounts release source | `jill/rewards-work` | `f8bfc72b64092a183bc88ce097947154c7bb0ad4` |
 | Quote Studio integration | `jill/quote-lifecycle-recovery-20261127` | `66a479dfbd85de11c854ece2de28ccb6050f2c9d` |
@@ -100,8 +146,8 @@ features only attributes each state to the explicitly named scope.
 | Milestone | Evidence states | Evidence and remaining gaps | Next executable action |
 | --- | --- | --- | --- |
 | M0 | Locally tested, Remote checkpoint verified | HQ includes [36 synthetic viewport captures](evidence/jill-hq-myjill-synthetic-visuals/manifest.json). The real Requests component passed the offline browser editor check at 1440px and 390px on the review branch. Runtime identity and migration-boundary acceptance remain open under [#193](https://github.com/JILLOnline/JILL-WEB/issues/193). | Record the exact candidate and authorized signed HQ runtime context before real browser acceptance. |
-| M1 | Implemented locally, Locally tested, Remote checkpoint verified | [Corrected Archive/Restore candidate](https://github.com/JILLOnline/JILL-WEB/commit/3b4a8ff81144f25763121e4b8fa1e30259e42f76) passed actual SQLite with migrations 0010 and 0011, populated legacy data, Archive/Restore/Archive revisions 1/2/3, stale rejection, atomic rollback, and original receipt recovery after lost acknowledgment and source revision change. The focused SQLite fixture was independently rerun successfully. Typecheck, build, archive/search and mounted Requests checks at 390, 768 and 1440 px remain the candidate's recorded evidence. [Authenticated WORK metadata readback](evidence/work-hq-management-provider-readback-20261127.json) now pins the active version, traffic and D1 schema: neither archive migration is applied and the archive flag is absent. All-matching selection, Move/Trash/Edit, Contact and Messages management remain Planned. | Recover source/artifact correspondence for active HQ version `fa3f402d-3366-4d89-929e-df469a8c02d8` (tag `hq-polish-567a9e4`), then compose the management delta without dropping its current behavior or 25 bindings. Prepare exact 0010 followed by 0011 and activation/rollback approval; retain the current version as the pre-change rollback artifact. Owner app linking and signed Archive/Restore reload verification remain pending. |
-| M2 | Implemented locally, Locally tested, Remote checkpoint verified | The My JILL review commit passed mounted account recovery, extension bundles, canary guards and Rewards v13 checks. [Source reconciliation](https://github.com/JILLOnline/JILL-WEB/blob/02112d178b2e1525286b472d619cfa3e5abe2a54/docs/WORK_MYJILL_CUSTOMER_REPLY_ALERTS.md). | On the Owner's authenticated machine, run `npm run rewards:work:link`, verify active release and store installation, then run the approved signed preview. |
+| M1 | Implemented locally, Locally tested, Remote checkpoint verified | [Corrected Archive/Restore candidate](https://github.com/JILLOnline/JILL-WEB/commit/3b4a8ff81144f25763121e4b8fa1e30259e42f76) passed actual SQLite with migrations 0010 and 0011, populated legacy data, Archive/Restore/Archive revisions 1/2/3, stale rejection, atomic rollback, and original receipt recovery after lost acknowledgment and source revision change. The focused SQLite fixture was independently rerun successfully. Typecheck, build, archive/search and mounted Requests checks at 390, 768 and 1440 px remain the candidate's recorded evidence. [Authenticated WORK metadata readback](evidence/work-hq-management-provider-readback-20261127.json) now pins the active version, traffic and D1 schema: neither archive migration is applied and the archive flag is absent. All-matching selection, Move/Trash/Edit, Contact and Messages management remain Planned. | Validate the separate HQ visual package against [v82](#december-2-work-reconciliation) first. Reconcile newer Archive evidence and confirm the signed WORK management flow before extending it. |
+| M2 | Implemented locally, Locally tested, Remote checkpoint verified | The My JILL review commit passed mounted account recovery, extension bundles, canary guards and Rewards v13 checks. [Source reconciliation](https://github.com/JILLOnline/JILL-WEB/blob/02112d178b2e1525286b472d619cfa3e5abe2a54/docs/WORK_MYJILL_CUSTOMER_REPLY_ALERTS.md). | Use exact [Shopify WORK source](#december-2-work-reconciliation) as the light-polish base. Recheck active version and exercise the joined signed account flow. |
 | M3 | Planned, Owner accepted, Locally tested, Remote checkpoint verified | Owner acceptance covers existing My JILL Messaging only. Candidate notification layout has mounted A/B/guest and exact navigation proof. [#212](https://github.com/JILLOnline/JILL-WEB/pull/212) covers source intake, [#213](https://github.com/JILLOnline/JILL-WEB/pull/213) the Google QA detail pin, and [#214](https://github.com/JILLOnline/JILL-WEB/pull/214) staff notifications. The [individual/bulk management contract](https://github.com/JILLOnline/JILL-WEB/blob/0fa3e041a6e3403c60a02b52930848c9736f7320/docs/HQ_REQUEST_MESSAGE_MANAGEMENT_CONTRACT.md) is Planned; content corrections, Trash/folders and Contact/Messages bulk management writers remain Planned. New Contact activation and external dispatch remain gated; existing enabled Contact flags are metadata observations without signed acceptance. | Source: define the exact editable-field/customer-visibility semantics and extend existing single-item owners with independent metadata/content revision checks before bulk coordination. WORK: verify the existing reply alert and exact owned conversation entry after app linking. |
 | M4 | Implemented locally, Locally tested, Remote checkpoint verified, Integration tested | Exact-operation HTTP/SQLite Save/Reload now passes with source/revision CAS and authoritative receipt recovery. Mounted cross-tab and UI guards passed. [Recovery evidence](https://github.com/JILLOnline/JILL-WEB/blob/66a479dfbd85de11c854ece2de28ccb6050f2c9d/docs/WORK_QUOTE_OPERATION_RECOVERY.md). | Review the source integration, then begin authenticated WORK Save/leave/reload when the exact candidate and runtime authorization are established. |
 | M5 | Implemented locally, Locally tested, Remote checkpoint verified, Integration tested | Calculation, quote decisions, draft intent, native Order and invoice fixtures passed. [Commerce closure evidence](https://github.com/JILLOnline/JILL-WEB/blob/8a9f4dcfe1abb916f5b9d54ca0b23efda11c9eed/docs/evidence/m5-commerce-closure-20261115/README.md) confirms the invoice sender remains absent/OFF and customer enrichment needs commissioned merchant read authority. | Verify the exact WORK installation scopes and approved merchant read context when authorized. Financial execution stays gated. |
@@ -322,8 +368,8 @@ health confirmed version 69. Signed Shopify verification remains pending.
 
 | Target | Artifact or version | Evidence | Rollback and remaining gate |
 | --- | --- | --- | --- |
-| WORK Shopify Account app | `JILL HQ — WORK` on `jill-work.myshopify.com`, app ID `433779736577`, installation `738058829959`. | [December 1 installation readback](#rewards-release-reconciliation--2026-12-01) verified both Admin customer scopes. | Refresh the recorded Shopify v9 rollback pin and staged My JILL version before coordinated activation. Signed Owner acceptance remains open. |
-| WORK HQ canary | `jill-order-desk-canary-work`, deployment `4b1a0d61-3c82-45ff-8739-c52b4cae2a32`, v74 `5996e440-2b68-488b-b3ea-4ff8b7b1df37` at 100%. | [December 1 authenticated provider readback](#rewards-release-reconciliation--2026-12-01). | v73 at 0%. Stage the pinned authorization repair before signed Rewards acceptance. |
+| WORK Shopify Account app | `JILL HQ — WORK` on `jill-work.myshopify.com`, app `433779736577`, version `1275317583873`. | [December 1 release receipt and exact source](#december-2-work-reconciliation). | Recorded rollback `work-myjill-notifications-44d560c`. Fresh app-version and signed joined acceptance are pending. |
+| WORK HQ canary | `jill-order-desk-canary-work` v82 at 100% on deployment `3f26141b-e146-4d81-9e82-b3822399e1b5` at last readback. | [December 1 allocation, manifest and exact source](#december-2-work-reconciliation). | Recorded rollback v81 `ca4203f5-7428-4e92-b301-6ad7496031e8`. Reverify before staging the separate visual candidate. |
 | WORK HQ D1 | `jill-order-desk-work`, database `3f17c186-c794-4e00-8f20-017191373a19`. | [Commissioning records](WORK_HQ_REWARDS_COMMISSIONING.md) show applied proposals through 0026. | Refresh ledger readback before activation. Later proposals require separate approval. |
 | WORK gateway | `jill-work-custom-orders-qa`, v20 at 100%, v21 inactive. | [December 1 authenticated provider readback](#rewards-release-reconciliation--2026-12-01). | Retain v20 as rollback for coordinated activation. |
 | WORK Google QA | Dedicated detail/search web app v11. | [PR #213](https://github.com/JILLOnline/JILL-WEB/pull/213) records authenticated failure and nonexistent-request readback at that time. Current runtime mapping unverified. | Keep historical v9 source pin. Google preflight and any runtime change remain gated. |
