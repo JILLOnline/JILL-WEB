@@ -59,6 +59,12 @@ export default function Messages({requestedSubmissionId=null,drafts,onDraftsChan
   const order=state.orders.find(x=>x.submission_id===currentSelection);
   const current=visibleInbox.find(x=>x.submission_id===currentSelection);
   const visibleConversation=order&&current?projectVerifiedConversation(order):null;
+  const missingTarget=requestedSubmissionId!==null&&state.status==='ready'&&
+    !inbox.some(item=>item.submission_id===requestedSubmissionId);
+  if(missingTarget)return <s-section heading="Messages">
+    <s-banner tone="info">This conversation is unavailable for this account.</s-banner>
+    <s-button onClick={()=>onNavigate('messages')}>View all conversations</s-button>
+  </s-section>;
   const refreshButton=<s-button variant="secondary" onClick={()=>setAttempt(x=>x+1)}>
     Refresh messages
   </s-button>;

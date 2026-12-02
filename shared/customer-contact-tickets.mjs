@@ -28,6 +28,8 @@ export function projectVerifiedContactTicketList(source){
     record.revision>100||!REASON.has(record.reason)||
     !STATUS.has(record.status)||!date(record.created_at)||
     !date(record.updated_at)||Date.parse(record.updated_at)<Date.parse(record.created_at)||
+    (record.last_reply_sequence!==undefined&&(!Number.isSafeInteger(record.last_reply_sequence)||
+      record.last_reply_sequence<1||record.last_reply_sequence>50))||
     record.thread_version!==1||record.reply_enabled!==false)fail();
   seen.add(record.ticket_id);
   // Whitelist. No email, phone, owner/customer GID, body, private notes,
@@ -35,7 +37,8 @@ export function projectVerifiedContactTicketList(source){
   return Object.freeze({ticket_id:record.ticket_id,
    revision:record.revision,reason:record.reason,status:record.status,
    created_at:record.created_at,updated_at:record.updated_at,
-   thread_version:1,reply_enabled:false});
+   thread_version:1,reply_enabled:false,
+   ...(record.last_reply_sequence?{last_reply_sequence:record.last_reply_sequence}:{})});
  }));
 }
 export async function loadWorkCustomerContactTickets({

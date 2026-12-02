@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'preact/hooks';
-import {HUB_ROUTES, canonicalRoute, routeFromEntry, extensionRoute} from './routes.mjs';
+import {HUB_ROUTES, canonicalRoute, routeFromEntry, conversationFromEntry, extensionRoute} from './routes.mjs';
 import Overview from '../pages/Overview.jsx';
 import Rewards from '../pages/Rewards.jsx';
 import Coupons from '../pages/Coupons.jsx';
@@ -39,27 +39,38 @@ export default function AccountHub({accountState = null, onRetryVerification = n
   // Contact replies have their own ticket-scoped ledger; a fresh signed
   // Contact list re-authorizes it whenever the screen is mounted.
   const [contactDrafts,setContactDrafts]=useState({});
-  const [messageRequestTarget,setMessageRequestTarget]=useState(null);
+  const entryHint=id=>typeof navigation!=='undefined'&&routeFromEntry(navigation.currentEntry)===id
+    ?conversationFromEntry(navigation.currentEntry):null;
+  const [messageRequestTarget,setMessageRequestTarget]=useState(()=>entryHint('messages'));
+  const [contactTarget,setContactTarget]=useState(()=>entryHint('contact-requests'));
   const [customOrderTarget,setCustomOrderTarget]=useState(null);
 
   useEffect(() => {
     if (typeof navigation === 'undefined' || !navigation.addEventListener) return;
-    const onChange = () => setRoute(routeFromEntry(navigation.currentEntry));
+    const onChange = () => {
+      setRoute(routeFromEntry(navigation.currentEntry));
+      setMessageRequestTarget(entryHint('messages'));
+      setContactTarget(entryHint('contact-requests'));
+    };
     navigation.addEventListener('currententrychange', onChange);
     return () => navigation.removeEventListener('currententrychange', onChange);
   }, []);
 
-  const onNavigate = (nextRoute,{submissionId}={}) => {
+  const onNavigate = (nextRoute,{submissionId,ticketId}={}) => {
     const id = canonicalRoute(nextRoute);
     // Selection hint only; Messages independently verifies account ownership.
     setMessageRequestTarget(id==='messages'&&typeof submissionId==='string'
       ?submissionId:null);
+    setContactTarget(id==='contact-requests'&&typeof ticketId==='string'?ticketId:null);
     setCustomOrderTarget(id==='custom-orders'&&typeof submissionId==='string'
       ?submissionId:null);
     setRoute(id);
     if (typeof navigation !== 'undefined' && navigation.navigate) {
       try {
-        const result = navigation.navigate(extensionRoute(id));
+        const conversationId=id==='messages'?submissionId:id==='contact-requests'?ticketId:null;
+        const result = conversationId
+          ?navigation.navigate(extensionRoute(id,conversationId))
+          :navigation.navigate(extensionRoute(id));
         if (result && typeof result.catch === 'function') result.catch(() => {});
       } catch {
         // Never break in-page tabs if Shopify history is unavailable.
@@ -67,15 +78,21 @@ export default function AccountHub({accountState = null, onRetryVerification = n
     }
   };
 
+  // Home and the full Contact screen share the same disabled account/thread gates.
+  const contactRoutes = {
+    'contact-requests': <ContactRequests enabled={false} onNavigate={onNavigate}
+      overview={route==='overview'} requestedTicketId={contactTarget}
+      drafts={contactDrafts} onDraftsChange={setContactDrafts} />,
+  };
   const screen = {
-    overview: <Overview accountState={accountState} onNavigate={onNavigate} />,
+    overview: <Overview accountState={accountState} onNavigate={onNavigate}
+      contactAlerts={contactRoutes['contact-requests']} />,
     rewards: <Rewards accountState={accountState} onNavigate={onNavigate} />,
     coupons: <Coupons onNavigate={onNavigate} />,
     'custom-orders': <CustomOrders onNavigate={onNavigate}
       requestedSubmissionId={customOrderTarget}
       drafts={conversationDrafts} onDraftsChange={setConversationDrafts} />,
-    'contact-requests': <ContactRequests enabled={false} onNavigate={onNavigate}
-      drafts={contactDrafts} onDraftsChange={setContactDrafts} />,
+    ...contactRoutes,
     messages: <Messages requestedSubmissionId={messageRequestTarget}
       onNavigate={onNavigate} drafts={conversationDrafts} onDraftsChange={setConversationDrafts} />,
     celebrations: <Celebrations />,

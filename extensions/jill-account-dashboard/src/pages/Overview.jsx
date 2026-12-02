@@ -3,7 +3,7 @@ import RecentRequests from './RecentRequests.jsx';
 // Presentation only: status and Rewards counts come exclusively from the
 // already verified signed-in Shopify account and request readers.
 // Shopify-native elements preserve mobile sizing and account accessibility.
-export default function Overview({accountState,onNavigate}){
+export default function Overview({accountState,onNavigate,contactAlerts}){
  const summary=accountState?.status==='ready'?accountState.summary:null;
  const name=typeof summary?.displayName==='string'&&summary.displayName.trim()
   ? ', '+summary.displayName.trim().slice(0,60):'';
@@ -40,6 +40,7 @@ export default function Overview({accountState,onNavigate}){
 
   <s-section heading="Pick up where you left off">
    <RecentRequests onNavigate={onNavigate}/>
+   {contactAlerts}
   </s-section>
 
   <s-section heading="A little extra for you">
