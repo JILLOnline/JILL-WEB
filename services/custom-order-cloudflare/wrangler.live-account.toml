@@ -1,0 +1,32 @@
+name = "jill-account-gateway-live"
+main = "live-account-worker.mjs"
+compatibility_date = "2026-12-02"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+[vars]
+JILL_LIVE_ACCOUNT_READ_ENABLED = "false"
+JILL_LIVE_ACCOUNT_REPLY_ENABLED = "false"
+JILL_LIVE_CONTACT_ACCOUNT_ENABLED = "false"
+JILL_LIVE_CONTACT_REPLY_ENABLED = "false"
+
+[[d1_databases]]
+binding = "JILL_ORDER_DESK_LIVE_DB"
+database_name = "jill-order-desk-live"
+database_id = "f3c5cd2e-b239-43fe-8702-cd86be6bd447"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.02
+
+[[durable_objects.bindings]]
+name = "LIVE_ACCOUNT_RATE_LIMITER"
+class_name = "LiveAccountRateLimiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LiveAccountRateLimiter"]
