@@ -29,11 +29,17 @@ export function WorkRewardsBulk({applying,disabled,directorySelection}:{applying
   const [selected,setSelected]=useState<Set<string>>(new Set());
   const [entries,setEntries]=useState<Entry[]>([]);
   const [processing,setProcessing]=useState(false);
-  const [showPreview,setShowPreview]=useState(false);
+  const [review,setReview]=useState<{selection:string[];previous?:BulkResult}|null>(null);
   const pending=useRef<Job|null>(null);
   const seenBatch=useRef<BulkResult|undefined>(undefined);
-  const seenPreview=useRef<BulkResult|undefined>(undefined);
-  const members=showPreview&&preview.data?.code==="members_ready"?preview.data.members??[]:[];
+  // The directory replaces its selection array on every edit, including Clear.
+  // A new review must receive its own result before Record becomes available.
+  const currentReview=review?.selection===directorySelection && preview.state==="idle" &&
+    preview.data!==undefined && preview.data!==review.previous;
+  const members=preview.data?.members??[];
+  const reviewed=currentReview && preview.data?.code==="members_ready" &&
+    members.length===directorySelection.length &&
+    members.every((member,index)=>member.member_id===directorySelection[index]);
   const verified=members.filter(member=>member.verified&&typeof member.expected_revision==="number");
   const busy=disabled||processing||preview.state!=="idle";
   const dispatch=(phase:Phase,work:Entry[])=>{
@@ -45,10 +51,10 @@ export function WorkRewardsBulk({applying,disabled,directorySelection}:{applying
     batch.submit(request,{method:"post",encType:"application/json",action:endpoint});
   };
   useEffect(()=>{
-    if(!showPreview||preview.state!=="idle"||!preview.data||seenPreview.current===preview.data)return;
-    seenPreview.current=preview.data;
-    setSelected(new Set((preview.data.members??[]).filter(member=>member.verified).map(member=>member.member_id)));
-  },[preview.data,preview.state,showPreview]);
+    if(reviewed)setSelected(new Set((preview.data?.members??[])
+      .filter(member=>member.verified&&typeof member.expected_revision==="number")
+      .map(member=>member.member_id)));
+  },[preview.data,reviewed]);
   useEffect(()=>{
     const job=pending.current;
     const response=batch.data;
@@ -73,13 +79,13 @@ export function WorkRewardsBulk({applying,disabled,directorySelection}:{applying
   return <section aria-labelledby="bulk-rewards-heading">
     <h3 id="bulk-rewards-heading">Bulk member adjustments</h3>
     {entries.length===0&&directorySelection.length>0&&<button type="button" disabled={busy} onClick={()=>{
-      setShowPreview(true);
+      setReview({selection:directorySelection,previous:preview.data});
       setSelected(new Set());
       preview.submit({preview_member_ids:directorySelection},{method:"post",encType:"application/json",action:endpoint});
     }}>Review {directorySelection.length} selected members</button>}
-    {entries.length===0&&showPreview&&preview.state==="idle"&&preview.data?.code!=="members_ready"&&
+    {entries.length===0&&currentReview&&!reviewed&&
       <p role="status">{preview.data?.code==="invalid_members"?"Enter valid, unique Shopify customer IDs.":"Members could not be verified."}</p>}
-    {entries.length===0&&members.length>0&&<>
+    {entries.length===0&&reviewed&&members.length>0&&<>
       <p role="status">{selected.size} verified members selected. {members.length-verified.length} unavailable.</p>
       <ul>{members.map(member=><li key={member.member_id}>
         <label><input type="checkbox" disabled={busy||!member.verified} checked={selected.has(member.member_id)}
@@ -93,7 +99,7 @@ export function WorkRewardsBulk({applying,disabled,directorySelection}:{applying
       </li>)}</ul>
       <form className="jill-inbox__selection-bar" onSubmit={event=>{
         event.preventDefault();
-        if(busy||!selected.size)return;
+        if(!reviewed||busy||pending.current||!selected.size)return;
         const values=new FormData(event.currentTarget);
         const points=Number(values.get("points"));
         const delta=values.get("action")==="deduct"?-points:points;
@@ -130,7 +136,7 @@ export function WorkRewardsBulk({applying,disabled,directorySelection}:{applying
         }}>Apply or retry {readyToApply.length} journaled adjustments</button>}
         <button type="button" disabled={busy} onClick={()=>{
           if(unresolved&&!window.confirm("This batch has unconfirmed operations. Start a new batch anyway?"))return;
-          setEntries([]);setShowPreview(false);setSelected(new Set());
+          setEntries([]);setReview(null);setSelected(new Set());
         }}>Start a new batch</button>
       </div>
     </>}
