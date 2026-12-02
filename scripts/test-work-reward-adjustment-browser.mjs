@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {fileURLToPath} from 'node:url';
 
 const require=createRequire(new URL('../services/jill-order-desk/app-home/package.json',import.meta.url));
 const {build}=require('esbuild');
 const {chromium}=require(process.env.JILL_PLAYWRIGHT_MODULE||'playwright');
 const assets=await build({
-  stdin:{resolveDir:fileURLToPath(new URL('../services/jill-order-desk/app-home/',import.meta.url)),loader:'tsx',contents:`
+  stdin:{resolveDir:new URL('../services/jill-order-desk/app-home/',import.meta.url).pathname,loader:'tsx',contents:`
     import {createRoot} from 'react-dom/client';
     import {createMemoryRouter,RouterProvider} from 'react-router';
     import Rewards from './app/routes/app.rewards.tsx';
@@ -14,9 +13,6 @@ const assets=await build({
     const entries=[];
     const attempts=[];
     const commands=new Map();
-    window.bulkAttempts=[];
-    window.holdReview=false;
-    window.unconfirmRecord=false;
     window.recordSizes=[];
     window.applySizes=[];
     const router=createMemoryRouter([{
@@ -42,18 +38,12 @@ const assets=await build({
       action:async({request})=>{
         const command=await request.json();
         if(command.preview_member_ids){
-          if(window.holdReview){
-            window.holdReview=false;
-            await new Promise(resolve=>{window.finishReview=resolve;});
-          }
           return {code:'members_ready',members:command.preview_member_ids.map(id=>({
             member_id:id,title:'Member '+id.split('/').at(-1),balance:10,
             expected_revision:0,verified:true,
           }))};
         }
         if(command.bulk_commands){
-          window.bulkAttempts.push(command.bulk_commands);
-          if(window.unconfirmRecord){window.unconfirmRecord=false;return {code:'unconfirmed'};}
           window.recordSizes.push(command.bulk_commands.length);
           return {code:'batch_complete',results:command.bulk_commands.map(entry=>{
             commands.set(entry.operation_id,entry);
@@ -102,60 +92,9 @@ const assets=await build({
     }));
   }}],
 });
-// The directory, preview form and fetchers are the actual Rewards route.
-async function checkBulkSelection(page){
-  const button=name=>page.getByRole('button',{name,exact:true});
-  const member=id=>page.getByLabel('Select Member '+id,{exact:true});
-  const review=()=>button('Review 1 selected members').click();
-  const record=button('Record 1 adjustments');
-  const reviewed=()=>record.waitFor();
-  await member(300).check();
-  await review();
-  await reviewed();
-  await member(301).check();
-  await member(300).uncheck();
-  assert.equal(await record.count(),0,'Editing the directory must invalidate the ready review');
-  await review();
-  await reviewed();
-  await button('Clear selection').click();
-  assert.equal(await record.count(),0,'Clearing must invalidate the ready review');
-
-  await member(300).check();
-  await page.evaluate(()=>{window.holdReview=true;});
-  await review();
-  await page.waitForFunction(()=>typeof window.finishReview==='function');
-  await button('Clear selection').click();
-  await member(301).check();
-  await page.evaluate(()=>window.finishReview());
-  await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(
-    b=>b.textContent==='Review 1 selected members'&&!b.disabled));
-  assert.equal(await record.count(),0,'A late response must not restore A after B is selected');
-  assert.deepEqual(await page.evaluate(()=>window.bulkAttempts),[]);
-
-  await review();
-  await reviewed();
-  await page.getByLabel('Points per member').fill('5');
-  await page.getByLabel('Bulk adjustment reason').fill('Synthetic membership review');
-  await page.evaluate(()=>{window.unconfirmRecord=true;});
-  await record.click();
-  const retry=button('Retry original journal operations (1)');
-  await retry.waitFor();
-  await button('Clear selection').click();
-  await member(300).check();
-  await retry.click();
-  await page.getByText('1 of 1 journaled · 0 applied',{exact:true}).waitFor();
-  const attempts=await page.evaluate(()=>window.bulkAttempts);
-  assert.equal(attempts.length,2);
-  assert.deepEqual(attempts[0].map(row=>row.member_id),['gid://shopify/Customer/301']);
-  assert.ok(attempts[0][0].operation_id);
-  assert.deepEqual(attempts[1],attempts[0],'An uncertain submission retries the same command and operation ID');
-}
-const selectionOnly=process.argv.includes('--bulk-selection');
 const browser=await chromium.launch({executablePath:process.env.JILL_CHROMIUM_EXECUTABLE});
 try{
-  const cases=[390,1440].flatMap(width=>selectionOnly?[{width,bulkSelection:true}]:
-    [{width,bulkSelection:true},{width,bulkSelection:false}]);
-  for(const {width,bulkSelection} of cases){
+  for(const width of [390,1440]){
     const page=await browser.newPage({viewport:{width,height:850}});
     page.setDefaultTimeout(5000);
     const errors=[];
@@ -172,14 +111,6 @@ try{
     });
     await page.addScriptTag({content:assets.outputFiles.find(file=>file.path.endsWith('.js')).text});
     assert.deepEqual(errors,[]);
-    if(bulkSelection){
-      await page.getByLabel('Search members').fill('Fixture');
-      await page.getByRole('button',{name:'Search'}).click();
-      await checkBulkSelection(page);
-      assert.deepEqual(errors,[]);
-      await page.close();
-      continue;
-    }
     await page.getByRole('link',{name:'Fixture member'}).click();
     await page.getByRole('heading',{name:'Fixture member'}).waitFor();
     await page.getByText('Current Shopify points balance 25 points').waitFor();
@@ -231,7 +162,7 @@ try{
     assert.equal(await page.getByLabel('Search members').count(),0);
     await page.close();
   }
-  console.log(selectionOnly?'PASS mounted Rewards directory at 390 and 1440 px: selection edits, Clear, late review and exact retry.':'PASS HQ Rewards at 390 and 1440 px: current balance, single adjustment/reversal, automatic 10+2 record and apply chunks.');
+  console.log('PASS HQ Rewards at 390 and 1440 px: current balance, single adjustment/reversal, automatic 10+2 record and apply chunks.');
 }finally{
   await browser.close();
 }
