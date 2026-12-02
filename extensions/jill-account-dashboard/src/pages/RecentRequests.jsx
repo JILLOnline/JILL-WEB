@@ -23,11 +23,7 @@ export default function RecentRequests({onNavigate}){
    .then(({orders})=>{
     if(!active)return;
     const projected=projectMyJillRecentRequests(orders);
-    const replies=orders.flatMap(order=>{
-     const reply=order.timeline.findLast(event=>event.public_reply===true);
-     return reply?[{id:order.submission_id,at:reply.occurred_at}]:[];
-    }).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
-    setState({status:'ready',...projected,replies});
+    setState({status:'ready',...projected});
    })
    .catch(error=>{
     if(active){
@@ -58,11 +54,6 @@ export default function RecentRequests({onNavigate}){
      Try again
     </s-button>
    </s-banner>}
-  {state.status==='ready'&&state.replies.map(reply=>
-   <s-banner key={reply.id} tone="info">
-    JILL replied to Custom Order {customOrderShortId(reply.id)} · {customOrderDateTime(reply.at)}
-    <s-button onClick={()=>onNavigate('messages',{submissionId:reply.id})}>View reply</s-button>
-   </s-banner>)}
   {state.status==='ready'&&state.focus&&
    <s-box padding="base" background="subdued" borderRadius="large">
     <s-stack direction="block" gap="small-300">

@@ -144,9 +144,7 @@ assert.match(ownedBranch,/setSearchQuery\(''\)/);
 assert.ok(ownedBranch.indexOf("setFilter('all')") <
  ownedBranch.indexOf("setSearchQuery('')"));
 assert.match(page,/orders\.some\(order=>order\.submission_id===requestedSubmissionId\)/);
-// Expanded details survive refresh only when present in the freshly signed list.
-assert.ok(page.includes('setExpandedIds(previous=>Object.fromEntries(orders'));
-assert.ok(page.includes('.filter(({submission_id:id})=>id===ownedTarget||previous[id]===true)'));
+assert.match(page,/setExpandedIds\(ownedTarget\?\{\[ownedTarget\]:true\}:\{\}\)/);
 assert.match(page,/\[attempt,requestedSubmissionId\]/);
 assert.match(recent,/onNavigate\('custom-orders',\{/);
 assert.match(hub,/customOrderTarget,setCustomOrderTarget/);

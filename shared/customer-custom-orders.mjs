@@ -127,8 +127,6 @@ export async function loadWorkCustomerConversationState({
           throw new Error('Invalid Custom Order history.');
         return {
           ...(thread?{revision:event.revision,kind:event.kind,author:event.author}:{}),
-          ...(thread&&event.public_reply===true&&event.kind==='merchant_message'&&
-             event.author==='jill'&&typeof event.note==='string'&&event.note.trim()?{public_reply:true}:{}),
           status:event.status,note:event.note,occurred_at:event.occurred_at,
         };
       }),

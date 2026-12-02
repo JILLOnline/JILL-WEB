@@ -1063,14 +1063,7 @@ function jillCustomOrderPublicThread_(id,history,rawPayload) {
     previous=event.customer_status;
     if(!changed&&!event.public_note)return;
     const customer=event.source==='customer_reply_v1';
-    // Older merchant_message projections also include public status notes.
-    // Only the signed HQ message command has both this operation and actor.
-    const verifiedReply=!changed&&event.source==='merchant'&&!event.internal_note&&!event.evidence_ref&&
-      /^shopify:WORK:staff:[1-9][0-9]*$/.test(event.actor)&&
-      /^jill:hq:message:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(event.event_id)&&
-      typeof event.public_note==='string'&&Boolean(event.public_note.trim());
     timeline.push({revision:Number(event.revision),
-      ...(verifiedReply?{public_reply:true}:{}),
       kind:customer?'customer_reply':event.public_note?'merchant_message':'status',
       author:customer?'customer':event.source==='intake'?'system':'jill',
       status:event.customer_status,note:event.public_note||'',occurred_at:event.occurred_at});

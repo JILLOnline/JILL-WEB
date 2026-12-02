@@ -12,8 +12,6 @@ import {readWorkCustomerContactThread}
 import {projectOwnedContactThread}
  from '../shared/customer-contact-thread.mjs';
 
-import {handleWorkContactAccountRead} from '../backend/work-contact-account-read.mjs';
-import {projectVerifiedContactTicketList} from '../shared/customer-contact-tickets.mjs';
 const SHOP='jill-work.myshopify.com';
 const WORK='https://work-hq.invalid';
 const ACCOUNT='https://jill-qa.invalid';
@@ -202,23 +200,6 @@ try{
  changed.thread.messages[1].sequence=3;
  assert.throws(()=>projectOwnedContactThread(changed,TICKET),
   /contact_thread_unverified/);
-
- // Execute the new list projection against the same committed public message
- // rows. This fixture uses the production account handler, token and client.
- sqlite.exec(`ALTER TABLE jill_work_contact_tickets ADD COLUMN contact_json TEXT DEFAULT '{"reason":"shipping"}';
-   ALTER TABLE jill_work_contact_tickets ADD COLUMN created_at_ms INTEGER DEFAULT 1700000000000;`);
- const list=async gid=>{
-   const result=await handleWorkContactAccountRead({enabled:true,includePublicReplies:true,
-     request:new Request(ACCOUNT+'/jill-contact-account',{method:'POST',headers:{authorization:'Bearer '+jwt(gid)}}),
-     db,shopifyAppSecret:APP_SECRET,rateLimit:async()=>true,now:()=>NOW});
-   assert.equal(result.status,200);
-   return projectVerifiedContactTicketList(await result.json());
- };
- const [alertTicket]=await list(A);
- assert.equal(alertTicket.ticket_id,TICKET);
- assert.equal(alertTicket.last_reply_sequence,2);
- assert.ok(!JSON.stringify(alertTicket).includes(visible.messages[0].text));
- assert.deepEqual(await list(B),[]);
 
  // Merchant operation cannot be repurposed to write to a different
  // correctly-shaped Contact ticket, even if A owns it in the future.

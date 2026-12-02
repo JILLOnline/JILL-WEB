@@ -84,8 +84,6 @@ export function onlyPublicCustomOrderProjection(orders) {
       }
       return {
         ...(thread?{revision:event.revision,kind:event.kind,author:event.author}:{}),
-        ...(thread&&event.public_reply===true&&event.kind==='merchant_message'&&
-           event.author==='jill'&&typeof event.note==='string'&&event.note.trim()?{public_reply:true}:{}),
         status:event.status,
         note:safeText(event.note,500),
         occurred_at:safeDate(event.occurred_at),

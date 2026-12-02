@@ -37,9 +37,7 @@ export function projectVerifiedCustomerContactTickets(rows,customerGid){
      row.owner_customer_gid!==customerGid||
      !ID.test(row.ticket_id||'')||seen.has(row.ticket_id)||
      !Number.isSafeInteger(row.revision)||row.revision<1||
-     row.revision>100||
-     (row.last_reply_sequence!=null&&(!Number.isSafeInteger(row.last_reply_sequence)||
-      row.last_reply_sequence<1||row.last_reply_sequence>50))||!REASONS.has(row.reason)||
+     row.revision>100||!REASONS.has(row.reason)||
      !STATUS.has(row.state)||!validMs(row.created_at_ms)||
      !validMs(row.updated_at_ms)||
      row.updated_at_ms<row.created_at_ms)
@@ -51,18 +49,17 @@ export function projectVerifiedCustomerContactTickets(rows,customerGid){
    created_at:timestamp(row.created_at_ms),
    updated_at:timestamp(row.updated_at_ms),
    thread_version:1,reply_enabled:false,
-   ...(row.last_reply_sequence?{last_reply_sequence:row.last_reply_sequence}:{}),
   });
  }));
 }
 /** @param {{
- * request?:Request,enabled?:boolean,includePublicReplies?:boolean,shopifyAppSecret?:string,
+ * request?:Request,enabled?:boolean,shopifyAppSecret?:string,
  * db?:any,rateLimit?:(x:{shop:string,customer:string})=>Promise<boolean>,
  * now?:()=>number
  * }} [options]
  */
 export async function handleWorkContactAccountRead({
- request,enabled=false,includePublicReplies=false,shopifyAppSecret,db,rateLimit,now=Date.now,
+ request,enabled=false,shopifyAppSecret,db,rateLimit,now=Date.now,
 }={}){
  // OFF before any request-body/session/D1/rate-limit operation.
  if(enabled!==true)return reply(503,'not_connected');
@@ -95,10 +92,7 @@ export async function handleWorkContactAccountRead({
   const response=await db.prepare(
    'SELECT ticket_id,state,revision,created_at_ms,updated_at_ms,'+
    "json_extract(contact_json,'$.reason') AS reason,"+
-   (includePublicReplies===true?
-    '(SELECT MAX(m.sequence) FROM jill_work_contact_messages m '+
-    'WHERE m.shop=t.shop AND m.ticket_id=t.ticket_id) AS last_reply_sequence,':'')+
-   'owner_customer_gid FROM jill_work_contact_tickets t '+
+   'owner_customer_gid FROM jill_work_contact_tickets '+
    'WHERE shop=? AND owner_customer_gid=? '+
    'ORDER BY updated_at_ms DESC LIMIT 21'
   ).bind(SHOP,identity.customerGid).all();

@@ -21,7 +21,7 @@ const statusLabel={
  waiting_customer:'Waiting on you',resolved:'Resolved',
 };
 export default function ContactRequests({enabled=false,threadEnabled=false,replyEnabled=false,
- overview=false,requestedTicketId=null,onNavigate,drafts={},onDraftsChange=()=>{}}){
+ onNavigate,drafts={},onDraftsChange=()=>{}}){
  const [state,setState]=useState({status:'not_connected',tickets:[]});
  const [attempt,setAttempt]=useState(0);
  const [claimId,setClaimId]=useState('');
@@ -30,7 +30,6 @@ export default function ContactRequests({enabled=false,threadEnabled=false,reply
  const [ticketFilter,setTicketFilter]=useState('all');
  const claiming=useRef(false);
  useEffect(()=>{
-  if(overview&&(enabled!==true||threadEnabled!==true))return;
   let active=true;
   const controller=new AbortController();
   setState({status:enabled===true?'loading':'not_connected',tickets:[]});
@@ -43,24 +42,22 @@ export default function ContactRequests({enabled=false,threadEnabled=false,reply
    if(result.state==='ready'){
     // Signed account owner list is the ONLY authorization to retain any
     // previously typed reply or pending operation across hub navigation.
-    if(!overview)onDraftsChange(previous=>
+    onDraftsChange(previous=>
      retainOwnedContactDrafts(previous,result.tickets));
     setState({status:'ready',tickets:result.tickets});
    }else{
-    if(!overview)onDraftsChange({});
+    onDraftsChange({});
     setState({status:'not_connected',tickets:[]});
    }
   }).catch(()=>{
    if(active){
-    if(!overview)onDraftsChange({}); // Fail closed on account change or source outage.
+    onDraftsChange({}); // Fail closed on account change or source outage.
     setState({status:'error',tickets:[]});
    }
   });
   return ()=>{active=false;controller.abort();};
- },[enabled,threadEnabled,overview,requestedTicketId,attempt]);
- const targeted=requestedTicketId!==null&&threadEnabled===true;
- const filteredTickets=targeted?state.tickets.filter(ticket=>ticket.ticket_id===requestedTicketId):
-  state.tickets.filter(ticket=>
+ },[enabled,attempt]);
+ const filteredTickets=state.tickets.filter(ticket=>
   ticketFilter==='all'||(ticketFilter==='open'
     ?ticket.status!=='resolved':ticket.status==='resolved'));
  const linkClaim=async()=>{
@@ -81,18 +78,6 @@ export default function ContactRequests({enabled=false,threadEnabled=false,reply
     ?'unverified':'unconfirmed');
   }finally{claiming.current=false;}
  };
- if(overview){
-  if(enabled!==true||threadEnabled!==true)return null;
-  if(state.status==='error')return <s-banner tone="warning">
-   Contact replies could not be verified.
-   <s-button onClick={()=>setAttempt(n=>n+1)}>Retry Contact updates</s-button>
-  </s-banner>;
-  return state.status==='ready'&&state.tickets.filter(ticket=>ticket.last_reply_sequence)
-   .map(ticket=><s-banner key={ticket.ticket_id} tone="info">
-    JILL replied to your {reasonLabel[ticket.reason].toLowerCase()} inquiry · {ticket.ticket_id.slice(-8)}
-    <s-button onClick={()=>onNavigate('contact-requests',{ticketId:ticket.ticket_id})}>View Contact reply</s-button>
-   </s-banner>);
- }
  return <s-stack direction="block" gap="large">
   <s-section>
    <s-stack direction="block" gap="base">
@@ -152,11 +137,7 @@ export default function ContactRequests({enabled=false,threadEnabled=false,reply
       </s-stack>
      </s-box>}
     {state.status==='ready'&&<>
-      {targeted&&<s-button onClick={()=>onNavigate('contact-requests')}>View all Contact Requests</s-button>}
-      {targeted&&filteredTickets.length===0&&<s-banner tone="info">
-       This conversation is unavailable for this account.
-      </s-banner>}
-      {!targeted&&state.tickets.length>0&&
+      {state.tickets.length>0&&
        <s-select label="Filter verified Contact Requests"
          value={ticketFilter}
          onChange={event=>setTicketFilter(event.currentTarget.value)}>
@@ -168,7 +149,7 @@ export default function ContactRequests({enabled=false,threadEnabled=false,reply
         No verified Contact Us inquiries are linked to this account.
         Guest inquiries stay private to JILL until ownership is verified.
       </s-banner>}
-      {!targeted&&state.tickets.length>0&&filteredTickets.length===0&&
+      {state.tickets.length>0&&filteredTickets.length===0&&
        <s-text color="subdued">No verified tickets match this filter.</s-text>}
       {filteredTickets.map(ticket=><s-box key={ticket.ticket_id}
        background="base" padding="base" borderRadius="large"
@@ -188,7 +169,7 @@ export default function ContactRequests({enabled=false,threadEnabled=false,reply
         <s-text color="subdued">
           Last verified update: {ticket.updated_at}
         </s-text>
-        <ContactThread ticketId={ticket.ticket_id} initiallyOpen={targeted}
+        <ContactThread ticketId={ticket.ticket_id}
          enabled={enabled===true&&threadEnabled===true}
          v2Enabled={enabled===true&&threadEnabled===true&&replyEnabled===true&&
           Object.hasOwn(drafts,ticket.ticket_id)}
