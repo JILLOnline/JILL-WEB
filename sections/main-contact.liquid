@@ -14,7 +14,7 @@
   endif
 %}
 
-<section class="jill-contact jill-page-width" data-jill-contact>
+<section class="jill-contact jill-page-width" data-jill-contact{% if customer %} data-jill-live-contact="enabled"{% endif %}>
   <header class="jill-contact__header">
     <h1 class="jill-contact__title">{{ section.settings.heading | escape }}</h1>
     {% if section.settings.intro != blank %}
@@ -241,11 +241,20 @@
     </div>
 
     <div class="jill-contact__actions">
-      {% render 'ui-button', type: 'submit', label: 'Send message' %}
-      <small>Protected by Shopify’s built-in spam detection.</small>
+      {% if customer %}
+        {% render 'ui-button', type: 'submit', label: 'Send message', disabled: true %}
+        <p data-live-contact-status role="status"></p>
+        <noscript>Enable JavaScript to send this ticket to My JILL.</noscript>
+      {% else %}
+        {% render 'ui-button', type: 'submit', label: 'Send message' %}
+        <small>Protected by Shopify’s built-in spam detection.</small>
+      {% endif %}
     </div>
   {% endform %}
 </section>
+{% if customer %}
+  <script src="{{ 'jill-contact-live.js' | asset_url }}" defer></script>
+{% endif %}
 
 {% schema %}
 {
@@ -271,3 +280,4 @@
   ]
 }
 {% endschema %}
+
