@@ -17,7 +17,7 @@
     "custom_liquid_XcE3hz": {
       "type": "main-custom-order",
       "settings": {
-        "enable_event_requests": false,
+        "enable_event_requests": true,
         "submission_endpoint": "",
         "verified_submission_endpoint": "/apps/jill-custom-order"
       }

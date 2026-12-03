@@ -1251,49 +1251,50 @@
         receipt?.operation!=='custom_order.submit.result' ||
         receipt?.submission_id!==request.submission_id ||
         receipt?.status!=='received') {
-      // Only display finite, expected WORK gateway error codes. Never echo
+      // Only display finite, expected request gateway error codes. Never echo
       // untrusted upstream error strings, request bodies, or customer data.
       const rawCode = typeof receipt?.error?.code === 'string'
         ? receipt.error.code
         : typeof receipt?.error === 'string' ? receipt.error : '';
       const knownCodes = {
-        unauthenticated_proxy: 'Shopify WORK did not authenticate the app proxy.',
+        customer_session_required: 'Sign in to My JILL to submit your request.',
+        unauthenticated_proxy: 'Shopify did not authenticate the app proxy.',
         customer_session_required: 'Your My JILL sign-in could not be verified. Sign in again before submitting.',
-        wrong_shop: 'The proxy is not connected to JILL WORK.',
-        invalid_origin: 'The gateway did not receive the expected WORK storefront origin.',
-        gateway_unavailable: 'The WORK gateway is not fully configured or online.',
-        rate_limit_unavailable: 'The WORK rate limiter is unavailable.',
-        rate_limited: 'Too many requests reached the WORK gateway. Wait, then retry.',
+        wrong_shop: 'The proxy is not connected to JILL.',
+        invalid_origin: 'The gateway did not receive the expected storefront origin.',
+        gateway_unavailable: 'The request gateway is not fully configured or online.',
+        rate_limit_unavailable: 'The request rate limiter is unavailable.',
+        rate_limited: 'Too many requests reached the request gateway. Wait, then retry.',
         payload_too_large: 'The order request exceeds the gateway size limit.',
-        invalid_submission: 'The WORK gateway rejected the request format.',
-        upstream_rejected: 'The WORK QA order backend rejected the request.',
-        receipt_unconfirmed: 'The WORK QA backend has not confirmed the saved request.',
-        method_not_allowed: 'The WORK proxy did not accept the submit method.',
-        not_found: 'The WORK app-proxy destination route was not found.',
+        invalid_submission: 'The request gateway rejected the request format.',
+        upstream_rejected: 'The request service rejected the request.',
+        receipt_unconfirmed: 'The request service has not confirmed the saved request.',
+        method_not_allowed: 'The Shopify proxy did not accept the submit method.',
+        not_found: 'The Shopify proxy destination route was not found.',
       };
       const code = Object.prototype.hasOwnProperty.call(knownCodes, rawCode)
         ? rawCode : 'unclassified_response';
       if (code === 'customer_session_required') fail(knownCodes[code]);
       const safeReasons = {
-        gateway_required: 'WORK Google QA rejected the gateway signature; verify the Worker and Google QA signing secret match.',
-        invalid_source: 'WORK Google QA rejected the order source marker.',
-        invalid_email: 'WORK Google QA rejected the contact email.',
+        gateway_required: 'The request service rejected the gateway signature; verify the Worker and Google QA signing secret match.',
+        invalid_source: 'The request service rejected the order source marker.',
+        invalid_email: 'The request service rejected the contact email.',
         submission_conflict: 'This request ID already exists with different contents. Stop retrying and reconcile the existing QA record.',
         owner_conflict: 'This request ID belongs to another identity or an existing guest request. Stop and verify QA ownership.',
-        owner_not_enabled: 'WORK Google QA account ownership is not enabled.',
+        owner_not_enabled: 'The request service account ownership is not enabled.',
       };
       const reason = typeof receipt?.error?.reason === 'string' &&
         Object.prototype.hasOwnProperty.call(safeReasons, receipt.error.reason)
         ? receipt.error.reason : '';
       if (code === 'upstream_rejected' && reason) {
-        fail(safeReasons[reason] + ' (WORK 409 / ' + code +
+        fail(safeReasons[reason] + ' (HTTP 409 / ' + code +
           ' / ' + reason + '). The request is not confirmed.');
       }
       fail(knownCodes[code] ? knownCodes[code] +
-        ' (WORK ' + result.status + ' / ' + code + '). ' +
+        ' (HTTP ' + result.status + ' / ' + code + '). ' +
         (result.status===409 ? 'Stop and inspect this rejection before attempting again.'
           : 'No receipt is confirmed; retry without changing this request.')
-        : 'JILL has not confirmed this request yet (WORK ' +
+        : 'JILL has not confirmed this request yet (HTTP ' +
           result.status + ' / ' + code + '). ' +
           (result.status===409 ? 'Stop and inspect this rejection before retrying.'
             : 'Retry without changing this request.'));
