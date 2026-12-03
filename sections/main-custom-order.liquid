@@ -38,7 +38,7 @@
   class="jill-custom-order jill-page-width"
   data-jill-custom-order
   data-submit-endpoint="{{ section.settings.submission_endpoint | escape }}"
-  data-verified-submit-endpoint="{{ section.settings.verified_submission_endpoint | escape }}"
+  data-verified-submit-endpoint="{{ section.settings.verified_submission_endpoint | default: '/apps/jill-custom-order' | escape }}"
   data-cloud-name="{{ section.settings.cloud_name | escape }}"
   data-upload-preset="{{ section.settings.upload_preset | escape }}"
   data-optional-label="{{ optional_label | escape }}"
