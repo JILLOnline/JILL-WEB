@@ -770,13 +770,26 @@
     return mediaState(root).items.filter((item) => item.url);
   }
 
+  function customerDetails(root) {
+    const fields = root.querySelector('[data-jill-custom-order-customer]');
+    const signedIn = root.dataset.customerLoggedIn === 'true';
+    return {
+      name: (signedIn && root.dataset.customerName?.trim()) || readNamed(fields, 'name'),
+      email: ((signedIn && root.dataset.customerEmail?.trim()) || readNamed(fields, 'email')).toLowerCase(),
+      phone: signedIn ? undefined : globalThis.JILLEmailValidation?.getPhoneValue(fields) || readNamed(fields, 'phone') || undefined,
+      preferred_contact: signedIn ? 'email' : readNamed(fields, 'preferred_contact') || undefined,
+    };
+  }
+
   function buildRequest(root) {
-    const customer = root.querySelector('[data-jill-custom-order-customer]');
     const planning = root.querySelector('[data-jill-custom-order-planning]');
-    const itemNodes = selectedItems(root);
+    const eventFields = root.querySelector('[data-jill-custom-order-event]');
+    const requestType = readChecked(root, 'request_type') || 'custom_order';
+    const eventRequest = requestType === 'event';
+    const itemNodes = eventRequest ? [] : selectedItems(root);
     const items = itemNodes.map(itemRequest);
-    if (!items.length) fail('at least one product is required');
-    applyOrderPersonalization(root, itemNodes, items);
+    if (!eventRequest && !items.length) fail('at least one product is required');
+    if (!eventRequest) applyOrderPersonalization(root, itemNodes, items);
 
     const submissionId = globalThis.crypto?.randomUUID
       ? `jill:${globalThis.crypto.randomUUID()}`
@@ -796,39 +809,43 @@
 
     const submittedAt = new Date().toISOString();
     const granted = Boolean(root.querySelector('[data-jill-marketing-consent]')?.checked);
-    const personalization = personalizationState(root);
     const attributes = [
-      requestAttribute('order_type', 'Order type', readChecked(root, 'order_type')),
-      requestAttribute('collections_selected', 'Collections selected', selectedCollectionChoices(root).map((choice) => choice.dataset.collectionTitle).join(', ')),
-      requestAttribute('theme', 'Theme / character / style', readNamed(root, 'theme')),
-      requestAttribute('colors', 'Colors', readNamed(root, 'colors')),
-      requestAttribute('personalization_mode', 'Personalization', personalization.mode),
-      requestAttribute('reference_instructions', 'Reference instructions', readNamed(root, 'reference_instructions')),
+      requestAttribute('request_type', 'Request type', eventRequest ? 'Event' : 'Custom Order'),
+      ...(eventRequest ? [
+        requestAttribute('event_occasion', 'Occasion', readNamed(eventFields, 'event_occasion')),
+        requestAttribute('event_date', 'Event date', readNamed(eventFields, 'event_date')),
+        requestAttribute('event_location', 'Event location', readNamed(eventFields, 'event_location')),
+        requestAttribute('event_guest_count', 'Expected guests', readNamed(eventFields, 'event_guest_count')),
+      ] : [
+        requestAttribute('order_type', 'Order type', readChecked(root, 'order_type')),
+        requestAttribute('collections_selected', 'Collections selected', selectedCollectionChoices(root).map((choice) => choice.dataset.collectionTitle).join(', ')),
+        requestAttribute('theme', 'Theme / character / style', readNamed(root, 'theme')),
+        requestAttribute('colors', 'Colors', readNamed(root, 'colors')),
+        requestAttribute('personalization_mode', 'Personalization', personalizationState(root).mode),
+        requestAttribute('reference_instructions', 'Reference instructions', readNamed(root, 'reference_instructions')),
+        requestAttribute('recommend_matching', 'Recommend matching items', readChecked(root, 'recommend_matching')),
+      ]),
       requestAttribute('budget', 'Approximate budget', readNamed(root, 'budget')),
       requestAttribute('priority', 'What matters most', readNamed(root, 'priority')),
-      requestAttribute('recommend_matching', 'Recommend matching items', readChecked(root, 'recommend_matching')),
       requestAttribute('notes', 'Anything else', readNamed(root, 'notes')),
     ].filter(Boolean);
 
     return {
       version: 1,
       operation: 'custom_order.submit',
+      request_type: requestType,
+      ...(root.dataset.customerLoggedIn === 'true' ? {account_session_expected: true} : {}),
       submission_id: submissionId,
       submitted_at: submittedAt,
-      customer: {
-        name: readNamed(customer, 'name'),
-        email: readNamed(customer, 'email').toLowerCase(),
-        phone: globalThis.JILLEmailValidation?.getPhoneValue(customer) || readNamed(customer, 'phone') || undefined,
-        preferred_contact: readNamed(customer, 'preferred_contact') || undefined,
-      },
-      planning: {
+      customer: customerDetails(root),
+      planning: eventRequest ? {event_date: readNamed(eventFields, 'event_date')} : {
         date_needed: readNamed(planning, 'date_needed') || undefined,
         fulfillment: readChecked(planning, 'fulfillment') || undefined,
         address: Object.keys(address).length ? address : undefined,
       },
       items,
       request_attributes: attributes,
-      reference_ids: uploadedMedia(root).map((item) => item.url),
+      reference_ids: eventRequest ? [] : uploadedMedia(root).map((item) => item.url),
       marketing_consent: {
         granted,
         recorded_at: granted ? submittedAt : undefined,
@@ -946,6 +963,8 @@
     const review = root.querySelector('[data-jill-custom-order-review]');
     const content = root.querySelector('[data-jill-custom-order-review-content]');
     if (!review || !content) return;
+    const title = review.querySelector('[data-jill-review-title]');
+    if (title) title.textContent = request.request_type === 'event' ? root.dataset.eventReviewLabel : root.dataset.orderReviewLabel;
     const sheet = node('div', 'jill-custom-order-review');
 
     const customer = node('section', 'jill-custom-order-review__card jill-card');
@@ -955,13 +974,28 @@
     const preferredValue = request.customer.phone && request.customer.preferred_contact === 'phone'
       ? `${preferredContact} · ${request.customer.phone}`
       : preferredContact;
-    appendRows(customerDetails, [
+    appendRows(customerDetails, request.account_session_expected ? [
+      reviewRow('Account', root.dataset.accountReviewLabel, 'jill-custom-order-review__summary-item'),
+    ] : [
       reviewRow('Name', request.customer.name, 'jill-custom-order-review__summary-item'),
       reviewRow('Email', request.customer.email, 'jill-custom-order-review__summary-item'),
       reviewRow('Preferred contact', preferredValue, 'jill-custom-order-review__summary-item'),
     ]);
     customer.append(customerDetails);
     sheet.append(customer);
+
+    if (request.request_type === 'event') {
+      const event = node('section', 'jill-custom-order-review__card jill-card');
+      event.append(reviewHeading(root, 'date', 'Event details'));
+      const details = node('div', 'jill-custom-order-review__summary-grid');
+      appendRows(details, request.request_attributes.map((entry) =>
+        reviewRow(entry.label, displayValue(entry.value), 'jill-custom-order-review__summary-item')));
+      event.append(details);
+      sheet.append(event);
+      content.replaceChildren(sheet);
+      setVisible(review, true);
+      return;
+    }
 
     const itemsSection = node('section', 'jill-custom-order-review__card jill-custom-order-review__items-card jill-card');
     itemsSection.append(reviewHeading(root, 'items', 'Items', 'Here’s what you’re requesting.'));
@@ -1158,8 +1192,10 @@
       phone: request.customer.phone || '',
       preferred_contact: request.customer.preferred_contact || '',
       order_type: requestValue(request, 'order_type'),
+      event_date: request.planning.event_date || '',
       date_needed: request.planning.date_needed || '',
-      fulfillment: request.planning.fulfillment === 'pickup' ? 'Jacksonville pickup' : 'Shipping',
+      fulfillment: request.planning.fulfillment === 'pickup' ? 'Jacksonville pickup' :
+        request.planning.fulfillment === 'shipping' ? 'Shipping' : '',
       city: request.planning.address?.city || '',
       state: request.planning.address?.state || '',
       zip: request.planning.address?.postal_code || '',
@@ -1182,8 +1218,86 @@
     };
   }
 
-  async function submitRequest() {
-    fail('Custom Order submissions are disabled in this LIVE draft preview until the production gateway is independently certified');
+  async function submitRequest(root, request) {
+    const endpoint = '/apps/jill-custom-order';
+    const body = new URLSearchParams();
+    Object.entries(endpointPayload(request)).forEach(([key, value]) => body.set(key, String(value ?? '')));
+    // A gateway is optional until its Shopify App Proxy, server signature,
+    // Google receipt secret, and backend deployment have passed WORK QA.
+    // Never send an unverified success signal through a configured gateway.
+    const verifiedPath=String(root.dataset.verifiedSubmitEndpoint||'').trim();
+    if (verifiedPath !== endpoint) {
+      fail('The verified Shopify app proxy is not configured');
+    }
+    const gateway=new URL(verifiedPath,globalThis.location?.origin);
+    if (gateway.origin!==globalThis.location?.origin ||
+        gateway.pathname!=='/apps/jill-custom-order' ||
+        gateway.search || gateway.hash) {
+      fail('verified submission endpoint is not a same-origin JILL app proxy');
+    }
+    const result=await fetch(gateway.href,{
+      method:'POST',credentials:'same-origin',
+      headers:{'content-type':'application/x-www-form-urlencoded;charset=UTF-8'},
+      body,
+    });
+    let receipt;
+    try {receipt=await result.json();} catch {
+      // An HTML password screen, missing Shopify proxy or a redirect is
+      // never proof of receipt. Do not read or echo the raw response body.
+      fail('Submission returned a page instead of a verified receipt (HTTP ' +
+        result.status + '). Check the Shopify submission route; retry this same request.');
+    }
+    if (!result.ok || receipt?.ok!==true || receipt?.verified!==true ||
+        receipt?.operation!=='custom_order.submit.result' ||
+        receipt?.submission_id!==request.submission_id ||
+        receipt?.status!=='received') {
+      // Only display finite, expected WORK gateway error codes. Never echo
+      // untrusted upstream error strings, request bodies, or customer data.
+      const rawCode = typeof receipt?.error?.code === 'string'
+        ? receipt.error.code
+        : typeof receipt?.error === 'string' ? receipt.error : '';
+      const knownCodes = {
+        unauthenticated_proxy: 'Shopify WORK did not authenticate the app proxy.',
+        customer_session_required: 'Your My JILL sign-in could not be verified. Sign in again before submitting.',
+        wrong_shop: 'The proxy is not connected to JILL WORK.',
+        invalid_origin: 'The gateway did not receive the expected WORK storefront origin.',
+        gateway_unavailable: 'The WORK gateway is not fully configured or online.',
+        rate_limit_unavailable: 'The WORK rate limiter is unavailable.',
+        rate_limited: 'Too many requests reached the WORK gateway. Wait, then retry.',
+        payload_too_large: 'The order request exceeds the gateway size limit.',
+        invalid_submission: 'The WORK gateway rejected the request format.',
+        upstream_rejected: 'The WORK QA order backend rejected the request.',
+        receipt_unconfirmed: 'The WORK QA backend has not confirmed the saved request.',
+        method_not_allowed: 'The WORK proxy did not accept the submit method.',
+        not_found: 'The WORK app-proxy destination route was not found.',
+      };
+      const code = Object.prototype.hasOwnProperty.call(knownCodes, rawCode)
+        ? rawCode : 'unclassified_response';
+      if (code === 'customer_session_required') fail(knownCodes[code]);
+      const safeReasons = {
+        gateway_required: 'WORK Google QA rejected the gateway signature; verify the Worker and Google QA signing secret match.',
+        invalid_source: 'WORK Google QA rejected the order source marker.',
+        invalid_email: 'WORK Google QA rejected the contact email.',
+        submission_conflict: 'This request ID already exists with different contents. Stop retrying and reconcile the existing QA record.',
+        owner_conflict: 'This request ID belongs to another identity or an existing guest request. Stop and verify QA ownership.',
+        owner_not_enabled: 'WORK Google QA account ownership is not enabled.',
+      };
+      const reason = typeof receipt?.error?.reason === 'string' &&
+        Object.prototype.hasOwnProperty.call(safeReasons, receipt.error.reason)
+        ? receipt.error.reason : '';
+      if (code === 'upstream_rejected' && reason) {
+        fail(safeReasons[reason] + ' (WORK 409 / ' + code +
+          ' / ' + reason + '). The request is not confirmed.');
+      }
+      fail(knownCodes[code] ? knownCodes[code] +
+        ' (WORK ' + result.status + ' / ' + code + '). ' +
+        (result.status===409 ? 'Stop and inspect this rejection before attempting again.'
+          : 'No receipt is confirmed; retry without changing this request.')
+        : 'JILL has not confirmed this request yet (WORK ' +
+          result.status + ' / ' + code + '). ' +
+          (result.status===409 ? 'Stop and inspect this rejection before retrying.'
+            : 'Retry without changing this request.'));
+    }
   }
 
   function text(bytes, start, end) {
@@ -1214,13 +1328,23 @@
     state.items.forEach((item, index) => {
       const card = node('div', 'jill-media__item');
       const thumb = node('div', 'jill-media__thumb');
-      if (item.previewable && item.preview) {
+      const pending = item.status === 'Uploading…';
+      card.dataset.state = pending ? 'uploading' : item.url ? 'uploaded' : 'error';
+      if (pending) {
+        const loading = node('div', 'jill-media__loading');
+        loading.setAttribute('role', 'status');
+        loading.setAttribute('aria-label', `Uploading ${item.name}`);
+        const wheel = node('span', 'jill-media__spinner');
+        wheel.setAttribute('aria-hidden', 'true');
+        loading.append(wheel, node('span', 'jill-media__loading-label', 'Uploading…'));
+        thumb.append(loading);
+      } else if (item.url && item.previewable && item.preview) {
         const image = document.createElement('img');
         image.src = item.preview;
-        image.alt = `Reference image ${index + 1}`;
+        image.alt = `Uploaded reference image ${index + 1}`;
         thumb.append(image);
       } else {
-        thumb.append(node('span', 'jill-media__fallback', item.name));
+        thumb.append(node('span', 'jill-media__fallback', item.url ? item.name : 'Upload failed'));
       }
       const meta = node('div', 'jill-media__meta');
       meta.append(node('span', 'jill-media__name', item.name), node('span', 'jill-media__status', item.status));
@@ -1232,7 +1356,9 @@
         state.items.splice(index, 1);
         state.error = '';
         renderMedia(root);
-        root.dispatchEvent(new Event('change', {bubbles: true}));
+        // Synthetic change is dispatched from the section, not an input.
+        // Recalculate stages directly so removing an image can relock Step 5.
+        syncProgression(root);
       });
       card.append(thumb, meta, remove);
       grid.append(card);
@@ -1288,7 +1414,7 @@
       const item = {
         name: file.name,
         status: 'Uploading…',
-        preview: URL.createObjectURL(file),
+        preview: '',
         previewable: !['heic', 'heif'].includes(ext),
         url: '',
         publicId: '',
@@ -1304,6 +1430,9 @@
         if (!response.ok || !result.secure_url) throw new Error('upload failed');
         item.url = result.secure_url;
         item.publicId = result.public_id || '';
+        if (item.previewable) {
+          try { item.preview = URL.createObjectURL(file); } catch { item.preview = ''; }
+        }
         item.status = 'Uploaded';
       } catch (error) {
         item.status = 'Upload failed';
@@ -1311,7 +1440,9 @@
       } finally {
         state.uploading = Math.max(0, state.uploading - 1);
         renderMedia(root);
-        root.dispatchEvent(new Event('change', {bubbles: true}));
+        // Upload callbacks are asynchronous; they must unlock/relock
+        // planning as soon as a verified media URL is available.
+        syncProgression(root);
       }
     }));
   }
@@ -1613,9 +1744,14 @@
     const no = root.querySelector('[data-jill-reference-choice][value="no"]');
     const note = root.querySelector('[data-jill-reference-requirement]');
     if (no) {
-      no.disabled = required;
-      no.setAttribute('aria-disabled', required ? 'true' : 'false');
-      if (required && no.checked) no.checked = false;
+      // Never trap the customer on Yes. No remains a reversible choice,
+      // but a product-required reference still blocks progression/review.
+      no.disabled = false;
+      no.removeAttribute('aria-disabled');
+      if (required) no.setAttribute('aria-describedby', 'JillReferenceRequirement');
+      else no.removeAttribute('aria-describedby');
+      if (required && no.checked) no.setAttribute('aria-invalid', 'true');
+      else no.removeAttribute('aria-invalid');
     }
     setVisible(note, required);
   }
@@ -1630,15 +1766,19 @@
 
   function syncProductVisibility(root) {
     const selected = new Set(selectedCollectionChoices(root).map((choice) => choice.value));
+    let matchingProducts = 0;
     for (const choice of productChoices(root)) {
       const handles = String(choice.dataset.collectionHandles || '').split('|').filter(Boolean);
       const visible = handles.some((handle) => selected.has(handle));
       choice.hidden = !visible;
+      if (visible) matchingProducts += 1;
       if (!visible) {
         const input = choice.querySelector('[data-jill-custom-order-select]');
         if (input) input.checked = false;
       }
     }
+    setVisible(root.querySelector('[data-jill-product-filter-empty]'),
+      selected.size > 0 && matchingProducts === 0);
     syncSelectedItems(root);
   }
 
@@ -1775,19 +1915,9 @@
     });
   }
 
-  function applyLoggedInCustomerPrefill(root) {
-    if (root.dataset.customerLoggedIn !== 'true') return false;
-    const customer = root.querySelector('[data-jill-custom-order-customer]');
-    if (!customer) return false;
-    const name = customer.querySelector('[name="name"]');
-    const email = customer.querySelector('[name="email"]');
-    const phone = customer.querySelector('[data-jill-phone-number]');
-    if (name && !name.value.trim() && root.dataset.customerName) name.value = root.dataset.customerName;
-    if (email && !email.value.trim() && root.dataset.customerEmail) email.value = root.dataset.customerEmail;
-    if (phone && !phone.value.trim() && root.dataset.customerPhone) {
-      globalThis.JILLEmailValidation?.setPhoneValue(customer, root.dataset.customerPhone);
-    }
-    return true;
+  function needsContactDetails(root) {
+    return root.dataset.customerLoggedIn !== 'true' ||
+      !root.dataset.customerName?.trim() || !root.dataset.customerEmail?.trim();
   }
 
   function syncProgression(root) {
@@ -1799,6 +1929,7 @@
     syncOptionsActions(root);
 
     const customerStage = root.querySelector('[data-jill-stage="customer"]');
+    const eventStage = root.querySelector('[data-jill-stage="event"]');
     const orderStage = root.querySelector('[data-jill-stage="order"]');
     const productsStage = root.querySelector('[data-jill-stage="products"]');
     const configurationStage = root.querySelector('[data-jill-stage="configuration"]');
@@ -1811,18 +1942,49 @@
     const referenceStage = root.querySelector('[data-jill-reference-stage]');
     const referenceFields = root.querySelector('[data-jill-reference-fields]');
     const planning = root.querySelector('[data-jill-custom-order-planning]');
+    const event = root.querySelector('[data-jill-custom-order-event]');
+    const kind = readChecked(root, 'request_type');
+    const eventRequest = kind === 'event';
+    const needsContact = needsContactDetails(root);
+    setVisible(customerStage, Boolean(kind) && needsContact);
+    const customerReady = Boolean(kind) && (!needsContact || validateControlGroup(customer, false).valid);
+    const orderReady = customerReady && kind === 'custom_order';
+    setVisible(orderStage, orderReady);
+    setVisible(eventStage, customerReady && eventRequest);
+    setVisible(root.querySelector('[data-jill-catalog-unavailable]'), kind === 'custom_order');
+    setVisible(root.querySelector('[data-jill-order-only]'), !eventRequest);
+    setVisible(root.querySelector('[data-jill-review-gate]'), customerReady);
+    const reviewOpen = root.querySelector('[data-jill-review-open]');
+    if (reviewOpen?.hasAttribute('data-order-catalog-unavailable')) {
+      reviewOpen.disabled = !eventRequest;
+      if (eventRequest) reviewOpen.removeAttribute('aria-describedby');
+      else reviewOpen.setAttribute('aria-describedby', 'JillWorkCollectionsUnavailable');
+    }
+    const finalIndex = finalStage?.querySelector('.jill-custom-order__step-index');
+    if (finalIndex) finalIndex.textContent = eventRequest ? '3' : '6';
 
-    const customerReady = validateControlGroup(customer, false).valid;
-    setVisible(orderStage, customerReady);
+    if (!orderReady) {
+      for (const stage of [productsStage, configurationStage, planningStage]) setVisible(stage, false);
+      const date = event?.querySelector('[name="event_date"]');
+      if (date) date.min = todayLocal();
+      const eventReady = customerReady && eventRequest && validateControlGroup(event, false).valid;
+      setVisible(finalStage, eventReady);
+      syncStageStates(root, [
+        {stage: customerStage, available: Boolean(kind) && needsContact, complete: customerReady},
+        {stage: eventStage, available: customerReady && eventRequest, complete: eventReady},
+        {stage: finalStage, available: eventReady, complete: Boolean(root.querySelector('[data-jill-request-acknowledgment]')?.checked)},
+      ]);
+      return;
+    }
 
     const orderType = readChecked(root, 'order_type');
     const collectionHelp = root.querySelector('[data-jill-collection-help]');
     if (collectionHelp) {
       collectionHelp.textContent = orderType === 'multiple' ? collectionHelp.dataset.multipleHelp : collectionHelp.dataset.oneHelp;
     }
-    setVisible(collectionStage, customerReady && Boolean(orderType));
+    setVisible(collectionStage, Boolean(orderType));
     const collectionCount = selectedCollectionChoices(root).length;
-    const collectionsReady = customerReady && Boolean(orderType) && (orderType === 'one' ? collectionCount === 1 : collectionCount > 0);
+    const collectionsReady = Boolean(orderType) && (orderType === 'one' ? collectionCount === 1 : collectionCount > 0);
     setVisible(productsStage, collectionsReady);
     if (collectionsReady) syncProductVisibility(root);
 
@@ -1846,6 +2008,15 @@
     if (referenceChoice !== 'yes') root.querySelector('[data-jill-media-input]')?.setAttribute('disabled', '');
     renderMedia(root);
     const configurationReady = personalizationReady && referenceReady(root);
+    // A user may have clicked Review while an upload was still processing.
+    // Remove that stale waiting message as soon as uploads settle; a fresh
+    // Review click can then identify any remaining required fields.
+    const reviewNote = root.querySelector('[data-jill-review-validation-note]');
+    if (reviewNote && !reviewNote.hidden && mediaState(root).uploading === 0 &&
+        reviewNote.textContent === 'Step 4 — Wait for your reference image to finish uploading.') {
+      reviewNote.textContent = '';
+      reviewNote.hidden = true;
+    }
 
     setVisible(planningStage, configurationReady);
     const planningReady = configurationReady && validateControlGroup(planning, false).valid;
@@ -2029,32 +2200,68 @@
       syncProgression(root);
     }));
 
-    root.addEventListener('input', (event) => {
-      if (event.target.closest('[data-jill-custom-order-customer], [data-jill-design-core], [data-jill-custom-order-planning], [data-jill-stage="final"]')) syncProgression(root);
-    });
-    root.addEventListener('change', (event) => {
-      if (event.target.closest('[data-jill-custom-order-customer], [data-jill-design-core], [data-jill-custom-order-planning], [data-jill-stage="final"]')) syncProgression(root);
-    });
+    const progressionControls = '[data-jill-stage="request"], [data-jill-custom-order-customer], [data-jill-custom-order-event], [data-jill-design-core], [data-jill-custom-order-planning], [data-jill-stage="final"]';
+    const updateProgression = (event) => {
+      if (event.target.closest(progressionControls)) syncProgression(root);
+    };
+    root.addEventListener('input', updateProgression);
+    root.addEventListener('change', updateProgression);
 
-    function firstReviewIssue() {
-      const customer = validateControlGroup(root.querySelector('[data-jill-custom-order-customer]'), true);
-      if (!customer.valid) return customer.firstInvalid;
-      if (!readChecked(root, 'order_type')) return root.querySelector('[name="order_type"]');
-      if (!selectedCollectionChoices(root).length) return root.querySelector('[data-jill-collection-choice]');
-      if (!selectedChoices(root).length) return root.querySelector('[data-jill-custom-order-select]');
-      if (root.dataset.jillOptionsFinished !== 'true') {
-        return firstIncompleteItem(root)?.target || finishConfiguration;
-      }
+    function firstOrderReviewIssue() {
+      const issue = (target, message) => ({target, message});
+      if (!readChecked(root, 'order_type'))
+        return issue(root.querySelector('[name="order_type"]'), 'Step 2 — Choose one item or multiple items.');
+      if (!selectedCollectionChoices(root).length)
+        return issue(root.querySelector('[data-jill-collection-choice]'), 'Step 2 — Choose at least one collection.');
+      if (!selectedChoices(root).length)
+        return issue(root.querySelector('[data-jill-custom-order-select]'), 'Step 3 — Select an item from the chosen collection.');
+      if (root.dataset.jillOptionsFinished !== 'true')
+        return issue(firstIncompleteItem(root)?.target || finishConfiguration,
+          'Step 4 — Finish the options for your selected items.');
       const design = validateControlGroup(root.querySelector('[data-jill-design-core]'), true);
-      if (!design.valid) return design.firstInvalid;
+      if (!design.valid) return issue(design.firstInvalid, 'Step 4 — Complete the required design details.');
       const completion = personalizationCompletion(root);
       const state = personalizationState(root);
-      if (!completion.complete || (state.mode !== 'none' && !state.finished)) return personalizationMode;
-      if (!referenceReady(root)) return root.querySelector('[data-jill-reference-choice]') || root.querySelector('[data-jill-media-input]');
+      if (!completion.complete || (state.mode !== 'none' && !state.finished))
+        return issue(personalizationMode, 'Step 4 — Finish personalization or select no personalization.');
+      if (!referenceReady(root)) {
+        const choice = readChecked(root, 'has_references');
+        const target = root.querySelector('[data-jill-reference-choice]:checked')
+          || root.querySelector('[data-jill-reference-choice]')
+          || root.querySelector('[data-jill-media]');
+        if (choice === 'no' && referenceRequired(root))
+          return issue(target, 'Step 4 — At least one selected item requires a reference image. Choose Yes and upload a photo, or change the selected item.');
+        if (choice === 'yes' && mediaState(root).uploading > 0)
+          return issue(target, 'Step 4 — Wait for your reference image to finish uploading.');
+        if (choice === 'yes')
+          return issue(target, 'Step 4 — Upload at least one reference photo successfully before continuing.');
+        return issue(target, 'Step 4 — Choose Yes or No for reference images.');
+      }
       const planning = validateControlGroup(root.querySelector('[data-jill-custom-order-planning]'), true);
-      if (!planning.valid) return planning.firstInvalid;
+      if (!planning.valid)
+        return issue(planning.firstInvalid, 'Step 5 — Complete the date needed and shipping or pickup details.');
+      return null;
+    }
+
+    function firstReviewIssue() {
+      const kind = readChecked(root, 'request_type');
+      if (!kind) return {target: root.querySelector('[name="request_type"]'), message: 'Step 1 — Choose Event or Custom Order.'};
+      if (needsContactDetails(root)) {
+        const contact = validateControlGroup(root.querySelector('[data-jill-custom-order-customer]'), true);
+        if (!contact.valid) return {target: contact.firstInvalid, message: 'Check the required contact information.'};
+      }
+      if (kind === 'event') {
+        const event = validateControlGroup(root.querySelector('[data-jill-custom-order-event]'), true);
+        if (!event.valid) return {target: event.firstInvalid, message: 'Step 2 — Complete the required event details.'};
+      } else {
+        const orderIssue = firstOrderReviewIssue();
+        if (orderIssue) return orderIssue;
+      }
       const acknowledgment = root.querySelector('[data-jill-request-acknowledgment]');
-      if (!acknowledgment?.checked) return acknowledgment;
+      if (!acknowledgment?.checked)
+        return {target: acknowledgment, message: kind === 'event'
+          ? 'Step 3 — Accept the required request acknowledgment.'
+          : 'Step 6 — Accept the required request acknowledgment.'};
       return null;
     }
 
@@ -2064,10 +2271,10 @@
       if (issue) {
         const note = root.querySelector('[data-jill-review-validation-note]');
         if (note) {
-          note.textContent = 'Please complete the highlighted required fields before reviewing your request.';
+          note.textContent = issue.message;
           note.hidden = false;
         }
-        scrollToTarget(issue);
+        scrollToTarget(issue.target);
         return;
       }
       const note = root.querySelector('[data-jill-review-validation-note]');
@@ -2077,6 +2284,7 @@
         requestSentOnce = false;
         editScroll = globalThis.scrollY || 0;
         renderReview(root, request);
+        requestSubmit.textContent = request.request_type === 'event' ? root.dataset.eventRequestLabel : root.dataset.requestLabel;
         root.dataset.jillCustomOrderRequest = JSON.stringify(request);
         if (edit) edit.hidden = true;
         if (header) header.hidden = true;
@@ -2131,7 +2339,7 @@
         setStatus(error.message.replace(/^JILL custom order:\s*/, ''));
         requestSubmit.disabled = false;
         requestSubmit.setAttribute('aria-disabled', 'false');
-        requestSubmit.textContent = root.dataset.requestLabel || 'Request Custom Order';
+        requestSubmit.textContent = request.request_type === 'event' ? root.dataset.eventRequestLabel : root.dataset.requestLabel;
       }
     }
 
@@ -2144,9 +2352,12 @@
     });
     requestSubmit?.addEventListener('click', submit);
 
-    applyLoggedInCustomerPrefill(root);
     applyCatalogPrefill(root);
-    if (root.dataset.jillCustomOrderPrefilled === 'true') syncProductVisibility(root);
+    if (root.dataset.jillCustomOrderPrefilled === 'true') {
+      const choice = root.querySelector('[name="request_type"][value="custom_order"]');
+      if (choice) choice.checked = true;
+      syncProductVisibility(root);
+    }
     renderPersonalization(root);
     syncProgression(root);
   }

@@ -1,3 +1,12 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin language editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
 {
   "accessibility": {
     "skip_to_content": "Skip to content"
@@ -101,7 +110,15 @@
       "contact_options": {
         "email": "Email",
         "phone": "Text / phone"
-      }
+      },
+      "account_title": "Welcome back to JILL",
+      "account_greeting": "Hi, {{ name }}",
+      "account_help": "You’re signed in to My JILL, where you can track requests linked to your account.",
+      "account_review": "Signed in to My JILL",
+      "missing_title": "Complete your contact details",
+      "guest_title": "Continue as a guest",
+      "guest_help": "Sign in before submitting to track this request in My JILL.",
+      "guest_sign_in": "Sign in to My JILL"
     },
     "order": {
       "title": "What are you ordering?",
@@ -215,6 +232,21 @@
       "title": "Your request has been submitted",
       "body": "Thank you for choosing JILL. We’ve received your custom order request. We’ll review the details you provided and contact you using your preferred contact method with pricing, availability, and next steps.",
       "action": "Continue Shopping"
+    },
+    "request": {
+      "choice": "What can we help you with?",
+      "event": "Event",
+      "order": "Custom Order"
+    },
+    "event": {
+      "title": "Tell us about your event",
+      "help": "Share the occasion and date so we can help you plan.",
+      "occasion": "What’s the occasion?",
+      "date": "Event date",
+      "location": "Event location",
+      "guest_count": "Expected guests",
+      "review": "Review your event request",
+      "submit": "Send Event Request"
     }
   },
   "catalog": {
