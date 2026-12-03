@@ -1257,11 +1257,11 @@
         ? receipt.error.code
         : typeof receipt?.error === 'string' ? receipt.error : '';
       const knownCodes = {
-        customer_session_required: 'Sign in to My JILL to submit your request.',
         unauthenticated_proxy: 'Shopify did not authenticate the app proxy.',
         customer_session_required: 'Your My JILL sign-in could not be verified. Sign in again before submitting.',
         wrong_shop: 'The proxy is not connected to JILL.',
         invalid_origin: 'The gateway did not receive the expected storefront origin.',
+        intake_unavailable: 'The request service is temporarily unavailable.',
         gateway_unavailable: 'The request gateway is not fully configured or online.',
         rate_limit_unavailable: 'The request rate limiter is unavailable.',
         rate_limited: 'Too many requests reached the request gateway. Wait, then retry.',
@@ -1290,13 +1290,14 @@
         fail(safeReasons[reason] + ' (HTTP 409 / ' + code +
           ' / ' + reason + '). The request is not confirmed.');
       }
+      const gatewayStatus = Number.isInteger(receipt?.gateway_status) ? receipt.gateway_status : result.status;
       fail(knownCodes[code] ? knownCodes[code] +
-        ' (HTTP ' + result.status + ' / ' + code + '). ' +
-        (result.status===409 ? 'Stop and inspect this rejection before attempting again.'
+        ' (HTTP ' + gatewayStatus + ' / ' + code + '). ' +
+        (gatewayStatus===409 ? 'Stop and inspect this rejection before attempting again.'
           : 'No receipt is confirmed; retry without changing this request.')
         : 'JILL has not confirmed this request yet (HTTP ' +
           result.status + ' / ' + code + '). ' +
-          (result.status===409 ? 'Stop and inspect this rejection before retrying.'
+          (gatewayStatus===409 ? 'Stop and inspect this rejection before retrying.'
             : 'Retry without changing this request.'));
     }
   }
