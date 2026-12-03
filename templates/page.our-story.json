@@ -1,9 +1,30 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
 {
   "sections": {
     "main": {
-      "type": "main-custom-order",
+      "type": "main-page",
+      "disabled": true,
       "settings": {}
+    },
+    "custom_liquid_XcE3hz": {
+      "type": "main-custom-order",
+      "settings": {
+        "enable_event_requests": false,
+        "submission_endpoint": "",
+        "verified_submission_endpoint": "/apps/jill-custom-order"
+      }
     }
   },
-  "order": ["main"]
+  "order": [
+    "main",
+    "custom_liquid_XcE3hz"
+  ]
 }
