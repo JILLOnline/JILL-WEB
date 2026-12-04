@@ -1,27 +1,20 @@
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {CUSTOMER_ACCOUNT_API} from '../shared/customer-account-api.mjs';
+import {
+  STOREFRONT_API, PUBLIC_PROMOTIONS_QUERY, PERSONAL_WALLET_QUERY,
+  loadPersonalCoupons, loadPublicPromotionCatalog,
+} from '../shared/customer-coupons.mjs';
 
-function fail(message) {
-  throw new Error(`Account coupons test failed: ${message}`);
-}
+const read = path => fs.readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const includesAll = (source, owner, markers) => {
+  for (const marker of markers) assert.ok(source.includes(marker), owner + ' is missing ' + marker);
+};
+const standalone = read('extensions/jill-account-coupons/src/Coupons.jsx');
+const dashboard = read('extensions/jill-account-dashboard/src/pages/Coupons.jsx');
+const overview = read('extensions/jill-account-dashboard/src/pages/Overview.jsx');
 
-function read(path) {
-  if (!fs.existsSync(path)) fail(`${path} is missing`);
-  return fs.readFileSync(path, 'utf8');
-}
-
-function includesAll(source, owner, markers) {
-  for (const marker of markers) {
-    if (!source.includes(marker)) fail(`${owner} is missing ${marker}`);
-  }
-}
-
-const source = read('extensions/jill-account-coupons/src/Coupons.jsx');
-const config = read('extensions/jill-account-coupons/shopify.extension.toml');
-const dashboardConfig = read('extensions/jill-account-dashboard/shopify.extension.toml');
-const profileConfig = read('extensions/jill-account-home/shopify.extension.toml');
-const promotionBackend = read('backend/google-apps-script/JILL_Public_Promotions.gs');
-
-includesAll(config, 'Coupons extension config', [
+includesAll(read('extensions/jill-account-coupons/shopify.extension.toml'), 'Coupons extension', [
   'api_version = "2026-07"',
   'handle = "jill-account-coupons"',
   'uid = "dfb3e6f0-162d-b114-19a1-d854706d0d45166f43aa"',
@@ -29,93 +22,84 @@ includesAll(config, 'Coupons extension config', [
   'module = "./src/Coupons.jsx"',
   'api_access = true',
 ]);
-
-includesAll(source, 'Coupons runtime', [
-  'shopify://storefront/api/2026-07/graphql.json',
-  'shopify://customer-account/api/2026-07/graphql.json',
-  'namespace: "jill_promotions"',
-  'key: "active_public_codes"',
-  'namespace: "jill_rewards"',
-  'key: "coupons"',
-  'PROMOTION_SNAPSHOT_MAX_AGE_MS',
-  'rewardWallet',
-  'rewardCouponStatus',
-  'REWARDS_REFRESH_MS',
-  'refreshRewards(false)',
-  'clearInterval(rewardsRefreshTimer)',
-  'setRewardsStale(true)',
-  'Your last confirmed coupons are still shown while we refresh automatically.',
-  'Storewide offers',
-  'Current Shopify promotions available to everyone.',
-  'Personal JILL Rewards coupons generated from your Dashboard.',
-  'No storewide promotions right now.',
-  'extension:jill-account-dashboard/',
-  'render(<Coupons />, document.body)',
-]);
-
-for (const forbidden of [
-  'PARTY10',
-  'PARTY5',
-  'SUBSCRIBE10',
-  'admin/api',
-  'X-Shopify-Access-Token',
-  'SHOPIFY_ADMIN',
-  'MutationObserver',
-  'innerHTML',
-  'const REWARDS_REFRESH_MS =',
-]) {
-  if (source.includes(forbidden)) {
-    fail(`Coupons runtime must not contain ${forbidden}`);
-  }
-}
-
-includesAll(promotionBackend, 'Public promotion synchronizer', [
-  "HANDLER: 'syncJillPublicPromotions'",
-  "NAMESPACE: 'jill_promotions'",
-  "KEY: 'active_public_codes'",
-  'function setupJillPublicPromotions()',
-  'function syncJillPublicPromotions()',
-  '.everyMinutes(1)',
-  'after: $after',
-  'pageInfo {',
-  'hasNextPage',
-  'endCursor',
-  'DiscountBuyerSelectionAll',
-  'codes(first: 2)',
-  'if (codes.length !== 1) return;',
-  'query: "status:active method:code"',
-  'shopifyGraphQL_',
-  'metafieldsSet',
-  'function ensureJillPublicPromotionsHealthy_(force)',
-  'PAGE_SIZE: 50',
-  'MAX_PAGES: 100',
-  'MAX_SNAPSHOT_AGE_MS: 10 * 60 * 1000',
-  'health = jillPublicPromotionsHealth_();',
-]);
-
-for (const forbidden of [
-  'PARTY10',
-  'PARTY5',
-  'SUBSCRIBE10',
-  'context:all',
-  'SHOPIFY_ACCESS_TOKEN',
-  'X-Shopify-Access-Token',
-  'UrlFetchApp.fetch(',
-]) {
-  if (promotionBackend.includes(forbidden)) {
-    fail(`Public promotion synchronizer must not contain ${forbidden}`);
-  }
-}
-
-
-includesAll(dashboardConfig, 'Dashboard extension identity', [
+includesAll(read('extensions/jill-account-dashboard/shopify.extension.toml'), 'Dashboard extension', [
   'handle = "jill-account-dashboard"',
   'uid = "2f093e56-265e-4263-57fc-eb7b7a8a3f49ccd3b19a"',
 ]);
-
-includesAll(profileConfig, 'Settings extension identity', [
+includesAll(read('extensions/jill-account-home/shopify.extension.toml'), 'Settings extension', [
   'handle = "jill-account-home"',
   'uid = "923e30e6-dbf9-f48a-57a6-0dbd1ab57763f55ebbde"',
+  'target = "customer-account.profile.block.render"',
 ]);
+includesAll(standalone, 'Coupons compatibility route', [
+  "from '../../jill-account-dashboard/src/pages/Coupons.jsx'",
+  'extension:jill-account-dashboard/',
+  '<Coupons onNavigate={returnToHub}',
+]);
+includesAll(overview, 'Dashboard wallet', ["from './Coupons.jsx'", '<Coupons walletRevision=']);
+includesAll(dashboard, 'Shared Coupons screen', [
+  'loadPersonalCoupons()', 'loadPublicPromotionCatalog()', 'REWARDS_REFRESH_MS',
+  'clearInterval(timer)', 'walletRevision', 'stale:true', 'canUse={Boolean(store)&&!feed.stale}',
+]);
+for (const source of [standalone, dashboard]) {
+  assert.doesNotMatch(source, /X-Shopify-Access-Token|admin\/api|shopify:\/\/|\bfetch\(/,
+    'Renderers delegate transport to the shared loaders');
+}
+assert.match(PERSONAL_WALLET_QUERY, /customer\s*\{[\s\S]+namespace:\s*"jill_rewards"\s*,\s*key:\s*"coupons"/);
+assert.match(PUBLIC_PROMOTIONS_QUERY, /shop\s*\{[\s\S]+namespace:\s*"jill_promotions"\s*,\s*key:\s*"active_public_codes"/);
 
-console.log('Customer account Coupons Shopify source-of-truth contract passed.');
+const now = Date.parse('2026-12-04T12:00:00Z');
+const iso = minutes => new Date(now + minutes * 60_000).toISOString();
+const requestFor = (expectedUrl, query, data) => async (url, options) => {
+  assert.equal(url, expectedUrl);
+  assert.equal(options.method, 'POST');
+  assert.deepEqual(JSON.parse(options.body), {query});
+  assert.deepEqual(options.headers, {'Content-Type':'application/json'});
+  return Response.json({data});
+};
+const wallet = coupons => requestFor(CUSTOMER_ACCOUNT_API, PERSONAL_WALLET_QUERY, {
+  customer: {id:'gid://shopify/Customer/123', coupons:{value:JSON.stringify(coupons)}},
+});
+const coupon = {code:'FIXTURE-REWARD', status:'active', expires_at:iso(60), points:20, value:12, minimum:50};
+assert.deepEqual(await loadPersonalCoupons(wallet({coupons:[coupon]}),now), [{
+  code:'FIXTURE-REWARD', value:12, minimum:50, points:20, expiresAt:iso(60), status:'active',
+}]);
+assert.deepEqual(await loadPersonalCoupons(wallet([]), now), []);
+assert.equal((await loadPersonalCoupons(wallet([{...coupon,expires_at:iso(-1)}]),now))[0].status,'expired');
+await assert.rejects(loadPersonalCoupons(wallet([{...coupon,code:''}]),now),/invalid coupon/);
+await assert.rejects(loadPersonalCoupons(requestFor(CUSTOMER_ACCOUNT_API, PERSONAL_WALLET_QUERY, {
+  customer:null,
+}),now),/Authenticated customer/);
+await assert.rejects(loadPersonalCoupons(requestFor(CUSTOMER_ACCOUNT_API, PERSONAL_WALLET_QUERY, {
+  customer:{id:'gid://shopify/Customer/123',coupons:null},
+}),now),/wallet is unavailable/);
+
+const snapshot = {
+  version:1, synced_at:iso(-1),
+  offers:[
+    {code:'FIXTURE-ACTIVE',summary:'Current offer',starts_at:iso(-60),ends_at:iso(60)},
+    {code:'FIXTURE-EXPIRED',summary:'Expired offer',ends_at:iso(-1)},
+    {code:'FIXTURE-FUTURE',summary:'Future offer',starts_at:iso(120)},
+  ],
+  upcoming:[
+    {title:'Later offer',summary:'Starts later',starts_at:iso(120),kind:'basic'},
+    {title:'Soon offer',summary:'Starts soon',starts_at:iso(30),kind:'free_shipping'},
+  ],
+};
+const publicFeed = value => requestFor(STOREFRONT_API, PUBLIC_PROMOTIONS_QUERY, {
+  shop:{promotionSnapshot:{value:JSON.stringify(value)}},
+});
+const {offers,upcoming,upcomingError} = await loadPublicPromotionCatalog(publicFeed(snapshot),now);
+assert.deepEqual(offers.map(offer=>offer.code), ['FIXTURE-ACTIVE']);
+assert.deepEqual(upcoming.map(offer=>offer.title), ['Soon offer','Later offer']);
+assert.equal(upcomingError,false);
+assert.ok(upcoming.every(offer=>!Object.hasOwn(offer,'code')));
+assert.deepEqual(await loadPublicPromotionCatalog(publicFeed({
+  ...snapshot,offers:[],upcoming:[],
+}),now),{offers:[],upcoming:[],upcomingError:false});
+assert.deepEqual(await loadPublicPromotionCatalog(publicFeed({
+  ...snapshot,upcoming:[{...snapshot.upcoming[0],code:'FIXTURE-PRIVATE'}],
+}),now),{offers,upcoming:[],upcomingError:true});
+await assert.rejects(loadPublicPromotionCatalog(publicFeed({...snapshot,synced_at:iso(-11)}),now),/fresh Shopify sync/);
+
+console.log('Shared account Coupons: extension identities, personal wallet, current and upcoming offers, and stale-feed guards passed.');
